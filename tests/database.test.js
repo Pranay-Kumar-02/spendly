@@ -1,0 +1,100 @@
+import { readFile } from "node:fs/promises";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createBackend } from "../dev/backend/server.js";
+
+const A = "11111111-1111-4111-8111-111111111111";
+const B = "22222222-2222-4222-8222-222222222222";
+const files = ["../supabase/migrations/20261225120000_spendly.sql", "./data/first-version.sql"];
+let migration;
+let first;
+beforeAll(async () => {
+  [migration, first] = await Promise.all(files.map((f) => readFile(new URL(f, import.meta.url), "utf8")));
+});
+
+const as = (db, user, work) =>
+  db.transaction(async (tx) => {
+    await tx.query("select set_config('request.jwt.claims', $1, true)", [user ? JSON.stringify({ sub: user }) : "{}"]);
+    await tx.exec(`set local role ${user ? "authenticated" : "anon"}`);
+    return work(tx);
+  });
+const day = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+
+for (const kind of ["an empty database", "the first version's database"])
+  describe(kind, () => {
+    let backend;
+    let db;
+    beforeAll(async () => {
+      const old = kind.startsWith("the") ? `${first}
+        insert into bills (user_id, name, amount, due_date) values ('${A}', 'Power', 900, '2026-12-28');
+        insert into expenses (user_id, amount, category, date) values ('${A}', -5, 'Food', '2026-12-01T00:00:00Z');
+        insert into settings (id, "displayName", "pinCode", "darkMode") values ('${A}', 'Asha', '1234', true);
+        insert into budgets (id, "totalBudget", categories, "Food", "Rent") values ('${A}', 40000, '{"Food": 3000}', 9000, 12000);
+        insert into creditcards (user_id, "cardName", "limit", "dueDate", "dueAmount") values ('${A}', 'Gold', 50000, '2026-12-30', 700);
+        create policy "Anyone" on expenses for all using (true) with check (true);` : "";
+      backend = await createBackend({ schema: `${old}\n${migration}\n${migration}` }); // twice on purpose
+      db = backend.db;
+    });
+    afterAll(() => backend.close());
+
+    if (kind.startsWith("the"))
+      it("keeps every row and fills the new names from the old ones", async () => {
+        const one = async (sql) => (await db.query(sql)).rows[0];
+        expect(await one("select count(*)::int n from expenses")).toEqual({ n: 1 });
+        expect(await one("select display_name, dark_mode, \"pinCode\" from settings")).toEqual({ display_name: "Asha", dark_mode: true, pinCode: null });
+        expect(await one("select total_budget::int, categories from budgets")).toEqual({ total_budget: 40000, categories: { Food: 3000, Rent: 12000 } });
+        expect(await one("select card_name, due_date::text, due_amount::int from creditcards")).toEqual({ card_name: "Gold", due_date: "2026-12-30", due_amount: 700 });
+      });
+
+    it("keeps two people apart in every table", async () => {
+      const rows = {
+        expenses: "(user_id, amount) values ($1, 5)", income: "(user_id, amount) values ($1, 5)", goals: "(user_id, target) values ($1, 5)",
+        bills: "(user_id, amount) values ($1, 5)", creditcards: '(user_id, "limit") values ($1, 5)', emergency: "(user_id, target) values ($1, 5)",
+        subscriptions: "(user_id, amount) values ($1, 5)", networth: "(user_id) values ($1)", settings: "(id) values ($1)", budgets: "(id) values ($1)",
+      };
+      for (const [table, insert] of Object.entries(rows)) {
+        const owner = ["settings", "budgets"].includes(table) ? "id" : "user_id";
+        await as(db, B, (tx) => tx.query(`insert into ${table} ${insert}`, [B]));
+        await expect(as(db, A, (tx) => tx.query(`insert into ${table} ${insert}`, [B])), table).rejects.toThrow(/row-level security/);
+        const seen = await as(db, A, (tx) => tx.query(`select * from ${table} where ${owner} = $1`, [B]));
+        expect(seen.rows, table).toEqual([]);
+        expect((await as(db, A, (tx) => tx.query(`delete from ${table} where ${owner} = $1`, [B]))).affectedRows, table).toBe(0);
+        await expect(as(db, null, (tx) => tx.query(`select * from ${table}`)), table).rejects.toThrow(/permission denied/);
+      }
+    });
+
+    it("refuses an amount of zero or less", () =>
+      expect(as(db, A, (tx) => tx.query("insert into expenses (user_id, amount) values ($1, -1)", [A]))).rejects.toThrow(/spendly_amount/));
+
+    it("books a due subscription once per date and moves it on", async () => {
+      await as(db, A, (tx) => tx.query(
+        "insert into subscriptions (user_id, name, amount, category, cycle, next_date, billing_day) values ($1, 'Music', 119, 'Entertainment', 'Weekly', $2, 1)", [A, day(-8)]));
+      const post = () => as(db, A, (tx) => tx.query("select post_due_subscriptions($1) as n", [day(0)]));
+      expect([(await post()).rows[0].n, (await post()).rows[0].n]).toEqual([2, 0]);
+      const { rows } = await db.query("select date::date::text as d, amount::int from expenses where description = 'Music' order by date");
+      expect(rows).toEqual([{ d: day(-8), amount: 119 }, { d: day(-1), amount: 119 }]);
+      expect((await db.query("select next_date::date::text d from subscriptions where name = 'Music'")).rows).toEqual([{ d: day(6) }]);
+    });
+
+    it("cannot be asked to book far into the future", async () => {
+      await as(db, A, (tx) => tx.query("select post_due_subscriptions('2099-01-01')"));
+      expect((await db.query("select count(*)::int n from expenses where date > now() + interval '3 days'")).rows).toEqual([{ n: 0 }]);
+    });
+
+    it("keeps the 31st through short months", async () => {
+      const next = async (d, cycle, on) => (await db.query("select next_due($1, $2, $3)::text d", [d, cycle, on])).rows[0].d;
+      expect(await next("2027-01-31", "Monthly", 31)).toBe("2027-02-28");
+      expect(await next("2027-02-28", "Monthly", 31)).toBe("2027-03-31");
+      expect(await next("2028-02-29", "Yearly", 29)).toBe("2029-02-28");
+      expect(await next("2026-11-30", "Quarterly", 30)).toBe("2027-02-28");
+    });
+
+    it("allows 15 advisor questions a day per person, and nobody can reset the count", async () => {
+      const ask = (who) => as(db, who, (tx) => tx.query("select take_ai_turn() as ok")).then((r) => r.rows[0].ok);
+      const answers = [];
+      for (let i = 0; i < 16; i++) answers.push(await ask(A));
+      expect(answers).toEqual([...Array(15).fill(true), false]);
+      expect(await ask(B)).toBe(true);
+      await expect(as(db, A, (tx) => tx.query("delete from ai_usage"))).rejects.toThrow(/permission denied/);
+      await expect(ask(null)).rejects.toThrow(/permission denied/);
+    });
+  });
