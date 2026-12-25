@@ -39,26 +39,26 @@ alter table public.goals
 alter table public.bills
   add column if not exists name text, add column if not exists amount numeric,
   add column if not exists due_date date, add column if not exists category text,
-  add column if not exists is_paid boolean default false, add column if not exists created_at timestamptz default now();
+  add column if not exists is_paid boolean, add column if not exists created_at timestamptz default now();
 alter table public.creditcards
   add column if not exists card_name text, add column if not exists bank text,
-  add column if not exists "limit" numeric, add column if not exists used numeric default 0,
-  add column if not exists due_date date, add column if not exists due_amount numeric default 0,
+  add column if not exists "limit" numeric, add column if not exists used numeric,
+  add column if not exists due_date date, add column if not exists due_amount numeric,
   add column if not exists created_at timestamptz default now();
 alter table public.emergency
-  add column if not exists target numeric, add column if not exists saved numeric default 0,
+  add column if not exists target numeric, add column if not exists saved numeric,
   add column if not exists monthly_expense numeric, add column if not exists created_at timestamptz default now(),
   add column if not exists updated_at timestamptz default now();
 alter table public.subscriptions
   add column if not exists name text, add column if not exists amount numeric,
-  add column if not exists category text, add column if not exists cycle text default 'Monthly',
+  add column if not exists category text, add column if not exists cycle text,
   add column if not exists next_date date, add column if not exists billing_day smallint,
   add column if not exists created_at timestamptz default now();
 alter table public.networth
   add column if not exists assets jsonb default '{}', add column if not exists liabilities jsonb default '{}',
   add column if not exists updated_at timestamptz default now();
 
--- Copy what the first version saved only under an old name.
+-- Copy what was saved only under an old name. Columns with a default get it after this, so it cannot hide an old value.
 do $$
 declare
   pair record;
@@ -72,9 +72,11 @@ begin
       ('expenses', 'createdAt', 'created_at'), ('income', 'createdAt', 'created_at'),
       ('bills', 'dueDate', 'due_date'), ('bills', 'isPaid', 'is_paid'),
       ('creditcards', 'cardName', 'card_name'), ('creditcards', 'dueDate', 'due_date'),
-      ('creditcards', 'dueAmount', 'due_amount'),
-      ('emergency', 'monthlyExpense', 'monthly_expense'),
-      ('subscriptions', 'nextDate', 'next_date'), ('subscriptions', 'createdAt', 'created_at')
+      ('creditcards', 'dueAmount', 'due_amount'), ('creditcards', 'name', 'card_name'),
+      ('creditcards', 'limit_amount', 'limit'), ('creditcards', 'balance', 'used'),
+      ('emergency', 'monthlyExpense', 'monthly_expense'), ('emergency', 'amount', 'saved'),
+      ('subscriptions', 'nextDate', 'next_date'), ('subscriptions', 'next_due', 'next_date'),
+      ('subscriptions', 'billing_cycle', 'cycle'), ('subscriptions', 'createdAt', 'created_at')
     ) as p (tab, old_name, new_name)
   loop
     if exists (select 1 from information_schema.columns
@@ -106,6 +108,23 @@ begin
     execute format('update public.settings set %1$I = null where %1$I is not null', pair.old_name);
   end loop;
 end $$;
+
+do $$
+declare
+  rule record;
+begin
+  for rule in
+    select * from (values
+      ('bills', 'is_paid', 'false'), ('creditcards', 'used', '0'), ('creditcards', 'due_amount', '0'),
+      ('emergency', 'saved', '0'), ('subscriptions', 'cycle', '''Monthly''')
+    ) as r (tab, col, value)
+  loop
+    execute format('alter table public.%I alter column %I set default %s', rule.tab, rule.col, rule.value);
+    execute format('update public.%1$I set %2$I = %3$s where %2$I is null', rule.tab, rule.col, rule.value);
+  end loop;
+end $$;
+-- Without a choice the app is dark. The old default would have switched new people to the light look.
+alter table public.settings alter column dark_mode drop default;
 
 update public.subscriptions set billing_day = extract(day from next_date::timestamptz at time zone 'UTC')
   where billing_day is null and next_date is not null;
