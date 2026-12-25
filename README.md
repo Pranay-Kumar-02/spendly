@@ -1,435 +1,84 @@
-# 🚀 Spendly — AI-Powered Personal Finance Tracker
+# Spendly
 
-Smart Personal Finance Management powered by Artificial Intelligence, Financial Analytics, and Modern Web Technologies.
+Spendly keeps track of spending, budgets, bills and savings goals in rupees. Its home page answers one question first: how much is safe to spend today, after the budget, the bills and the subscriptions that are still to come this month.
 
-🌐 **Live Demo:** https://spendly-eosin.vercel.app
+It runs in the browser, can be installed on a phone or computer, and has an Android version.
 
----
+**Website:** https://spendly-eosin.vercel.app
 
-# 📖 Overview
+![The home page on a computer, with made-up data](screenshots/home.webp)
 
-Spendly is a modern personal finance management platform designed to help users track expenses, manage budgets, analyze spending habits, and make smarter financial decisions.
+| Home | Reports | Bills | Light |
+| --- | --- | --- | --- |
+| ![Home on a phone](screenshots/phone-home.webp) | ![Reports on a phone](screenshots/phone-reports.webp) | ![Bills on a phone](screenshots/phone-bills.webp) | ![Light background](screenshots/phone-light.webp) |
 
-Unlike traditional expense trackers, Spendly combines financial management with Artificial Intelligence to deliver personalized insights, intelligent recommendations, and a user-friendly experience.
+All pictures show made-up data.
 
-The platform is designed for students, working professionals, families, and anyone looking to gain better control over their finances.
+## What it does
 
----
+- **Expenses and income:** add, change, delete and undo, search, filter by month and category.
+- **Budget:** one amount for the month and a limit for each category. Home and Reports use the same numbers.
+- **Bills, credit cards and subscriptions:** shown three days before they are due. A subscription payment is added to the expenses once, on its day.
+- **Goals, emergency fund and net worth.**
+- **Reports:** by week, month, year or any dates, with export to Excel and CSV, and printing.
+- **Bank statements:** reads a CSV file on the device, guesses categories and leaves out payments that are already recorded.
+- **Calculators:** loan and EMI, SIP, GST, and income tax for both regimes.
+- **Advisor:** answers common questions from your own figures on the device. An AI can be asked as well, but only after you allow it, and it gets monthly totals, never single entries.
+- **Works without a connection:** what was loaded stays readable, and new entries are sent later, once.
+- **PIN lock** on each device, dark and light, six colours.
+- **Languages:** English is complete. Thirteen others are partly translated; Settings shows how much.
 
-# 🌟 What Makes Spendly Different?
+The tax page is for people under 60 who live in India and have ordinary income. It is a guide, not tax advice.
 
-Most finance applications focus only on recording transactions.
+## How it is built
 
-Spendly goes beyond simple expense tracking and acts as an intelligent financial companion.
+| Part | With |
+| --- | --- |
+| Interface | React, Vite, GSAP, Lenis, Three.js |
+| Sign-in and database | Supabase (Postgres with row-level security) |
+| AI advisor | A Vercel function that keeps the key on the server, and a free model from OpenRouter |
+| Android | Capacitor |
 
-### Traditional Finance Apps
+Amounts are added up in whole paise and days are kept as plain dates, so no sum depends on rounding or on the time zone.
 
-* ❌ Manual tracking only
-* ❌ No intelligent recommendations
-* ❌ Generic user experience
-* ❌ Limited personalization
-* ❌ No financial reasoning
+```
+api/        server functions: the advisor and a health check
+dev/        a local stand-in for Supabase, made-up data, and the browser checks
+src/lib/    sums and dates, without any interface
+src/data/   loading, saving and the offline queue
+src/ui/     parts that pages share
+src/pages/  one file for each page
+supabase/   the database, with its access rules
+```
 
-### Spendly
+## Run it on your computer
 
-* ✅ AI-powered financial assistance
-* ✅ Personalized financial insights
-* ✅ Context-aware AI conversations
-* ✅ Built-in financial calculators
-* ✅ Goal-oriented financial planning
-* ✅ Multi-language support
-* ✅ Modern UI & UX
-* ✅ Interactive analytics dashboard
-* ✅ Intelligent money management experience
+You need Node.js 22 or newer.
 
----
+```
+npm ci
+npm run dev
+```
 
-# ✨ Core Features
+This uses the online database. To work with a local one instead, run `npm run dev:backend` in a second window and start the site with `VITE_SUPABASE_URL=http://127.0.0.1:54321`.
 
-A visual walkthrough of Spendly's core features, user experience, and AI-powered financial management capabilities.
+To use your own Supabase project, run the file in `supabase/migrations` in its SQL editor and put the address and the public key in `.env` (see `.env.example`). The AI advisor needs `AI_API_KEY` on the server; without it, everything else works.
 
-## 🔐 Secure Authentication
+## Checks
 
-Simple and secure user authentication powered by Firebase Authentication.
+```
+npm run lint
+npm test              # sums, dates, tax, database rules, offline queue, advisor
+npm run check:use     # uses the site in Chrome like a person: 17 tasks from start to end
+npm run check:pages   # opens every page in four sizes and looks for errors and hard to read text
+```
 
-Features:
-- User Registration
-- Secure Login
-- Protected User Data
-- Personalized User Experience
+The last two need Chrome. All of them use made-up data and a local database.
 
-![Authentication](screenshots/authentication.jpeg)
+## Android
 
----
+`npm run app:sync` puts the site into the Android project. The **Android app** workflow on GitHub builds the APK. Without a signing key it makes a test version. For a release, its owner stores the key as the secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. The key must never be in the repository.
 
-## 🏠 Dashboard Overview
+## Credits
 
-A centralized dashboard providing a complete overview of financial activity, spending, budgets, goals, and insights.
-
-Features:
-- Financial Summary
-- Account Overview
-- Quick Navigation
-- Real-Time Updates
-
-![Dashboard](screenshots/dashboard.jpeg)
-
----
-
-## 🤖 AI Financial Advisor
-
-An AI-powered financial assistant designed to help users make smarter financial decisions.
-
-Features:
-- Personalized Financial Guidance
-- Spending Recommendations
-- Budget Optimization
-- Savings Suggestions
-- Financial Planning Assistance
-
-![AI Advisor](screenshots/ai_advisor.jpeg)
-
----
-## 🧠 AI Memory System
-
-Spendly's AI assistant remembers previous context to provide more meaningful and personalized interactions.
-
-### Benefits
-
-* Context-aware responses
-* Personalized recommendations
-* Better user experience
-* Smarter financial assistance
-* Continuous financial guidance
-
----
-
-## 💬 Intelligent AI Conversations
-
-Interact naturally with Spendly's AI assistant through a modern conversational interface.
-
-Features:
-- Context-Aware Responses
-- Financial Queries & Advice
-- Smart Recommendations
-- Personalized Assistance
-
-![AI Chatbot](screenshots/ai_chatbot.jpeg)
-
-### AI Conversation Example
-
-![AI Conversation](screenshots/chat_ai_advisor.jpeg)
-
----
-
-## 📊 Analytics & Financial Reports
-
-Gain deeper insights into spending habits through visual reports and analytics.
-Visualize your financial health through interactive analytics.
-
-Features:
-- Expense Breakdown
-- Spending Trends
-- Category Analysis
-- Financial Reports
-- Interactive Visualizations
-- Category-wise spending breakdown
-
-### Built With
-
-* Recharts
-* Dynamic Data Visualization
-
-![Reports](screenshots/reports.jpeg)
-
----
-
-## ⚡ Quick Add Transactions
-
-Designed for speed and convenience, allowing users to record transactions instantly.
-
-Features:
-- Fast Expense Entry
-- Quick Income Logging
-- Simplified Workflow
-- Improved Productivity
-
-![Quick Add](screenshots/quick_add.jpeg)
-
----
-
-## 🌍 Multi-Language Support
-
-Spendly supports multiple languages, making financial management more accessible and inclusive.
-
-Features:
-- Enhanced Accessibility
-- Localized Experience
-- User-Friendly Interface
-- Broader Reach
-
-![Languages](screenshots/languages.jpeg)
-
----
-
-## 🎨 Themes & Personalization
-
-Customize the application according to individual preferences.
-
-Features:
-- Light Theme
-- Dark Theme
-- Personalized Experience
-- Modern UI Design
-
-### Theme Selection
-
-![Themes](screenshots/themes.jpeg)
-
-### Dashboard Theme Preview
-
-![Theme Dashboard](screenshots/themes_dashboard.jpeg)
-
----
-
-## ⚙️ Settings & Customization
-
-Manage application preferences and personalize the overall experience.
-
-Features:
-- Profile Management
-- Theme Selection
-- Language Preferences
-- User Customization
-
-![Settings](screenshots/settings.jpeg)
-
----
-
-## 📱 Fully Responsive Design
-
-Built to provide a seamless experience across all devices.
-
-Supported Devices:
-- Desktop
-- Laptop
-- Tablet
-- Mobile
-
-![Responsive Design](screenshots/responsive.jpeg)
-
----
-
-## ✨ Additional Features
-
-Spendly includes several additional tools designed to improve financial management and usability.
-
-Features:
-- Goal Tracking
-- Bill Reminders
-- Credit Card Tracking
-- Financial Calculators
-- Smart Financial Insights
-
-![Additional Features](screenshots/more_features.jpeg)
-
----
-
-## 💰 Expense Tracking
-
-Effortlessly track daily income and expenses.
-
-### Features
-
-* Add and manage transactions
-* Income & expense tracking
-* Category-based organization
-* Transaction history
-* Real-time balance updates
-* Spending monitoring
-
----
-
-## 🎯 Budget Management
-
-Create budgets and stay financially disciplined.
-
-### Features
-
-* Monthly budget planning
-* Spending limit tracking
-* Budget utilization monitoring
-* Overspending alerts
-* Category-wise budget allocation
-* Budget performance insights
-
----
-
-### AI Integration
-
-* OpenRouter API
-* Large Language Models (LLMs)
-* Context-aware conversations
-
----
-
-# 🧮 Financial Calculators
-
-Spendly includes multiple built-in financial calculators.
-
-## 📈 SIP Calculator
-
-Calculate future returns on investments.
-
-### Features
-
-* Wealth projection
-* Monthly investment planning
-* Return estimation
-* Investment growth visualization
-
----
-
-## 🏦 EMI Calculator
-
-Plan loans efficiently.
-
-### Features
-
-* Monthly EMI calculation
-* Total repayment estimation
-* Interest analysis
-* Loan affordability planning
-
----
-
-## 🧾 GST Calculator
-
-Quick and accurate GST calculations.
-
-### Features
-
-* GST inclusion calculations
-* GST exclusion calculations
-* Tax breakdown analysis
-* Business-friendly utility
-
----
-
-## 💳 Credit Card Management
-
-Manage credit card spending effectively.
-
-### Features
-
-* Credit utilization tracking
-* Expense monitoring
-* Spending analysis
-* Financial awareness
-
----
-
-# 🎯 Goal Tracking
-
-Set and achieve your financial goals.
-
-### Examples
-
-* Emergency Fund
-* Travel Savings
-* Gadget Purchases
-* Investment Targets
-* Personal Savings Goals
-
-### Features
-
-* Progress tracking
-* Goal monitoring
-* Achievement visualization
-* Savings recommendations
-
----
-
-# 🚨 Bill Management
-
-Never miss an important payment.
-
-### Features
-
-* Upcoming bill tracking
-* Due-date reminders
-* Payment monitoring
-* Better financial planning
-
----
-
-# ⚙️ Technology Stack
-
-## Frontend
-
-* React
-* JavaScript
-* HTML5
-* CSS3
-
-## Animations
-
-* Framer Motion
-
-## Data Visualization
-
-* Recharts
-
-## Backend & Database
-
-* Firebase
-* Firestore
-
-## Artificial Intelligence
-
-* OpenRouter API
-* Large Language Models (LLMs)
-
-## Deployment
-
-* Vercel
-
-## Version Control
-
-* Git
-* GitHub
-
----
-
-# 🚀 Future Roadmap
-
-Planned enhancements include:
-
-* AI Agents for Finance Management
-* Smart Expense Categorization
-* Financial Forecasting
-* Investment Portfolio Tracking
-* Voice Assistant Integration
-* Predictive Financial Analytics
-* Advanced Budget Planner
-
----
-
-# 👨‍💻 Developer
-
-### Pranay Kumar Vonamala
-
-**B.Tech Computer Science & Engineering (Information Security)**
-
-Passionate about Software Development, Artificial Intelligence, Agentic AI, Information Security, and Modern Web Development.
-
-### Connect With Me
-
-* GitHub: https://github.com/Pranay-Kumar-02
-* LinkedIn: https://www.linkedin.com/in/pranay-kumar-vonamala/
-* Email: [vonamala.pranay@gmail.com](mailto:vonamala.pranay@gmail.com)
-
----
-
-⭐ If you found this project interesting, consider giving it a star.
-
+Made by [Pranay Kumar Vonamala](https://github.com/Pranay-Kumar-02). The light on the 3D card is the HDRI "Studio Small 09" from [Poly Haven](https://polyhaven.com) (CC0). The typeface is Anek by Ek Type (OFL).
