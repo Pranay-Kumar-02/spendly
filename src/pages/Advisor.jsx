@@ -4,6 +4,7 @@ import { useData } from "../data/index.js";
 import { answer, tips } from "../lib/advice.js";
 import { today } from "../lib/dates.js";
 import { m, useT } from "../i18n/index.js";
+import { Afford, Outlook } from "../ui/Forecast.jsx";
 import { Page, Section } from "../ui/Page.jsx";
 
 const QUESTIONS = [m("How much is safe to spend today?"), m("Where did most of my money go?"), m("How much am I saving this month?"), m("What do my subscriptions cost?")];
@@ -27,6 +28,8 @@ export default function Advisor() {
 
   return (
     <Page narrow back={false} title={t("Advisor")}>
+      <Section title={t("Will my money last?")}><Outlook full /></Section>
+      <Section title={t("Can I afford it?")}><Afford /></Section>
       {advice.length > 0 && <Section title={t("From your own figures")}><ul className="lines">{advice.map((a) => <li key={a.id}><Link to={a.to} className="row" style={{ textDecoration: "none" }}><span className="what">{t(a.text, { ...a.values, ...(a.values.category && { category: t(a.values.category) }) })}</span></Link></li>)}</ul></Section>}
       <Section title={t("Ask")}>
         <p className="soft small" style={{ marginBottom: "0.625rem" }}>{t("These are worked out on your device. Nothing is sent.")}</p>
