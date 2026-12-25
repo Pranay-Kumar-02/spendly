@@ -42,3 +42,26 @@ jobs:
           name: spendly-apk
           path: android/app/build/outputs/apk/**/*.apk
           if-no-files-found: error
+      - name: Keep the test version for the phones
+        if: env.KEYSTORE == ''
+        uses: actions/upload-artifact@v7
+        with: { name: for-phones, path: android/app/build/outputs/apk/debug/app-debug.apk, retention-days: 1 }
+  phone:
+    # Opens the test version on the oldest and a recent Android.
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: { android: [26, 36] }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        id: apk
+        continue-on-error: true
+        with: { name: for-phones, path: android/app/build/outputs/apk/debug }
+      - if: steps.apk.outcome == 'success'
+        run: bash dev/open-apk.sh ${{ matrix.android }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: "phone-${{ matrix.android }}", path: "phone-*.png", if-no-files-found: ignore }

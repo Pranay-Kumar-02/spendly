@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Starts the test APK on a virtual phone and fails if it crashes or the sign-in page does not appear.
+# Made for GitHub's Linux machines, which have the Android tools. Usage: open-apk.sh <android version>
+set -euo pipefail
+api=$1
+sdk=$ANDROID_HOME
+image="system-images;android-$api;google_apis;x86_64"
+echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules >/dev/null
+sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+"$sdk/cmdline-tools/latest/bin/sdkmanager" --install emulator platform-tools "$image" >/dev/null
+echo no | "$sdk/cmdline-tools/latest/bin/avdmanager" create avd -n phone -k "$image" -d pixel_5 --force >/dev/null
+"$sdk/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >emulator.log 2>&1 &
+adb=$sdk/platform-tools/adb
+timeout 240 "$adb" wait-for-device
+timeout 240 bash -c "until [ \"\$('$adb' shell getprop sys.boot_completed | tr -d '\r')\" = 1 ]; do sleep 2; done"
+echo "Android $("$adb" shell getprop ro.build.version.release) is running"
+"$adb" install -r android/app/build/outputs/apk/debug/app-debug.apk
+"$adb" logcat -c
+"$adb" shell am start -W -n io.github.pranaykumar02.spendly/.MainActivity
+page=""
+for _ in $(seq 1 20); do
+  sleep 3
+  "$adb" shell uiautomator dump /sdcard/page.xml >/dev/null 2>&1 || true
+  page=$("$adb" shell cat /sdcard/page.xml 2>/dev/null | grep -oE '(text|content-desc)="[^"]+"' | sort -u || true)
+  grep -q 'Forgot your password' <<<"$page" && break
+done
+echo "On the screen:"; echo "$page"
+"$adb" exec-out screencap -p >phone-$api.png || true
+"$adb" logcat -d | grep -E "FATAL EXCEPTION|Capacitor/Console.*E|Uncaught" | head -20 || true
+"$adb" shell pidof io.github.pranaykumar02.spendly >/dev/null || { "$adb" logcat -d | grep -A 25 "FATAL EXCEPTION"; echo "The app has closed"; exit 1; }
+grep -q 'Forgot your password' <<<"$page" || { "$adb" logcat -d | tail -60; echo "The sign-in page did not appear"; exit 1; }
+echo "The app opens on Android $api"
