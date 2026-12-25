@@ -17,6 +17,8 @@ All pictures show made-up data.
 ## What it does
 
 - **Tell Spendly:** write or say `chai 20, auto 150, kal Swiggy 340` and get three entries to check and save. English, Hindi, Telugu and mixed, in both scripts. It runs on the device, also offline, and learns from the entries you save.
+- **Will my money last?** What the month will probably cost, with a low and a high estimate, and the day the budget would run out.
+- **Can I afford it?** Now, from savings, later, or in instalments, worked out from your own entries on the device.
 - **Expenses and income:** add, change, delete and undo, search, filter by month and category.
 - **Budget:** one amount for the month and a limit for each category. Home and Reports use the same numbers.
 - **Bills, credit cards and subscriptions:** shown three days before they are due. A subscription payment is added to the expenses once, on its day.
@@ -71,7 +73,7 @@ To use your own Supabase project, run the file in `supabase/migrations` in its S
 ```
 npm run lint
 npm test              # sums, dates, tax, database rules, offline queue, advice
-npm run check:use     # uses the site in Chrome like a person: 22 tasks from start to end
+npm run check:use     # uses the site in Chrome like a person: 23 tasks from start to end
 npm run check:pages   # opens every page in four sizes and looks for errors and hard to read text
 ```
 
@@ -91,6 +93,10 @@ The developer wrote both sets by hand, separate from the training words, so real
 npm run ai:train      # makes src/ai/model.json from dev/ai/words.txt in a few seconds
 npm run ai:score      # the scores for each language
 ```
+
+## How good is the forecast?
+
+Measured on 400 simulated people, not on real ones: on day 8, 15 and 22 of a month it misses the month's total by 11%, 9% and 6% on average. Taking last month's total instead misses by 17%. The real total ends inside the shown range in 78% to 85% of the months. `node dev/forecast-score.js 400 5000` shows these numbers.
 
 ## Android
 

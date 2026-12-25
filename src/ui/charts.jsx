@@ -1,5 +1,6 @@
 // Small charts drawn as SVG at the width they are shown, each with its figures as a table.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { showDay } from "../lib/dates.js";
 import { rupees, shortRupees } from "../lib/money.js";
 import { useT } from "../i18n/index.js";
 import { grow } from "./motion.js";
@@ -92,6 +93,25 @@ export function Line({ rows, series, head, label }) {
       {(at !== null || rows.length === 1) && <circle cx={left + slot * ((at ?? 0) + 0.5)} cy={y(rows[at ?? 0][s.key])} r="5" fill={s.color} stroke="var(--ground)" strokeWidth="2" />}
     </g>
   ))} />;
+}
+/** The month's spending adding up: a solid line until today, then the expected one inside its range. */
+export function Ahead({ path, left, limit }) {
+  const t = useT();
+  const now = path.length - 1 - left;
+  const series = [{ key: "expected", name: t("Spent and expected"), color: "var(--accent)" }, limit && { key: "limit", name: limit.kind === "budget" ? t("Budget") : t("Income"), color: "var(--soft)" }].filter(Boolean);
+  const rows = path.map((p) => ({ ...p, limit: limit?.amount, label: String(+p.date.slice(8)), long: showDay(p.date, t.locale, { day: "numeric", month: "short" }) }));
+  const high = Math.max(path.at(-1).high, limit?.amount || 0);
+  return <Frame {...{ rows, series }} head={t("Day")} label={t("Money out in this month, day by day, until its expected end")} low={0} high={high} draw={({ y, slot, left: x0, at }) => {
+    const x = (i) => x0 + slot * (i + 0.5);
+    const line = (from, to, key = "expected") => rows.slice(from, to).map((r, i) => `${x(from + i)},${y(r[key])}`);
+    return <>
+      {left > 0 && <polygon points={[...line(now, rows.length, "high"), ...line(now, rows.length, "low").reverse()].join(" ")} fill="var(--accent)" opacity="0.16" />}
+      {limit && <line x1={x(0)} x2={x(rows.length - 1)} y1={y(limit.amount)} y2={y(limit.amount)} stroke="var(--soft)" strokeWidth="2" />}
+      <polyline fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" points={line(0, now + 1).join(" ")} />
+      {left > 0 && <polyline fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" strokeDasharray="2 5" strokeLinecap="round" points={line(now, rows.length).join(" ")} />}
+      <circle cx={x(at ?? now)} cy={y(rows[at ?? now].expected)} r="5" fill="var(--accent)" stroke="var(--ground)" strokeWidth="2" />
+    </>;
+  }} />;
 }
 /** One bar per name, longest first, in one colour: the length says how much, the text says what. */
 export function Bars({ rows, limits = {} }) {

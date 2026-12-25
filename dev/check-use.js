@@ -301,6 +301,26 @@ const parts = {
     assert.equal(r.status, 200);
     return [page, context];
   },
+  "it looks ahead and says whether a price fits, on the device": async () => {
+    const { page, sql, context, id } = await open();
+    await sql("insert into expenses (user_id, amount, category, date) select $1, 100, 'Food', $2::date - n from generate_series(0, 130) n", [id, today]);
+    await sql("insert into income (user_id, amount, type, date) select $1, 50000, 'Salary', date_trunc('month', $2::date) - n * interval '1 month' from generate_series(0, 4) n", [id, today]);
+    await sql("insert into budgets (id, total_budget) values ($1, 90000) on conflict (id) do update set total_budget = 90000", [id]);
+    await page.reload();
+    await see(page, "Your budget lasts until");
+    await page.getByRole("link", { name: "See the forecast" }).click();
+    await see(page, "An estimate from your last twelve weeks");
+    const sent = [];
+    page.on("request", (r) => sent.push(r.url()));
+    const price = page.getByLabel("Price");
+    for (const [value, text] of [["10", "Yes, now."], ["90,000", "Yes, from your savings."], ["400000", "Better to wait until"], ["10000000", "Not soon."], ["12abc", "Enter an amount"]]) { await price.fill(value); await see(page, text); }
+    await price.fill("60000");
+    await page.getByLabel("In instalments").selectOption("12");
+    await page.getByLabel("Interest a year").fill("0");
+    await see(page, "₹5,000 a month.");
+    assert.deepEqual(sent, []);
+    return [page, context];
+  },
   "the advisor answers from the person's own figures, and sends nothing": async () => {
     const { page, sql, context, id } = await open();
     await sql("insert into expenses (user_id, amount, category, date) values ($1, 300, 'Food', $2), ($1, 100, 'Rent', $2)", [id, today]);
