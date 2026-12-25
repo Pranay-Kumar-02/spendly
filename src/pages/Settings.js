@@ -940,7 +940,7 @@ const Settings = () => {
                                 {[
                                     { label: "Application", value: "Spendly" },
                                     { label: "Version", value: "v1.0.0", badge: true },
-                                    { label: "Developer", value: "Pranay Kumar Vonamala" },
+                                    { label: "Developer", value: "Pranay Kumar Vonamala", link: "/developer" },
                                     {
                                         label: "GitHub",
                                         value: "github.com/Pranay-Kumar-02/spendly",
@@ -953,7 +953,7 @@ const Settings = () => {
                                         <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 0", borderBottom: i < 5 ? "1px solid var(--border)" : "none" }}>
                                             <span style={{ fontSize: 13.5, color: "var(--text-secondary)", fontWeight: 500 }}>{item.label}</span>
                                             {item.link
-                                                ? <a href={item.link} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, color: "var(--primary)", fontWeight: 600, textDecoration: "none" }}>{item.value}</a>
+                                                ? <a href={item.link} target={item.link.startsWith("/") ? undefined : "_blank"} rel="noopener noreferrer" style={{ fontSize: 13, color: "var(--primary)", fontWeight: 600, textDecoration: "none" }}>{item.value}</a>
                                                 : item.badge
                                                     ? <span style={{ fontSize: 11, color: "var(--primary)", background: "rgba(124,58,237,0.12)", padding: "2px 10px", borderRadius: 8, fontWeight: 700, fontFamily: "monospace" }}>{item.value}</span>
                                                     : <span style={{ fontSize: 13, color: "var(--text-primary)", fontWeight: 600 }}>{item.value}</span>

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { supabase } from "../supabase/supabase";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useApp } from "../context/AppContext";
 import "../styles/Login.css";
 
@@ -253,6 +253,9 @@ const Login = () => {
                             <span onClick={() => { setIsLogin(!isLogin); setError(""); }}>
                                 {isLogin ? "Sign Up" : "Login"}
                             </span>
+                        </p>
+                        <p className="login-footer">
+                            Made by <Link to="/developer" style={{ color: "inherit" }}>Pranay Kumar Vonamala</Link>
                         </p>
                     </>
                 )}

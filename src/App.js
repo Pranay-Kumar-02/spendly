@@ -1,4 +1,4 @@
-import React from "react";
+import React, { Suspense, lazy } from "react";
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 import { AppProvider, useApp } from "./context/AppContext";
 import FloatingAI from "./components/FloatingBtn";
@@ -26,6 +26,8 @@ import AIAdvisor from './pages/AIAdvisor';
 
 import "./App.css";
 
+const Developer = lazy(() => import("./pages/Developer"));
+
 const PrivateRoute = ({ children }) => {
   const { user } = useApp();
   return user ? children : <Navigate to="/login" />;
@@ -47,6 +49,7 @@ function AppContent() {
       <div className="app" style={{ position: "relative", zIndex: 1, minHeight: "100vh" }}>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/developer" element={<Suspense fallback={<p role="status">Opening the page</p>}><Developer /></Suspense>} />
           <Route path="/" element={<PrivateRoute><Home /></PrivateRoute>} />
           <Route path="/expenses" element={<PrivateRoute><Expenses /></PrivateRoute>} />
           <Route path="/income" element={<PrivateRoute><Income /></PrivateRoute>} />

@@ -67,6 +67,7 @@ const More = () => {
         netw: { English: "Net Worth", "हिंदी": "कुल संपत्ति", "తెలుగు": "నికర విలువ", "தமிழ்": "நிகர மதிப்பு", "मराठी": "निव्वळ मूल्य", "বাংলা": "নিট মূল্য", "ગુજરાતી": "ચોખ્ખી સંપત્તિ", "ಕನ್ನಡ": "ನಿವ್ವಳ ಮೌಲ್ಯ", "മലയാളം": "അറ്റമൂല്യം", "ਪੰਜਾਬੀ": "ਕੁੱਲ ਜਾਇਦਾਦ", Français: "Valeur nette", Español: "Valor neto", Deutsch: "Nettovermögen", "العربية": "القيمة الصافية" }[currentLanguage] || "Net Worth",
         tax: { English: "Tax Calculator", "हिंदी": "कर कैलकुलेटर", "తెలుగు": "పన్ను క్యాలిక్యులేటర్", "தமிழ்": "வரி கால்குலேட்டர்", "मराठी": "कर कॅल्क्युलेटर", "বাংলা": "কর ক্যালকুলেটর", "ગુજરાતી": "કર કેલ્ક્યુલેટર", "ಕನ್ನಡ": "ತೆರಿಗೆ ಕ್ಯಾಲ್ಕುಲೇಟರ್", "മലയാളം": "നികുതി കാൽക്കുലേറ്റർ", "ਪੰਜਾਬੀ": "ਟੈਕਸ ਕੈਲਕੁਲੇਟਰ", Français: "Calculatrice d'impôt", Español: "Calculadora de impuestos", Deutsch: "Steuerrechner", "العربية": "حاسبة الضرائب" }[currentLanguage] || "Tax Calculator",
         sett: { English: "Settings", "हिंदी": "सेटिंग्स", "తెలుగు": "సెట్టింగ్స్", "தமிழ்": "அமைப்புகள்", "मराठी": "सेटिंग्ज", "বাংলা": "সেটিংস", "ગુજરાતી": "સેટિંગ્સ", "ಕನ್ನಡ": "ಸೆಟ್ಟಿಂಗ್‌ಗಳು", "മലയാളം": "ക്രമീകരണങ്ങൾ", "ਪੰਜਾਬੀ": "ਸੈਟਿੰਗਾਂ", Français: "Paramètres", Español: "Configuración", Deutsch: "Einstellungen", "العربية": "الإعدادات" }[currentLanguage] || "Settings",
+        dev: { English: "Developer", "हिंदी": "डेवलपर", "తెలుగు": "డెవలపర్", "தமிழ்": "டெவலப்பர்", "मराठी": "डेव्हलपर", "বাংলা": "ডেভেলপার", "ગુજરાતી": "ડેવલપર", "ಕನ್ನಡ": "ಡೆವಲಪರ್", "മലയാളം": "ഡെവലപ്പർ", "ਪੰਜਾਬੀ": "ਡਿਵੈਲਪਰ", "Français": "Développeur", "Español": "Desarrollador", Deutsch: "Entwickler", "العربية": "المطوّر" }[currentLanguage] || "Developer",
         advisor: { English: "Full AI Advisor", "हिंदी": "पूर्ण एआई सलाहकार", "తెలుగు": "పూర్తి AI సలహాదారు", "தமிழ்": "முழு AI ஆலோசகர்", "मराठी": "पूर्ण एआय सल्लागार", "বাংলা": "পূর্ণ এআই উপদেষ্টা", "ગુજરાતી": "સંપૂર્ણ એઆઈ સલાહકાર", "ಕನ್ನಡ": "ಪೂರ್ಣ AI ಸಲಹೆಗಾರ", "മലയാളം": "പൂർണ്ണ AI ഉപദേശകൻ", "ਪੰਜਾਬੀ": "ਪੂਰਾ ਏਆਈ ਸਲਾਹਕਾਰ", Français: "Conseiller IA Complet", Español: "Asesor Completo de IA", Deutsch: "Vollständiger KI-Berater", "العربية": "مستشار الذكاء الاصطناعي الكامل" }[currentLanguage] || "Full AI Advisor"
     };
 
@@ -102,6 +103,7 @@ const More = () => {
             section: sectionTranslations.account,
             items: [
                 { icon: "⚙️", label: itemTranslations.sett, path: "/settings", color: "#7C3AED" },
+                { icon: "👤", label: itemTranslations.dev, path: "/developer", color: "#3B82F6" },
             ]
         }
     ];
