@@ -6,12 +6,13 @@ import { CATEGORIES, INCOME_TYPES } from "../lib/summary.js";
 import { m, t as now, useT } from "../i18n/index.js";
 import { Dialog } from "./Dialog.jsx";
 import { Form } from "./Form.jsx";
+import { Talk } from "./Talk.jsx";
 import { say } from "./say.js";
 import { toast } from "./toast.jsx";
 
 // The app icon has shortcuts that open the form at once.
 const wanted = new URLSearchParams(globalThis.location?.search).get("add");
-let open = ["expenses", "income"].includes(wanted) ? { kind: wanted, row: null } : null;
+let open = ["expenses", "income", "talk"].includes(wanted) ? { kind: wanted, row: null } : null;
 if (open) history.replaceState(null, "", location.pathname);
 const listeners = new Set();
 const set = (value) => { open = value; listeners.forEach((f) => f()); };
@@ -50,15 +51,15 @@ function Entry({ start }) {
     }
     close();
   };
-  const title = row ? (kind === "expenses" ? t("Change expense") : t("Change income")) : kind === "expenses" ? t("Add expense") : t("Add income");
+  const title = kind === "talk" ? t("Tell Spendly") : row ? (kind === "expenses" ? t("Change expense") : t("Change income")) : kind === "expenses" ? t("Add expense") : t("Add income");
   return (
     <Dialog title={title} onClose={close}>
       {!row && (
         <div className="segment" role="tablist" aria-label={t("Kind of entry")} style={{ marginBottom: "1rem" }}>
-          {[["expenses", t("Expense")], ["income", t("Income")]].map(([id, text]) => <button key={id} type="button" role="tab" aria-selected={kind === id} onClick={() => setKind(id)}>{text}</button>)}
+          {[["expenses", t("Expense")], ["income", t("Income")], ["talk", t("Several at once")]].map(([id, text]) => <button key={id} type="button" role="tab" aria-selected={kind === id} onClick={() => setKind(id)}>{text}</button>)}
         </div>
       )}
-      <Form key={kind} fields={fieldsOf(kind, row)} start={row || {}} submit={row ? t("Save changes") : title} onSave={save} onClose={close} />
+      {kind === "talk" ? <Talk onDone={close} focus /> : <Form key={kind} fields={fieldsOf(kind, row)} start={row || {}} submit={row ? t("Save changes") : title} onSave={save} onClose={close} />}
     </Dialog>
   );
 }

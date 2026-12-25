@@ -22,6 +22,7 @@ describe.skipIf(!existsSync("dist/index.html"))("the built site", () => {
     const list = JSON.parse(readFileSync("dist/sw.js", "utf8").match(/const FILES = (\[.*?\]);/)[1]);
     expect(list).toContain("/");
     expect(list).toContain("/developer-files/card.webp"); // the picture on the sign-in page
+    expect(list.some((x) => /\/model-.*\.js$/.test(x))).toBe(true); // sorting entries works offline
     for (const f of list.filter((x) => x !== "/")) expect(existsSync(`dist${f}`), f).toBe(true);
   });
 });

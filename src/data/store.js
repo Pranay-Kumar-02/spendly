@@ -167,6 +167,34 @@ export function createStore(client, { storedUser = () => null } = {}) {
         return { waiting: true, row: waiting };
       }
     },
+    /** Adds expenses and income in one go: [{ table, values }]. Says what was stored, what waits, and which failed. */
+    async addTogether(list) {
+      const calls = need();
+      const mine = visit;
+      const result = { stored: [], waiting: 0, failed: [], problem: null };
+      for (const table of ["expenses", "income"]) {
+        const part = list.map((x, at) => ({ ...x, at })).filter((x) => x.table === table);
+        if (!part.length) continue;
+        const rows = part.map(({ values }) => ({ ...values, client_id: crypto.randomUUID() }));
+        const wanted = new Set(rows.map((r) => r.client_id));
+        const put = (added) => setRows(table, (old) => [...added, ...old.filter((r) => !wanted.has(r.client_id))]);
+        try {
+          const saved = await calls.insertOnce(table, rows);
+          if (mine !== visit) return result;
+          put(saved);
+          result.stored.push(...saved.map(({ id }) => ({ table, id })));
+        } catch (error) {
+          if (mine !== visit) throw error;
+          if (explain(error).kind !== "offline") { result.failed.push(...part.map((x) => x.at)); result.problem = error; continue; }
+          await keep(queueKey(), [...((await kept(queueKey())) || []), ...rows.map((row) => ({ table, row }))]);
+          put(rows.map((row) => ({ ...row, id: row.client_id, created_at: new Date().toISOString(), waiting: true })));
+          set({ stale: true });
+          result.stored.push(...rows.map((row) => ({ table, id: row.client_id })));
+          result.waiting += rows.length;
+        }
+      }
+      return result;
+    },
     async addMany(table, list) {
       const saved = await need().insertOnce(table, list.map((row) => ({ ...row, client_id: crypto.randomUUID() })));
       setRows(table, (rows) => [...saved, ...rows]);

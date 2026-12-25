@@ -1,0 +1,172 @@
+# Sentences for the final score. Written before the training words. Nothing may be added to the training because of a mistake here.
+# language | sentence | amount category [@day], + marks income. The day of the test is Friday 2026-12-25.
+en | tea 15 | 15 Food
+en | spent 240 on an uber to the office | 240 Transport
+en | groceries 1,850 from the supermarket yesterday | 1850 Groceries @24
+en | movie tickets 600 and popcorn 350 | 600 Entertainment; 350 Food
+en | paid rent 14000 | 14000 Rent
+en | electricity bill 1260 | 1260 Utilities
+en | got salary 52000 | 52000 +Salary
+en | dentist 800 on monday | 800 Health @21
+en | new jeans rs 1499 | 1499 Shopping
+en | 2 coffees 380 | 380 Food
+en | lunch with the team ₹420, metro 40, water bottle 20 | 420 Food; 40 Transport; 20 Food
+en | haircut 250 | 250 Other
+en | gave 500 to suresh | 500 Other
+en | semester exam fee 2200 | 2200 Education
+en | wifi 799 | 799 Utilities
+en | petrol 1.5k | 1500 Transport
+en | 5 kg rice 420 | 420 Groceries
+en | received 8000 from a client for logo design | 8000 +Freelance
+en | dividend 350 credited | 350 +Investment
+en | paracetamol 45 | 45 Health
+en | train ticket to vizag 685 on 20 dec | 685 Transport @20
+en | bought a pressure cooker for 1,950 | 1950 Shopping
+en | mobile recharge 299 | 299 Utilities
+en | burger and fries 260 day before yesterday | 260 Food @23
+en | spotify 119 | 119 Entertainment
+en | online course 499 | 499 Education
+en | two hundred for parking | 200 Transport
+en | vegetables 180 fruits 220 | 180 Groceries; 220 Groceries
+en | 60 auto 25 chai | 60 Transport; 25 Food
+en | blood test 650 at the lab | 650 Health
+en | cricket match tickets 1800 | 1800 Entertainment
+en | wedding gift 2100 | 2100 Other
+en | notebook and pens 130 | 130 Education
+en | shoes 2.2k from the mall last saturday | 2200 Shopping @19
+en | shop sales today 3400 received | 3400 +Business
+en | gym membership 1200 | 1200 Health
+en | breakfast 70 lunch 120 dinner 180 | 70 Food; 120 Food; 180 Food
+en | hostel fees 6500 | 6500 Rent
+en | gas cylinder 905 | 905 Utilities
+en | flight to delhi 5,430 on 3rd | 5430 Transport @3
+en | dog food 640 | 640 Other
+en | bike service 1100 | 1100 Transport
+en | eye checkup 300 and glasses 1700 | 300 Health; 1700 Health
+en | donated 501 at the temple | 501 Other
+en | cashback 45 received | 45 +Other
+hi | chai 20 auto 150 | 20 Food; 150 Transport
+hi | kal swiggy se khana mangaya 340 | 340 Food @24
+hi | sabzi 160 rupaye ki | 160 Groceries
+hi | kiraya 9000 diya | 9000 Rent
+hi | papa ne 2000 diye | 2000 +Other
+hi | tankhwah aa gayi 38000 | 38000 +Salary
+hi | dawai 230 ki li | 230 Health
+hi | do sau pachas ka petrol dalwaya | 250 Transport
+hi | bijli ka bill 1480 bhara | 1480 Utilities
+hi | bacchon ki fees 3500 | 3500 Education
+hi | dedh sau ka momos khaya | 150 Food
+hi | doodh 66 aur bread 45 | 66 Groceries; 45 Groceries
+hi | parso film dekhi 480 | 480 Entertainment @23
+hi | naye joote 1800 ke | 1800 Shopping
+hi | ramesh ko 700 udhaar diya | 700 Other
+hi | rickshaw 30, samosa 24, paani 20 | 30 Transport; 24 Food; 20 Food
+hi | mobile ka recharge 239 | 239 Utilities
+hi | dukaan se 5200 ki kamai hui | 5200 +Business
+hi | doctor ki fees 500 kal | 500 Health @24
+hi | dhai hazaar ka kurta liya | 2500 Shopping
+hi | atta chawal dal 890 | 890 Groceries
+hi | metro card me 200 dale | 200 Transport
+hi | baal katwaye 120 | 120 Other
+hi | shaam ko golgappe 40 ke | 40 Food
+hi | kitabein 560 | 560 Education
+hi | shaadi me lifafa diya 1100 | 1100 Other
+hi | somvar ko bus 55 | 55 Transport @21
+hi | ghar ka rashan 2,340 | 2340 Groceries
+hi | freelance ka paisa mila 6000 | 6000 +Freelance
+hi | saadhe teen sau ki biryani | 350 Food
+hi | gaadi ki servicing 2600 | 2600 Transport
+hi | chacha se 500 mile | 500 +Other
+hi | cooking gas 940 | 940 Utilities
+hi | bhai ko janamdin pe ghadi di 1300 | 1300 Shopping
+hi | mandir me 51 chadhaye | 51 Other
+hd | चाय 20 | 20 Food
+hd | कल ऑटो 150 | 150 Transport @24
+hd | सब्जी 180 रुपये | 180 Groceries
+hd | किराया 9000 दिया | 9000 Rent
+hd | दवाई 340 | 340 Health
+hd | वेतन मिला 41000 | 41000 +Salary
+hd | दो सौ का पेट्रोल | 200 Transport
+hd | बिजली का बिल 1250 | 1250 Utilities
+hd | फिल्म 500 और खाना 700 | 500 Entertainment; 700 Food
+hd | बच्चे की फीस 4000 | 4000 Education
+hd | दूध 60 और अंडे 84 | 60 Groceries; 84 Groceries
+hd | नई शर्ट 899 | 899 Shopping
+hd | परसों ट्रेन का टिकट 310 | 310 Transport @23
+hd | डॉक्टर को 600 दिए | 600 Health
+hd | मोबाइल रिचार्ज २९९ | 299 Utilities
+hd | मंदिर में 101 दान | 101 Other
+hd | नाश्ता 50 | 50 Food
+hd | दुकान की कमाई 4500 मिली | 4500 +Business
+hd | जूते 1200 के लिए | 1200 Shopping
+hd | राशन 2100 | 2100 Groceries
+te | tea 15 auto 80 | 15 Food; 80 Transport
+te | ninna biryani 280 | 280 Food @24
+te | kuragayalu 150 | 150 Groceries
+te | illu addhe 8500 kattanu | 8500 Rent
+te | jeetham vachindi 35000 | 35000 +Salary
+te | mandulu 260 | 260 Health
+te | current bill 980 kattanu | 980 Utilities
+te | cinema tickets 450 | 450 Entertainment
+te | pillala school fees 5000 | 5000 Education
+te | paalu 56 guddlu 78 | 56 Groceries; 78 Groceries
+te | monna bus ki 120 | 120 Transport @23
+te | chepulu konna 900 | 900 Shopping
+te | nanna 3000 pampadu | 3000 +Other
+te | rendu vandala petrol kottincha | 200 Transport
+te | tiffin 45 | 45 Food
+te | pusthakalu 320 | 320 Education
+te | chokka 750 ki konna | 750 Shopping
+te | doctor ki 400 ichanu | 400 Health
+te | phone recharge 249 chesa | 249 Utilities
+te | gudi lo hundi 116 | 116 Other
+te | bhojanam 110 ninna rathri | 110 Food @24
+te | biyyam 25 kg 1450 | 1450 Groceries
+te | hair cutting 150 | 150 Other
+te | train ticket 215 somavaram | 215 Transport @21
+te | shop lo 2800 vyaparam vachindi | 2800 +Business
+te | snehithudiki 1000 appu ichanu | 1000 Other
+te | noota yabhai ki idli dosa | 150 Food
+te | gas banda 930 | 930 Utilities
+te | pandlu 200 ki techa | 200 Groceries
+te | pelli gift 1500 | 1500 Other
+ts | టీ 15 | 15 Food
+ts | ఆటో 100 | 100 Transport
+ts | నిన్న బిర్యానీ 250 | 250 Food @24
+ts | కూరగాయలు 180 | 180 Groceries
+ts | ఇంటి అద్దె 9000 | 9000 Rent
+ts | జీతం వచ్చింది 32000 | 32000 +Salary
+ts | మందులు 340 | 340 Health
+ts | కరెంట్ బిల్లు 870 | 870 Utilities
+ts | సినిమా 400 | 400 Entertainment
+ts | స్కూల్ ఫీజు 4500 | 4500 Education
+ts | పాలు 60 | 60 Groceries
+ts | చీర కొన్నాను 1600 | 1600 Shopping
+ts | మొన్న బస్సు టికెట్ 90 | 90 Transport @23
+ts | పెట్రోల్ 500 | 500 Transport
+ts | టిఫిన్ 40 మరియు కాఫీ 20 | 40 Food; 20 Food
+ts | ఫోన్ రీఛార్జ్ 299 | 299 Utilities
+ts | పుస్తకాలు 275 | 275 Education
+ts | గుడిలో దానం 116 | 116 Other
+ts | బియ్యం 1300 | 1300 Groceries
+ts | డాక్టర్ ఫీజు 500 | 500 Health
+mx | bro yesterday night zomato order 460 | 460 Food @24
+mx | ola 180 kal office jaate time | 180 Transport @24
+mx | mummy ke liye saree li 2400 | 2400 Shopping
+mx | paid 350 for doodh and paneer | 350 Groceries
+mx | friends tho dinner 890 | 890 Food
+mx | ninna uber 210 lunch 160 | 210 Transport @24; 160 Food @24
+mx | jio recharge kiya 349 | 349 Utilities
+mx | medical shop lo tablets 85 | 85 Health
+mx | netflix 199 bhar diya | 199 Entertainment
+mx | amma ki mandulu 720 techanu | 720 Health
+mx | tuition fees de di 1500 | 1500 Education
+mx | aaj ka petrol 300 aur parking 20 | 300 Transport; 20 Transport
+mx | dmart 1,670 monthly saman | 1670 Groceries
+mx | got 1500 from amma | 1500 +Other
+mx | chai samosa 35 office ke bahar | 35 Food
+mx | pg rent 7500 kattesa | 7500 Rent
+mx | side project payment vachindi 9000 | 9000 +Freelance
+mx | flipkart se headphones 1299 | 1299 Shopping
+mx | kirana store 460 upi se | 460 Groceries
+mx | bike puncture 100 kal | 100 Transport @24

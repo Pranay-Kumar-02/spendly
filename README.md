@@ -16,6 +16,7 @@ All pictures show made-up data.
 
 ## What it does
 
+- **Tell Spendly:** write or say `chai 20, auto 150, kal Swiggy 340` and get three entries to check and save. English, Hindi, Telugu and mixed, in both scripts. It runs on the device, also offline, and learns from the entries you save.
 - **Expenses and income:** add, change, delete and undo, search, filter by month and category.
 - **Budget:** one amount for the month and a limit for each category. Home and Reports use the same numbers.
 - **Bills, credit cards and subscriptions:** shown three days before they are due. A subscription payment is added to the expenses once, on its day.
@@ -36,6 +37,7 @@ The tax page is for people under 60 who live in India and have ordinary income. 
 | --- | --- |
 | Interface | React, Vite, GSAP, Lenis, Three.js |
 | Sign-in and database | Supabase (Postgres with row-level security) |
+| Tell Spendly | Rules for amounts and days, and an own small model for the category (plain JavaScript, 258 KB to download) |
 | AI advisor | A Vercel function that keeps the key on the server, and a free model from OpenRouter |
 | Android | Capacitor |
 
@@ -44,6 +46,7 @@ Amounts are added up in whole paise and days are kept as plain dates, so no sum 
 ```
 api/        server functions: the advisor and a health check
 dev/        a local stand-in for Supabase, made-up data, and the browser checks
+src/ai/     reads what you write and finds the category
 src/lib/    sums and dates, without any interface
 src/data/   loading, saving and the offline queue
 src/ui/     parts that pages share
@@ -69,11 +72,26 @@ To use your own Supabase project, run the file in `supabase/migrations` in its S
 ```
 npm run lint
 npm test              # sums, dates, tax, database rules, offline queue, advisor
-npm run check:use     # uses the site in Chrome like a person: 17 tasks from start to end
+npm run check:use     # uses the site in Chrome like a person: 22 tasks from start to end
 npm run check:pages   # opens every page in four sizes and looks for errors and hard to read text
 ```
 
 The last two need Chrome. All of them use made-up data and a local database.
+
+## How good is Tell Spendly?
+
+| Test sentences | Amount and day | Category |
+| --- | --- | --- |
+| First set, 170 sentences, first run | 100% | 98.4% |
+| Hard set, 132 long and badly spelled sentences, first run | 97.0% | 97.8% |
+| Words the model has never seen | | 77% |
+
+The developer wrote both sets by hand, separate from the training words, so real use will score lower. The faults found in amounts and days were fixed afterwards. When the model is less than 65% sure, the app asks; in these two sets that covered every wrong category. Amounts never come from the model.
+
+```
+npm run ai:train      # makes src/ai/model.json from dev/ai/words.txt in a few seconds
+npm run ai:score      # the scores for each language
+```
 
 ## Android
 

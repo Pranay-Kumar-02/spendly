@@ -1,0 +1,82 @@
+# Hard sentences for tuning: long, spoken, badly spelled, unusual words. Looked at while building.
+en | so today i spent around 450 on lunch and then 120 for the cab back home | 450 Food; 120 Transport
+en | brkfast 60 | 60 Food
+en | grocries from the corner store 730 | 730 Groceries
+en | paid the electrician 600 | 600 Other
+en | dermatologist visit 900 | 900 Health
+en | my daughter's annual day costume 1100 | 1100 Shopping
+en | bought a hammer and some nails 340 | 340 Shopping
+en | mutton 1 kg 820 | 820 Groceries
+en | got my salary, 61,500 | 61500 +Salary
+en | rs 2,499 for the mixer | 2499 Shopping
+en | 1200 to amma for medicines | 1200 Health
+en | splitwise dinner share 415 | 415 Food
+en | hyderabad to bangalore bus 1350 | 1350 Transport
+en | swimming class for kids 1800 | 1800 Education
+en | 20 for tea, 30 for biscuits and 200 for petrol | 20 Food; 30 Groceries; 200 Transport
+en | zudio 1899 | 1899 Shopping
+en | dad sent me 5000 | 5000 +Other
+en | half litre milk 34 | 34 Groceries
+en | cricket bat 1450 yesterday | 1450 Shopping @24
+en | water 20 | 20 Food
+en | 100 rupees recharge | 100 Utilities
+en | mom's saree 3500 | 3500 Shopping
+en | 2 plates idli 80 | 80 Food
+en | new year cake 750 | 750 Food
+hi | maine aaj subah 500 ka petrol dalwaya aur 40 rupaye ki chai pi | 500 Transport; 40 Food
+hi | bhaiya ko 200 de diye safai ke | 200 Other
+hi | mausi ke ghar jane me 180 lage auto me | 180 Transport
+hi | kal dopahar ko thali khayi 130 rupaye ki | 130 Food @24
+hi | bacche ke liye khilona 350 | 350 Shopping
+hi | tamatar pyaz aloo sab milake 210 | 210 Groceries
+hi | doctar ko dikhaya 400 | 400 Health
+hi | ek hazaar do sau ka joota | 1200 Shopping
+hi | biwi ke liye payal li 2800 | 2800 Shopping
+hi | school bus ka 1500 diya | 1500 Education
+hi | pachees hazaar tankhwah mili | 25000 +Salary
+hi | teen din pehle hotel me khana 900 | 900 Food @22
+hi | light bill 1120 bhar diya | 1120 Utilities
+hi | dadi ki dawai aur fal 460 | 460 Health
+hi | bhai se 2000 udhar liya | 2000 +Other
+hi | pani puri 30 aur thanda 40 | 30 Food; 40 Food
+hi | cylinder 915 ka aaya | 915 Utilities
+hi | gaon jane ki ticket 640 | 640 Transport
+hi | rajai 1700 | 1700 Shopping
+hd | आज मैंने सब्जी पर 240 रुपये खर्च किए | 240 Groceries
+hd | कल रात बाहर खाना खाया 560 | 560 Food @24
+hd | बेटी की किताबें 780 | 780 Education
+hd | डॉक्टर को 300 दिए | 300 Health
+hd | नई घड़ी 1500 | 1500 Shopping
+hd | पेट्रोल पाँच सौ का | 500 Transport
+hd | भाई ने 700 भेजे | 700 +Other
+hd | टमाटर 40 प्याज 30 | 40 Groceries; 30 Groceries
+hd | नया जूता 1300 लिया | 1300 Shopping
+hd | दर्जी को 250 दिए | 250 Shopping
+te | nenu ivala bhojanam ki 140 petrol ki 300 kharchu chesanu | 140 Food; 300 Transport
+te | akka pelli ki cheera konnam 4500 | 4500 Shopping
+te | intiki kavalsina sarukulu 1800 | 1800 Groceries
+te | babu ki school bag 650 | 650 Education
+te | ninna rathri dosa thinnam 160 | 160 Food @24
+te | vandha rupayalu recharge | 100 Utilities
+te | anna nunchi 1500 vachindi | 1500 +Other
+te | kobbari bondam 50 | 50 Food
+te | pani manishi ki 2500 jeetham ichanu | 2500 Other
+te | kallajodu 1400 | 1400 Health
+te | oorellina bus 420 | 420 Transport
+te | chepalu 380 | 380 Groceries
+te | 1500 rupayala chepulu | 1500 Shopping
+ts | ఈరోజు కూరగాయలకు 210 రూపాయలు ఖర్చు అయింది | 210 Groceries
+ts | బాబు స్కూల్ ఫీజు 12000 కట్టాను | 12000 Education
+ts | నాన్నకి మందులు 560 | 560 Health
+ts | కొబ్బరి బోండం 50 | 50 Food
+ts | ఐదు వందల పెట్రోల్ కొట్టించా | 500 Transport
+ts | కొత్త చెప్పులు 600 కొన్నాను | 600 Shopping
+ts | డాక్టర్ కి 400 ఇచ్చాను | 400 Health
+mx | office ke baad friends ke saath pizza khaya 740 | 740 Food
+mx | amma kosam medicines 350 and fruits 180 | 350 Health; 180 Groceries
+mx | bike ki servicing karayi 1450 yesterday | 1450 Transport @24
+mx | landlord ko 8000 bhej diye rent ke | 8000 Rent
+mx | maid ki salary 3000 di | 3000 Other
+mx | youtube premium 149 | 149 Entertainment
+mx | company nunchi salary vachindi 42000 | 42000 +Salary
+mx | udemy course konna 455 | 455 Education

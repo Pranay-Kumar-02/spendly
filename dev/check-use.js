@@ -2,7 +2,7 @@
 // and stops at the first thing that is not as it should be. Usage: node dev/check-use.js [part of a name]
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { chromium } from "playwright-core";
 import { addDays, addMonths, daysInMonth, monthOf } from "../src/lib/dates.js";
 import { createBackend } from "./backend/server.js";
@@ -70,6 +70,81 @@ const parts = {
     await page.getByRole("button", { name: "Undo" }).click();
     await page.getByRole("button", { name: "Delete Groceries" }).waitFor();
     assert.equal((await sql("select amount::int a from expenses where user_id = $1"))[0].a, 900);
+    return [page, context];
+  },
+  "three things said at once become three entries, and can be taken back": async () => {
+    const { page, sql, context } = await open();
+    const box = page.getByLabel("What did you spend or receive?");
+    await box.fill("chai 20, auto 150, kal Swiggy 340");
+    await see(page, "Add 3 entries");
+    await box.press("Enter");
+    await see(page, "Entries added: 3");
+    const rows = () => sql("select amount::int a, category c, description n, date::date::text d from expenses where user_id = $1 order by amount");
+    assert.deepEqual(await rows(), [{ a: 20, c: "Food", n: "Chai", d: today }, { a: 150, c: "Transport", n: "Auto", d: today }, { a: 340, c: "Food", n: "Swiggy", d: addDays(today, -1) }]);
+    assert.equal(await box.inputValue(), "");
+    await page.getByRole("button", { name: "Undo" }).click();
+    await see(page, "Nothing recorded yet");
+    assert.equal((await rows()).length, 0);
+    return [page, context];
+  },
+  "one correction teaches it, also after opening the app again": async () => {
+    const { page, sql, context } = await open();
+    const box = page.getByLabel("What did you spend or receive?");
+    await box.fill("ramesh 500, salary 40000");
+    await page.getByLabel("Category of Ramesh").selectOption("Rent");
+    await page.getByRole("button", { name: "Add 2 entries" }).click();
+    await see(page, "Entries added: 2");
+    assert.deepEqual(await sql("select type t, amount::int a from income where user_id = $1"), [{ t: "Salary", a: 40000 }]);
+    await page.reload();
+    await box.fill("paid 700 to Ramesh, old thing 90");
+    assert.equal(await page.getByLabel("Category of Ramesh").inputValue(), "Rent");
+    await page.getByRole("button", { name: "Leave out Old thing" }).click();
+    await page.getByRole("button", { name: "Add 1 entries" }).click();
+    await see(page, "Entries added: 1");
+    assert.deepEqual(await sql("select amount::int a, category c from expenses where user_id = $1 order by amount"), [{ a: 500, c: "Rent" }, { a: 700, c: "Rent" }]);
+    return [page, context];
+  },
+  "a refused entry stays on the screen, the others are stored once": async () => {
+    const { page, sql, context } = await open();
+    await page.route("**/rest/v1/income*", (route) => (route.request().method() === "POST" ? route.fulfill({ status: 400, contentType: "application/json", body: '{"code":"23514","message":"no"}' }) : route.continue()));
+    await page.getByLabel("What did you spend or receive?").fill("chai 20, got salary 40000");
+    await page.getByRole("button", { name: "Add 2 entries" }).click();
+    await see(page, "The server didn't accept this");
+    await page.unroute("**/rest/v1/income*");
+    await page.getByRole("button", { name: "Add 1 entries" }).click();
+    await page.getByRole("button", { name: "Add 1 entries" }).waitFor({ state: "detached" });
+    assert.deepEqual([(await sql("select 1 from expenses where user_id = $1")).length, (await sql("select 1 from income where user_id = $1")).length], [1, 1]);
+    return [page, context];
+  },
+  "it fits a very small phone in every language": async () => {
+    const { page, context } = await open();
+    await page.setViewportSize({ width: 320, height: 640 });
+    for (const language of readdirSync("src/i18n/texts").map((f) => f.replace(".json", "")).concat("en")) {
+      await page.evaluate((x) => localStorage.setItem("spendly-look", JSON.stringify({ language: x })), language);
+      await page.reload();
+      await page.locator(".told textarea").fill("chai 20, kal ramesh 500, papa ne 2000 bheje");
+      await page.locator(".told-ideas").waitFor();
+      assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll(".main *, .main")].filter((x) => x.getBoundingClientRect().right > 321 && getComputedStyle(x).position !== "absolute").map((x) => x.className || x.tagName).slice(0, 5)), [], language);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320, language);
+    }
+    return [page, context];
+  },
+  "speaking fills the field, and a blocked microphone is explained": async () => {
+    const { page, context } = await open();
+    await page.addInitScript(() => {
+      window.SpeechRecognition = window.webkitSpeechRecognition = class {
+        start() { window.spoke = this.lang; setTimeout(() => { if (window.block) this.onerror({ error: "not-allowed" }); else this.onresult({ results: [[{ transcript: "chai 20 auto 150 kal swiggy 340" }]] }); this.onend(); }, 50); }
+        stop() { this.onend(); }
+      };
+    });
+    await page.reload();
+    await page.getByLabel("Language you speak").selectOption("hi-IN");
+    await page.getByRole("button", { name: "Speak" }).click();
+    await see(page, "Add 3 entries");
+    assert.equal(await page.evaluate(() => window.spoke), "hi-IN");
+    await page.evaluate(() => { window.block = true; });
+    await page.getByRole("button", { name: "Speak" }).click();
+    await see(page, "The microphone is blocked");
     return [page, context];
   },
   "wrong amounts are refused next to the field, and nothing is saved": async () => {

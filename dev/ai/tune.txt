@@ -1,0 +1,116 @@
+# Sentences for tuning while building. They are looked at often, so their score is NOT the real accuracy.
+# language | sentence | amount category [@day], + marks income. The day is Friday 2026-12-25.
+en | coffee 90 | 90 Food
+en | bus pass 600 and auto 45 | 600 Transport; 45 Transport
+en | bought milk and bread for 95 | 95 Groceries
+en | power bill 2,310 | 2310 Utilities
+en | sandwich 80 yesterday | 80 Food @24
+en | paid 12k rent | 12000 Rent
+en | 3 tickets for the film 750 | 750 Entertainment
+en | gave 200 to the watchman | 200 Other
+en | stationery 210 | 210 Education
+en | salary of 45,000 came today | 45000 +Salary
+en | lent 1000 to ravi | 1000 Other
+en | uncle gave me 500 | 500 +Other
+en | medicines for dad 1320 | 1320 Health
+en | cab home from the airport 870 on sunday | 870 Transport @20
+en | laptop charger 1,150 | 1150 Shopping
+en | juice 60, chips 20, water 20 | 60 Food; 20 Food; 20 Food
+en | cooking oil 1 litre 165 | 165 Groceries
+en | interest credited 210 | 210 +Investment
+en | plumber 450 | 450 Other
+en | refund from amazon 799 | 799 +Other
+en | tuition 2500 for my son | 2500 Education
+en | five hundred for groceries | 500 Groceries
+en | client paid 12000 | 12000 +Freelance
+en | insurance premium 3200 | 3200 Other
+en | bed sheet 900 | 900 Shopping
+en | dinner 640 on 22 dec | 640 Food @22
+en | postpaid bill 499 | 499 Utilities
+en | x ray 400 | 400 Health
+en | sold vegetables 1900 received | 1900 +Business
+en | toll 85 and diesel 2000 | 85 Transport; 2000 Transport
+hi | nashta 40 aur chai 10 | 40 Food; 10 Food
+hi | kal sabji li 120 ki | 120 Groceries @24
+hi | auto wale ko 60 diye | 60 Transport
+hi | mummy ne 1000 bheje | 1000 +Other
+hi | teen sau ka recharge | 300 Utilities
+hi | makan ka kiraya 11000 | 11000 Rent
+hi | jeans 1200 ki li | 1200 Shopping
+hi | dost ko 300 udhar diya | 300 Other
+hi | sar dard ki goli 25 | 25 Health
+hi | picture dekhne gaye 600 | 600 Entertainment
+hi | salary aayi 28000 | 28000 +Salary
+hi | paanch sau ka diesel | 500 Transport
+hi | kitab 240 pen 30 | 240 Education; 30 Education
+hi | gas silinder 920 | 920 Utilities
+hi | parso train ki ticket 410 | 410 Transport @23
+hi | pandrah sau ki chappal | 1500 Shopping
+hi | dahi 40 paneer 90 | 40 Groceries; 90 Groceries
+hi | naai ko 80 diye | 80 Other
+hi | raat ka khana 220 bahar | 220 Food
+hi | aaj ki bikri 7200 | 7200 +Business
+hi | bete ki coaching 4000 | 4000 Education
+hi | mandir me daan 100 | 100 Other
+hi | bukhar ki dawa 90 parso | 90 Health @23
+hi | byaj mila 640 | 640 +Investment
+hd | समोसे 30 | 30 Food
+hd | कल बस का किराया 25 | 25 Transport @24
+hd | आटा 320 और चीनी 90 | 320 Groceries; 90 Groceries
+hd | पानी का बिल 400 | 400 Utilities
+hd | साड़ी 2200 | 2200 Shopping
+hd | तीन सौ की दवा | 300 Health
+hd | कोचिंग फीस 3000 | 3000 Education
+hd | पापा ने 1000 भेजे | 1000 +Other
+hd | मकान का किराया 7000 दिया | 7000 Rent
+hd | सैलरी आई 26000 | 26000 +Salary
+hd | दोस्त को 500 उधार दिए | 500 Other
+hd | मूवी टिकट 350 | 350 Entertainment
+te | coffee 20 dosa 60 | 20 Food; 60 Food
+te | ninna auto ki 90 | 90 Transport @24
+te | perugu 40 | 40 Groceries
+te | room addhe 6000 | 6000 Rent
+te | jwaram tablets 60 | 60 Health
+te | amma 2000 pampindi | 2000 +Other
+te | wifi bill 650 kattanu | 650 Utilities
+te | cheera 1800 ki konnanu | 1800 Shopping
+te | college fees 22000 kattanu | 22000 Education
+te | moodu vandala diesel | 300 Transport
+te | movie ki vellam 520 | 520 Entertainment
+te | salary padindi 27000 | 27000 +Salary
+te | ulligadda 80 tomato 40 | 80 Groceries; 40 Groceries
+te | bandi service 850 | 850 Transport
+te | curry point 70 | 70 Food
+te | friend ki 400 ichanu | 400 Other
+te | gajulu 150 | 150 Shopping
+te | client dabbulu ichadu 5000 | 5000 +Freelance
+te | iravai aidu ki bajji | 25 Food
+te | kirana kottu lo 640 | 640 Groceries
+te | shop collection vachindi 3100 | 3100 +Business
+te | laundry ki 120 | 120 Other
+ts | కాఫీ 25 | 25 Food
+ts | నిన్న ఆటో 70 | 70 Transport @24
+ts | పెరుగు 35 | 35 Groceries
+ts | గ్యాస్ సిలిండర్ 910 | 910 Utilities
+ts | చెప్పులు 450 | 450 Shopping
+ts | రెండు వందల పెట్రోల్ | 200 Transport
+ts | రూమ్ అద్దె 5000 | 5000 Rent
+ts | అమ్మ పంపింది 1500 | 1500 +Other
+ts | రక్త పరీక్ష 300 | 300 Health
+ts | కాలేజీ ఫీజు 18000 | 18000 Education
+ts | కటింగ్ 100 | 100 Other
+ts | మధ్యాహ్నం భోజనం 90 | 90 Food
+mx | swiggy se dosa mangwaya 180 | 180 Food
+mx | rapido 65 to college | 65 Transport
+mx | amazon lo shirt konna 699 | 699 Shopping
+mx | kal movie with friends 420 | 420 Entertainment @24
+mx | blinkit se doodh aur ande 140 | 140 Groceries
+mx | hostel fee kattanu 5500 | 5500 Rent
+mx | papa ko 2000 bheje ghar | 2000 Other
+mx | airtel recharge chesanu 265 | 265 Utilities
+mx | gym ki fees 900 bhari | 900 Health
+mx | project ka payment mila 7000 | 7000 +Freelance
+mx | office canteen lo lunch 75 | 75 Food
+mx | bhai ke liye phone liya 9999 | 9999 Shopping
+mx | exam fee de di 750 yesterday | 750 Education @24
+mx | petrol kottincha 400 ninna | 400 Transport @24
