@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Spendly</string>
+    <string name="title_activity_main">Spendly</string>
+    <string name="package_name">io.github.pranaykumar02.spendly</string>
+    <string name="custom_url_scheme">io.github.pranaykumar02.spendly</string>
+</resources>
