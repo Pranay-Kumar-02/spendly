@@ -21,6 +21,7 @@ describe.skipIf(!existsSync("dist/index.html"))("the built site", () => {
   it("lists only files that exist for offline use", () => {
     const list = JSON.parse(readFileSync("dist/sw.js", "utf8").match(/const FILES = (\[.*?\]);/)[1]);
     expect(list).toContain("/");
+    expect(list).toContain("/developer-files/card.webp"); // the picture on the sign-in page
     for (const f of list.filter((x) => x !== "/")) expect(existsSync(`dist${f}`), f).toBe(true);
   });
 });
