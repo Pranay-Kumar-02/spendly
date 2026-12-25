@@ -1,9 +1,7 @@
 // A metal payment card, drawn once and then only when it moves, so it costs nothing while it stands still.
 import gsap from "gsap";
-import Lenis from "lenis";
-import "lenis/dist/lenis.css";
 import * as THREE from "three";
-import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
+import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 
 /** A picture drawn in code, for print and engraving. */
 function picture(width, height, paint, color = true) {
@@ -60,17 +58,27 @@ const brushed = (along) =>
   );
 
 const REST = { x: -0.12, y: 0.42, z: 0.07 };
-const LIGHT = { lamp: 0.8, room: 0.6 };
+const LIGHT = { lamp: 1.1, room: 0.62 };
 /** The part that has to fit in the picture. Without one, all of it. */
 const SPAN = null;
 
-/** A metal payment card in the colours of the chosen theme. It has a name on it, and no number. */
-function build() {
-  const theme = getComputedStyle(document.body);
-  const [from, to] = [
-    theme.getPropertyValue("--primary-dark").trim() || "#6D28D9",
-    theme.getPropertyValue("--secondary").trim() || "#EC4899",
-  ];
+/** Fine woven lines, as on a banknote. */
+function guilloche(c, w, h) {
+  c.lineWidth = 2;
+  for (let line = 0; line < 46; line++) {
+    c.strokeStyle = `rgba(23,21,31,${0.1 + 0.12 * Math.sin((line / 46) * Math.PI)})`;
+    c.beginPath();
+    for (let x = 0; x <= w; x += 12) {
+      const turn = (x / w) * Math.PI * 4;
+      c.lineTo(x, h * 0.52 + Math.sin(turn + line * 0.137) * h * 0.2 + Math.cos(turn * 1.5 - line * 0.09) * h * 0.24 * (line / 46));
+    }
+    c.stroke();
+  }
+}
+
+/** A metal payment card in the accent colour. It has words on it, and no number. */
+function build([first, second]) {
+  const from = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#a99bea";
   const [width, height, radius] = [3.37, 2.125, 0.125];
   const card = new THREE.Group();
   const lines = brushed("x");
@@ -94,19 +102,16 @@ function build() {
   card.add(new THREE.Mesh(plate, edge));
 
   const print = picture(2048, 1291, (c, w, h) => {
-    const color = c.createLinearGradient(0, h, w, 0);
-    color.addColorStop(0, "#14121f");
-    color.addColorStop(0.55, from);
-    color.addColorStop(1, to);
-    c.fillStyle = color;
+    c.fillStyle = from;
     c.fillRect(0, 0, w, h);
-    c.fillStyle = "#ffffff";
-    c.font = "700 118px Poppins, sans-serif";
+    guilloche(c, w, h);
+    c.fillStyle = "#17151f";
+    c.font = '700 118px "Anek Latin Variable", sans-serif';
     c.fillText("Spendly", 130, 215);
-    c.font = "600 104px Poppins, sans-serif";
-    c.fillText("Pranay Kumar Vonamala", 130, h - 220);
-    c.font = "500 62px Poppins, sans-serif";
-    c.fillText("Developer, Hyderabad", 130, h - 120);
+    c.font = '600 104px "Anek Latin Variable", sans-serif';
+    c.fillText(first, 130, h - 220);
+    c.font = '500 62px "Anek Latin Variable", sans-serif';
+    c.fillText(second, 130, h - 120);
   });
   const face = sheet(
     width - 0.012,
@@ -114,13 +119,13 @@ function build() {
     radius,
     new THREE.MeshPhysicalMaterial({
       map: print,
-      metalness: 0.55,
+      metalness: 0.1,
       roughness: 0.42,
       roughnessMap: lines,
       bumpMap: lines,
       bumpScale: 0.4,
-      clearcoat: 0.6,
-      clearcoatRoughness: 0.18,
+      clearcoat: 0.22,
+      clearcoatRoughness: 0.3,
     }),
   );
   face.position.z = 0.002;
@@ -151,8 +156,8 @@ function build() {
     0.06,
     new THREE.MeshStandardMaterial({
       map: contacts,
-      metalness: 1,
-      roughness: 0.26,
+      metalness: 0.7,
+      roughness: 0.3,
     }),
   );
   chip.position.set(-1.24, 0.16, 0.006);
@@ -160,37 +165,10 @@ function build() {
   return card;
 }
 
-/** Follows the scroll of the page and turns the object towards the pointer. Returns the way to stop. */
-export function startScene(page, canvas, hdr) {
+/** Shows the card and turns it towards the pointer. Returns the way to stop. */
+export function startScene(canvas, hdr, words, { picture: forPicture = false } = {}) {
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const stops = [];
-
-  if (!still) {
-    // The page scrolls in the window or in a pane around it, depending on the screen
-    let pane = page.parentElement;
-    while (
-      pane &&
-      !(
-        /auto|scroll/.test(getComputedStyle(pane).overflowY) &&
-        pane.scrollHeight > pane.clientHeight + 1
-      )
-    )
-      pane = pane.parentElement;
-    const lenis = new Lenis({
-      autoRaf: false,
-      lerp: 0.11,
-      ...(pane && pane !== document.body && pane !== document.documentElement
-        ? { wrapper: pane, content: page }
-        : {}),
-    });
-    const step = (time) => lenis.raf(time * 1000);
-    gsap.ticker.lagSmoothing(0);
-    gsap.ticker.add(step);
-    stops.push(() => {
-      gsap.ticker.remove(step);
-      lenis.destroy();
-    });
-  }
 
   let renderer;
   try {
@@ -198,6 +176,8 @@ export function startScene(page, canvas, hdr) {
       canvas,
       alpha: true,
       antialias: true,
+      preserveDrawingBuffer: forPicture,
+      failIfMajorPerformanceCaveat: !forPicture, // drawn by the processor it would hold up typing: the still picture stays
     });
   } catch {
     return () => stops.forEach((stop) => stop()); // the page says everything in words too
@@ -266,7 +246,7 @@ export function startScene(page, canvas, hdr) {
       light.mapping = THREE.EquirectangularReflectionMapping;
       scene.environment = light;
       scene.environmentIntensity = LIGHT.room;
-      const object = build();
+      const object = build(words);
       object.traverse((part) => {
         if (part instanceof THREE.Mesh) {
           part.castShadow = true;

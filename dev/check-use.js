@@ -1,0 +1,337 @@
+// Uses the built site in Chrome like a person would, with the local stand-in database and made-up data,
+// and stops at the first thing that is not as it should be. Usage: node dev/check-use.js [part of a name]
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { chromium } from "playwright-core";
+import { addDays, addMonths, daysInMonth, monthOf } from "../src/lib/dates.js";
+import { createBackend } from "./backend/server.js";
+import { PERSON, seed } from "./seed.js";
+import { serve } from "./site.js";
+
+const ONE = 54390; // the backends of the parts run on fixed ports, because the address is built in
+const OUT = "node_modules/.cache/use";
+execFileSync(process.execPath, ["node_modules/vite/bin/vite.js", "build", "--outDir", OUT, "--emptyOutDir", "--logLevel", "error"], { env: { ...process.env, VITE_SUPABASE_URL: `http://127.0.0.1:${ONE}`, VITE_SUPABASE_ANON_KEY: "public" } });
+const { headers } = JSON.parse(readFileSync("vercel.json", "utf8"));
+const browser = await chromium.launch({ channel: "chrome" });
+const backend = await createBackend();
+const base = await backend.listen(ONE);
+process.env.SUPABASE_URL = base;
+const site = serve(OUT, { headers: JSON.parse(JSON.stringify(headers).replace(/https:\/\/\w+\.supabase\.co/, base)) });
+await new Promise((done) => site.listen(54391, "127.0.0.1", done));
+const url = "http://127.0.0.1:54391";
+let people = 0;
+
+async function open({ email = `p${++people}@example.test`, now, timezoneId = "Asia/Kolkata", serviceWorkers = "block", make = true } = {}) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: "reduce", timezoneId, serviceWorkers, acceptDownloads: true });
+  const page = await context.newPage();
+  page.setDefaultTimeout(8000);
+  page.failures = [];
+  page.on("pageerror", (e) => page.failures.push(e.message));
+  if (now) await page.clock.setFixedTime(new Date(now));
+  let id;
+  if (make) {
+    const r = await fetch(`${base}/auth/v1/signup`, { method: "POST", body: JSON.stringify({ email, password: PERSON.password, data: { display_name: "Asha Example" } }) });
+    id = (await r.json()).user.id;
+  }
+  await page.goto(`${url}/login`);
+  await page.fill('input[type="email"]', email);
+  await page.fill('input[type="password"]', PERSON.password);
+  await page.click("form button");
+  await page.waitForSelector(".today");
+  return { page, context, id, email, sql: (text, values = [id]) => backend.db.query(text, values).then((r) => r.rows) };
+}
+const see = (page, text, options = {}) => page.getByText(text, options).first().waitFor();
+const go = async (page, path) => { await page.goto(url + path); await page.waitForSelector("h1"); await page.waitForLoadState("networkidle"); };
+const add = async (page, amount, { category, date } = {}) => {
+  await page.getByRole("button", { name: "Add expense or income" }).click();
+  await page.getByLabel("Amount").fill(amount);
+  if (category) await page.getByText(category, { exact: true }).last().click();
+  if (date) await page.getByLabel("Date").fill(date);
+  await page.locator("dialog button[type=submit]").click();
+};
+const now = new Date();
+const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(now);
+
+const parts = {
+  "a new person adds, changes, deletes and takes the delete back": async () => {
+    const { page, sql, context } = await open();
+    await see(page, "Nothing recorded yet");
+    await add(page, "1,250.50", { category: "Groceries" });
+    await see(page, "₹1,250.50 saved");
+    assert.deepEqual(await sql("select amount::float a, category, date::date::text d from expenses where user_id = $1"), [{ a: 1250.5, category: "Groceries", d: today }]);
+    await page.getByRole("button", { name: "Change Groceries" }).click();
+    await page.getByLabel("Amount").fill("900");
+    await page.locator("dialog button[type=submit]").click();
+    await page.locator("dialog").waitFor({ state: "detached" });
+    await page.getByRole("button", { name: "Delete Groceries" }).click();
+    await see(page, "Deleted");
+    assert.equal((await sql("select 1 from expenses where user_id = $1")).length, 0);
+    await page.getByRole("button", { name: "Undo" }).click();
+    await page.getByRole("button", { name: "Delete Groceries" }).waitFor();
+    assert.equal((await sql("select amount::int a from expenses where user_id = $1"))[0].a, 900);
+    return [page, context];
+  },
+  "wrong amounts are refused next to the field, and nothing is saved": async () => {
+    const { page, sql, context } = await open();
+    for (const wrong of ["", "-5", "abc", "0"]) { if (wrong === "") await add(page, wrong); else { await page.getByLabel("Amount").fill(wrong); await page.locator("dialog button[type=submit]").click(); } await see(page, "Enter an amount, like 250"); }
+    assert.equal((await sql("select 1 from expenses where user_id = $1")).length, 0);
+    return [page, context];
+  },
+  "a refused save keeps the form open and says so": async () => {
+    const { page, context } = await open();
+    await page.route("**/rest/v1/expenses*", (route) => (route.request().method() === "POST" ? route.fulfill({ status: 400, contentType: "application/json", body: '{"code":"23514","message":"no"}' }) : route.continue()));
+    await add(page, "50");
+    await see(page, "The server didn't accept this");
+    assert.equal(await page.getByLabel("Amount").inputValue(), "50");
+    return [page, context];
+  },
+  "just after midnight in India the entry gets the new day": async () => {
+    const day = addDays(today, 1);
+    const { page, sql, context } = await open({ now: `${addDays(day, -1)}T20:30:00Z` });
+    await add(page, "10");
+    await see(page, "₹10 saved");
+    assert.equal((await sql("select date::date::text d from expenses where user_id = $1"))[0].d, day);
+    return [page, context];
+  },
+  "the budget looks at this month only, and Reports uses the same limits": async () => {
+    const { page, sql, context, id } = await open();
+    await sql("insert into expenses (user_id, amount, category, date) values ($1, 180000, 'Rent', $2), ($1, 2000, 'Food', $3)", [id, `${addMonths(monthOf(today), -2)}-10`, today]);
+    await go(page, "/budget");
+    await page.getByLabel("Monthly budget").fill("50000");
+    await page.getByLabel("Limit for Food").fill("1500");
+    await page.getByRole("button", { name: "Save budget" }).click();
+    await see(page, "Budget saved");
+    await see(page, "4%");
+    await go(page, "/");
+    await see(page, "₹48,000 of ₹50,000 is left");
+    await see(page, "of ₹1,500");
+    await page.getByRole("button", { name: /Alerts/ }).last().click();
+    await see(page, "Food is over its limit");
+    return [page, context];
+  },
+  "a subscription that is due is booked once, also after opening the app again": async () => {
+    const { page, sql, context } = await open();
+    await go(page, "/subscriptions");
+    await page.getByRole("button", { name: "Add subscription" }).click();
+    await page.getByLabel("Name").fill("Music");
+    await page.getByLabel("Amount").fill("119");
+    await page.locator("dialog button[type=submit]").click();
+    await see(page, "Subscription payments added to expenses: 1");
+    await page.reload();
+    await see(page, "Music");
+    const rows = await sql("select date::date::text d from expenses where user_id = $1");
+    assert.deepEqual(rows, [{ d: today }]);
+    const month = addMonths(monthOf(today), 1);
+    assert.equal((await sql("select next_date::date::text d from subscriptions where user_id = $1"))[0].d, `${month}-${String(Math.min(+today.slice(8), daysInMonth(month))).padStart(2, "0")}`);
+    return [page, context];
+  },
+  "bills show in Alerts before they are due, and can be paid": async () => {
+    const { page, sql, context } = await open();
+    await go(page, "/bills");
+    await page.getByRole("button", { name: "Add bill" }).first().click();
+    await page.getByLabel("Name").fill("Power");
+    await page.getByLabel("Amount").fill("900");
+    await page.getByLabel("Due date").fill(addDays(today, -3));
+    await page.locator("dialog button[type=submit]").click();
+    await see(page, "3 days late");
+    await go(page, "/");
+    await page.getByRole("button", { name: "Alerts: 1" }).last().click();
+    await see(page, "Power");
+    await go(page, "/bills");
+    await page.getByRole("button", { name: "Mark as paid" }).click();
+    await see(page, "Everything is paid.");
+    assert.equal((await sql("select is_paid p from bills where user_id = $1"))[0].p, true);
+    return [page, context];
+  },
+  "the emergency fund stays one fund": async () => {
+    const { page, sql, context } = await open();
+    await go(page, "/emergency");
+    await page.getByRole("button", { name: "Set up the fund" }).click();
+    await page.getByLabel("What you need for one month").fill("10000");
+    await page.getByLabel("Amount to reach").fill("60000");
+    await page.getByLabel(/Saved so far/).fill("5000");
+    await page.locator("dialog button[type=submit]").click();
+    await page.getByRole("button", { name: "Add money" }).click();
+    await page.getByLabel("Amount").fill("1000");
+    await page.locator("dialog button[type=submit]").click();
+    await see(page, "₹6,000");
+    assert.deepEqual(await sql("select saved::int s from emergency where user_id = $1"), [{ s: 6000 }]);
+    return [page, context];
+  },
+  "without a connection an entry waits, and is sent once later": async () => {
+    const { page, sql, context } = await open({ serviceWorkers: "allow" });
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await context.setOffline(true);
+    backend.setDown(false);
+    await add(page, "77");
+    await see(page, "Saved on this device");
+    await page.reload();
+    await see(page, "(waiting to be sent)");
+    await go(page, "/loans");
+    await see(page, "₹8,678.23");
+    await context.setOffline(false);
+    await go(page, "/");
+    await page.getByText("(waiting to be sent)").waitFor({ state: "detached" });
+    assert.equal((await sql("select 1 from expenses where user_id = $1")).length, 1);
+    return [page, context];
+  },
+  "a bank statement is read, doubles are left out, and only ticked lines are saved": async () => {
+    const { page, sql, context, id } = await open();
+    await sql("insert into expenses (user_id, amount, category, date) values ($1, 450, 'Food', '2026-12-05')", [id]);
+    await go(page, "/import");
+    await page.setInputFiles('input[type="file"]', { name: "statement.csv", mimeType: "text/csv", buffer: Buffer.from('Date,Narration,Withdrawal,Deposit,Balance\n05/12/2026,"UPI-SWIGGY, X",450.00,,1\n06/12/2026,UBER,"1,200.00",,1\n07/12/2026,SALARY,,"50,000.00",1\n') });
+    await see(page, "Already recorded, not ticked: 1");
+    await page.getByRole("button", { name: "Add 2 entries" }).click();
+    await see(page, "Entries added: 2");
+    assert.deepEqual(await sql("select amount::int a, category from expenses where user_id = $1 order by amount"), [{ a: 450, category: "Food" }, { a: 1200, category: "Transport" }]);
+    assert.equal((await sql("select 1 from income where user_id = $1 and type = 'Salary'")).length, 1);
+    await page.setInputFiles('input[type="file"]', { name: "x.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7 x") });
+    await see(page, "This is not a CSV file");
+    return [page, context];
+  },
+  "the PIN really locks, and is stored nowhere as text": async () => {
+    const { page, sql, context } = await open();
+    await go(page, "/settings");
+    await page.getByLabel("PIN lock").click();
+    await page.getByLabel("PIN, 4 to 8 digits").fill("4821");
+    await page.getByLabel("The same PIN again").fill("4821");
+    await page.locator("dialog button[type=submit]").click();
+    await see(page, "PIN set");
+    assert.ok(!(await page.evaluate(() => JSON.stringify(localStorage))).includes("4821"));
+    assert.ok(!JSON.stringify(await sql("select * from settings where id = $1")).includes("4821"));
+    await page.reload();
+    await see(page, "Enter your PIN");
+    assert.equal(await page.locator("nav").count(), 0);
+    await page.getByLabel("PIN").fill("1111");
+    await page.getByRole("button", { name: "Open", exact: true }).click();
+    await see(page, "Wrong PIN. Tries left: 4");
+    await page.getByLabel("PIN").fill("4821");
+    await page.getByRole("button", { name: "Open", exact: true }).click();
+    await page.getByRole("heading", { name: "Settings" }).waitFor();
+    return [page, context];
+  },
+  "the password changes only with the right current one": async () => {
+    const { page, context, email } = await open();
+    await go(page, "/settings");
+    await page.getByRole("button", { name: "Change password" }).click();
+    await page.getByLabel("Current password").fill("not-the-password");
+    await page.getByLabel("New password").fill("another-made-up-1");
+    await page.locator("dialog button[type=submit]").click();
+    await see(page, "The current password is wrong.");
+    await page.getByLabel("Current password").fill(PERSON.password);
+    await page.locator("dialog button[type=submit]").click();
+    await see(page, "Password changed");
+    const r = await fetch(`${base}/auth/v1/token?grant_type=password`, { method: "POST", body: JSON.stringify({ email, password: "another-made-up-1" }) });
+    assert.equal(r.status, 200);
+    return [page, context];
+  },
+  "nothing goes to the AI until it is allowed": async () => {
+    process.env.AI_API_KEY = "made-up-key";
+    process.env.AI_BASE_URL = "http://127.0.0.1:9";
+    const { page, sql, context } = await open();
+    const sent = [];
+    page.on("request", (r) => { if (r.url().includes("/api/advisor") && r.method() === "POST") sent.push(r.postData()); });
+    await go(page, "/");
+    await go(page, "/advisor");
+    await page.getByRole("button", { name: "What do my subscriptions cost?" }).click();
+    await see(page, "Worked out on your device");
+    assert.deepEqual(sent, []);
+    await page.getByRole("button", { name: "Allow and ask" }).click();
+    await page.getByLabel("Your question").fill("How am I doing?");
+    await page.getByRole("button", { name: "Send", exact: true }).click();
+    await see(page, "The advisor could not answer. Try again.");
+    assert.equal(await page.getByLabel("Your question").inputValue(), "How am I doing?");
+    assert.equal(sent.length, 1);
+    assert.equal((await sql("select ai_consent c from settings where id = $1"))[0].c, true);
+    return [page, context];
+  },
+  "reports download as Excel and CSV": async () => {
+    await seed(backend, base).catch(() => {});
+    const { page, context } = await open({ email: PERSON.email, make: false });
+    await go(page, "/reports");
+    for (const [name, start] of [["Excel", "PK"], ["CSV", "\uFEFF"]]) {
+      const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name, exact: true }).click()]);
+      const bytes = readFileSync(await file.path());
+      assert.ok(bytes.toString("utf8").startsWith(start), name);
+      assert.ok(bytes.length > 3000, name);
+    }
+    for (const tab of ["Week", "Year", "Dates", "Balance", "Health"]) { await page.getByRole("tab", { name: tab }).click(); await page.waitForSelector(".figures, .today"); }
+    return [page, context];
+  },
+  "a person can sign up, and set a new password from the link in the email": async () => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce", serviceWorkers: "block" });
+    const page = await context.newPage();
+    page.setDefaultTimeout(8000);
+    page.failures = [];
+    page.on("pageerror", (e) => page.failures.push(e.message));
+    await page.goto(`${url}/login`);
+    await page.getByRole("button", { name: "Create an account" }).click();
+    await page.getByLabel("Your name").fill("New Person");
+    await page.getByLabel("Email").fill("new@example.test");
+    await page.getByLabel("Password").fill("short");
+    await page.getByRole("button", { name: "Create account" }).click();
+    await see(page, "Use at least 8 characters");
+    await page.getByLabel("Password").fill("made-up-password-1");
+    await page.getByRole("button", { name: "Create account" }).click();
+    await see(page, "New");
+    await page.waitForSelector(".today");
+    const session = await page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.endsWith("-auth-token")))));
+    await page.evaluate(() => localStorage.clear());
+    await page.goto("about:blank");
+    await page.goto(`${url}/login#access_token=${session.access_token}&refresh_token=${session.refresh_token}&expires_in=3600&token_type=bearer&type=recovery`);
+    await page.getByLabel("New password").fill("another-made-up-2");
+    await page.getByRole("button", { name: "Save password" }).click();
+    await see(page, "Password changed");
+    await page.waitForSelector(".today");
+    const r = await fetch(`${base}/auth/v1/token?grant_type=password`, { method: "POST", body: JSON.stringify({ email: "new@example.test", password: "another-made-up-2" }) });
+    assert.equal(r.status, 200);
+    return [page, context];
+  },
+  "Chrome accepts it as an app that can be installed": async () => {
+    const { page, context } = await open({ serviceWorkers: "allow" });
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    const chrome = await context.newCDPSession(page);
+    const { installabilityErrors } = await chrome.send("Page.getInstallabilityErrors");
+    assert.deepEqual(installabilityErrors.filter((x) => x.errorId !== "in-incognito"), []); // a test window is always private
+    const { errors } = await chrome.send("Page.getAppManifest");
+    assert.deepEqual(errors, []);
+    await page.goto(`${url}/?add=income`);
+    await page.getByRole("heading", { name: "Add income" }).waitFor();
+    return [page, context];
+  },
+  "signing out removes the copy on the device, and the next person sees nothing of it": async () => {
+    const { page, context } = await open();
+    await add(page, "4321");
+    await see(page, "₹4,321 saved");
+    await go(page, "/settings");
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.locator("dialog").getByRole("button", { name: "Sign out" }).click();
+    await page.getByRole("heading", { name: "Sign in" }).waitFor();
+    const kept = await page.evaluate(() => new Promise((done) => { const r = indexedDB.open("spendly"); r.onsuccess = () => { const q = r.result.transaction("kept").objectStore("kept").getAllKeys(); q.onsuccess = () => done(q.result); }; }));
+    assert.deepEqual(kept, []);
+    await page.goto(`${url}/expenses`);
+    await page.getByRole("heading", { name: "Sign in" }).waitFor();
+    return [page, context];
+  },
+};
+
+const wanted = Object.entries(parts).filter(([name]) => name.includes(process.argv[2] || ""));
+let failed = 0;
+const queue = [...wanted];
+await Promise.all(Array.from({ length: 4 }, async () => {
+  while (queue.length) {
+    const [name, run] = queue.shift();
+    try {
+      const [page, context] = await run();
+      assert.deepEqual(page.failures, []);
+      await context.close();
+      console.log(`ok    ${name}`);
+    } catch (error) { failed++; console.log(`WRONG ${name}\n      ${String(error.message).split("\n").slice(0, 8).join("\n      ")}`); }
+  }
+}));
+await browser.close();
+site.close();
+await backend.close();
+console.log(failed ? `${failed} of ${wanted.length} are wrong` : `All ${wanted.length} are right`);
+process.exit(failed ? 1 : 0);

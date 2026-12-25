@@ -1,11 +1,11 @@
 /* The page about the developer. Its colours are the app's own. */
 .dev {
-  --dev-text: var(--text-primary);
-  --dev-soft: var(--text-secondary);
-  --dev-line: var(--border);
-  --dev-field: #7c8798;
-  --dev-panel: var(--input-bg);
-  --dev-accent: var(--primary);
+  --dev-text: var(--text);
+  --dev-soft: var(--soft);
+  --dev-line: var(--line);
+  --dev-field: var(--field);
+  --dev-panel: var(--ground);
+  --dev-accent: var(--accent);
   container-type: inline-size;
   width: 100%;
   max-width: 72rem;
@@ -31,6 +31,8 @@
 .dev-object { align-self: stretch; min-height: 24rem; position: relative; }
 .dev-object canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 0.6s; }
 .dev-object canvas.is-ready { opacity: 1; }
+.dev-object img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transition: opacity 0.3s; }
+.dev-object:has(canvas.is-ready) img { opacity: 0; }
 
 .dev-part { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 1rem 3rem; padding: 3.5rem 0; border-top: 1px solid var(--dev-line); }
 .dev-rows > :first-child, .dev-rows > :first-child a { padding-top: 0; border-top: 0; }
@@ -62,13 +64,7 @@
   .dev-rows > div, .dev-projects a { grid-template-columns: minmax(0, 1fr); }
 }
 
-body.dark-mode .dev { --dev-accent: #c4b5fd; }
-body:not(.dark-mode) .dev { --dev-soft: #565f6e; }
-.dev .dev-main, .dev .dev-other { border: 1px solid var(--dev-field); border-radius: 12px; background: var(--card-bg); color: var(--text-primary); font-family: inherit; font-weight: 600; cursor: pointer; }
-.dev .dev-main { border-color: transparent; background: var(--primary-dark); color: #fff; }
+.dev .dev-main, .dev .dev-other { border: 1px solid var(--dev-field); border-radius: 12px; background: none; color: var(--text); font-family: inherit; font-weight: 600; cursor: pointer; }
+.dev .dev-main { border-color: transparent; background: var(--accent); color: var(--on-accent); }
 .dev .dev-main:hover { filter: brightness(1.12); }
 .dev .dev-other:hover { border-color: var(--dev-accent); }
-/* Without an account there is no menu to leave room for */
-.dev-guest .navbar { left: 0 !important; }
-.dev-guest .page-container { max-width: 76rem !important; margin: 0 auto !important; }
-.dev-back { display: inline-block; margin-bottom: 1rem; color: var(--text-primary); }
