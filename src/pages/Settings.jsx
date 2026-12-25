@@ -33,7 +33,7 @@ function Status() {
     return () => stop.abort();
   }, []);
   const word = (ok, yes, no) => (state === null ? t("Checking…") : ok === undefined ? t("Not known") : ok ? yes : no);
-  return <dl className="pairs"><div><dt>{t("Database")}</dt><dd>{word(state?.database, t("Answers"), t("Does not answer"))}</dd></div><div><dt>{t("AI advisor")}</dt><dd>{word(state?.advisor, t("Switched on"), t("Not switched on"))}</dd></div><div><dt>{t("Version")}</dt><dd>{__VERSION__}</dd></div></dl>;
+  return <dl className="pairs"><div><dt>{t("Database")}</dt><dd>{word(state?.database, t("Answers"), t("Does not answer"))}</dd></div><div><dt>{t("Version")}</dt><dd>{__VERSION__}</dd></div></dl>;
 }
 
 export default function Settings() {
@@ -86,7 +86,6 @@ export default function Settings() {
       </Section>
       <Section title={t("Privacy")}>
         <Switch label={t("PIN lock")} hint={t("Asks for a PIN on this device when Spendly opens, and after a minute away. It does not encrypt your data.")} on={locked} onChange={(on) => { if (on) setOpen("pin"); else { removePin(); setLocked(false); toast(t("PIN removed")); } }} />
-        <Switch label={t("AI advisor may get my monthly totals")} hint={t("Only when you ask it something")} on={settings.ai_consent === true} onChange={(on) => save({ ai_consent: on })} />
       </Section>
       <Section title={t("Your data")}>
         <div className="row-actions"><Link className="button" to="/import">{t("Import a statement")}</Link><Link className="button" to="/reports">{t("Export from Reports")}</Link><button type="button" className="button danger" onClick={() => setOpen("clear")}>{t("Delete all entries")}</button></div>

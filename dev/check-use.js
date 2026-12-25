@@ -301,24 +301,17 @@ const parts = {
     assert.equal(r.status, 200);
     return [page, context];
   },
-  "nothing goes to the AI until it is allowed": async () => {
-    process.env.AI_API_KEY = "made-up-key";
-    process.env.AI_BASE_URL = "http://127.0.0.1:9";
-    const { page, sql, context } = await open();
-    const sent = [];
-    page.on("request", (r) => { if (r.url().includes("/api/advisor") && r.method() === "POST") sent.push(r.postData()); });
-    await go(page, "/");
+  "the advisor answers from the person's own figures, and sends nothing": async () => {
+    const { page, sql, context, id } = await open();
+    await sql("insert into expenses (user_id, amount, category, date) values ($1, 300, 'Food', $2), ($1, 100, 'Rent', $2)", [id, today]);
     await go(page, "/advisor");
-    await page.getByRole("button", { name: "What do my subscriptions cost?" }).click();
-    await see(page, "Worked out on your device");
+    const sent = [];
+    page.on("request", (r) => sent.push(r.url()));
+    await page.getByRole("button", { name: "Where did most of my money go?" }).click();
+    await see(page, "Most went to Food: ₹300, 75% of this month's spending.");
+    await page.getByRole("button", { name: "How much am I saving this month?" }).click();
+    await see(page, "Add this month's income");
     assert.deepEqual(sent, []);
-    await page.getByRole("button", { name: "Allow and ask" }).click();
-    await page.getByLabel("Your question").fill("How am I doing?");
-    await page.getByRole("button", { name: "Send", exact: true }).click();
-    await see(page, "The advisor could not answer. Try again.");
-    assert.equal(await page.getByLabel("Your question").inputValue(), "How am I doing?");
-    assert.equal(sent.length, 1);
-    assert.equal((await sql("select ai_consent c from settings where id = $1"))[0].c, true);
     return [page, context];
   },
   "reports download as Excel and CSV": async () => {

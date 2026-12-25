@@ -19,7 +19,7 @@ export default function Install() {
       </>}
       <Section title={t("What works without a connection")}>
         <ul className="points"><li>{t("Reading everything that was loaded before.")}</li><li>{t("Adding expenses and income. They are sent when you are online again.")}</li><li>{t("All calculators.")}</li></ul>
-        <p className="soft" style={{ marginTop: "0.75rem" }}>{t("Changing or deleting saved entries, and the AI advisor, need a connection.")}</p>
+        <p className="soft" style={{ marginTop: "0.75rem" }}>{t("Changing or deleting saved entries needs a connection.")}</p>
       </Section>
     </Page>
   );

@@ -1,5 +1,5 @@
 // The service worker: it opens Spendly without a connection. Only the app's own files are kept here,
-// never answers from the database or the advisor.
+// never answers from the database or the server.
 const CACHE = `spendly-${__VERSION__}`;
 const FILES = __FILES__;
 

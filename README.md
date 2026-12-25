@@ -24,7 +24,7 @@ All pictures show made-up data.
 - **Reports:** by week, month, year or any dates, with export to Excel and CSV, and printing.
 - **Bank statements:** reads a CSV file on the device, guesses categories and leaves out payments that are already recorded.
 - **Calculators:** loan and EMI, SIP, GST, and income tax for both regimes.
-- **Advisor:** answers common questions from your own figures on the device. An AI can be asked as well, but only after you allow it, and it gets monthly totals, never single entries.
+- **Advisor:** tips and answers worked out from your own figures on the device.
 - **Works without a connection:** what was loaded stays readable, and new entries are sent later, once.
 - **PIN lock** on each device, dark and light, six colours.
 - **Languages:** English is complete. Thirteen others are partly translated; Settings shows how much.
@@ -38,13 +38,12 @@ The tax page is for people under 60 who live in India and have ordinary income. 
 | Interface | React, Vite, GSAP, Lenis, Three.js |
 | Sign-in and database | Supabase (Postgres with row-level security) |
 | Tell Spendly | Rules for amounts and days, and an own small model for the category (plain JavaScript, 258 KB to download) |
-| AI advisor | A Vercel function that keeps the key on the server, and a free model from OpenRouter |
 | Android | Capacitor |
 
 Amounts are added up in whole paise and days are kept as plain dates, so no sum depends on rounding or on the time zone.
 
 ```
-api/        server functions: the advisor and a health check
+api/        the health check
 dev/        a local stand-in for Supabase, made-up data, and the browser checks
 src/ai/     reads what you write and finds the category
 src/lib/    sums and dates, without any interface
@@ -65,13 +64,13 @@ npm run dev
 
 This uses the online database. To work with a local one instead, run `npm run dev:backend` in a second window and start the site with `VITE_SUPABASE_URL=http://127.0.0.1:54321`.
 
-To use your own Supabase project, run the file in `supabase/migrations` in its SQL editor and put the address and the public key in `.env` (see `.env.example`). The AI advisor needs `AI_API_KEY` on the server; without it, everything else works.
+To use your own Supabase project, run the file in `supabase/migrations` in its SQL editor and put the address and the public key in `.env` (see `.env.example`).
 
 ## Checks
 
 ```
 npm run lint
-npm test              # sums, dates, tax, database rules, offline queue, advisor
+npm test              # sums, dates, tax, database rules, offline queue, advice
 npm run check:use     # uses the site in Chrome like a person: 22 tasks from start to end
 npm run check:pages   # opens every page in four sizes and looks for errors and hard to read text
 ```
