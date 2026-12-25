@@ -4,15 +4,26 @@
 set -euo pipefail
 api=$1
 sdk=$ANDROID_HOME
+# One folder for the virtual phone: the tool that makes it and the one that starts it look in different places here.
+export ANDROID_AVD_HOME=$HOME/.android/avd
+mkdir -p "$ANDROID_AVD_HOME"
 image="system-images;android-$api;google_apis;x86_64"
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules >/dev/null
 sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
 "$sdk/cmdline-tools/latest/bin/sdkmanager" --install emulator platform-tools "$image" >/dev/null
 echo no | "$sdk/cmdline-tools/latest/bin/avdmanager" create avd -n phone -k "$image" -d pixel_5 --force >/dev/null
 "$sdk/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >emulator.log 2>&1 &
+phone=$!
+trap 'kill $phone 2>/dev/null || true' EXIT
 adb=$sdk/platform-tools/adb
-timeout 240 "$adb" wait-for-device
-timeout 240 bash -c "until [ \"\$('$adb' shell getprop sys.boot_completed | tr -d '\r')\" = 1 ]; do sleep 2; done"
+started=""
+for _ in $(seq 1 120); do
+  kill -0 $phone 2>/dev/null || break
+  started=$(timeout 10 "$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)
+  [ "$started" = 1 ] && break
+  sleep 2
+done
+[ "$started" = 1 ] || { tail -40 emulator.log; echo "The virtual phone did not start"; exit 1; }
 echo "Android $("$adb" shell getprop ro.build.version.release) is running"
 "$adb" install -r android/app/build/outputs/apk/debug/app-debug.apk
 "$adb" logcat -c

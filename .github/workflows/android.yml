@@ -56,7 +56,7 @@ jobs:
       matrix: { android: [26, 36] }
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         id: apk
         continue-on-error: true
         with: { name: for-phones, path: android/app/build/outputs/apk/debug }

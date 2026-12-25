@@ -77,7 +77,7 @@ The last two need Chrome. All of them use made-up data and a local database.
 
 ## Android
 
-`npm run app:sync` puts the site into the Android project. The **Android app** workflow on GitHub builds the APK. Without a signing key it makes a test version. For a release, its owner stores the key as the secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. The key must never be in the repository.
+`npm run app:sync` puts the site into the Android project (this step needs Node 24). The app runs on Android 8 and newer. The **Android app** workflow on GitHub builds the APK. Without a signing key it makes a test version. Each test version is opened on two virtual phones first. For a release, its owner stores the key as the secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. The key must never be in the repository.
 
 ## Credits
 
