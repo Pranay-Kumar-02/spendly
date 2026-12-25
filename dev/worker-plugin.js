@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const LATER = /scene-|anek-(?!latin)|vietnamese|\.hdr$|developer-files|\.map$|^sw\.js$|robots|native-/; // kept only after they were used once
+const LATER = /scene-|anek-(?!latin)|vietnamese|\.hdr$|card-developer|pranay|\.map$|^sw\.js$|robots|native-/; // kept only after they were used once
 
 export function workerPlugin() {
   let root;
