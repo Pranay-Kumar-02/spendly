@@ -4,11 +4,12 @@ import { createBackend } from "../dev/backend/server.js";
 
 const A = "11111111-1111-4111-8111-111111111111";
 const B = "22222222-2222-4222-8222-222222222222";
-const files = ["../supabase/migrations/20261225120000_spendly.sql", "./data/first-version.sql"];
+const files = ["../supabase/migrations/20261225120000_spendly.sql", "./data/first-version.sql", "./data/live-version.sql"];
 let migration;
 let first;
+let live;
 beforeAll(async () => {
-  [migration, first] = await Promise.all(files.map((f) => readFile(new URL(f, import.meta.url), "utf8")));
+  [migration, first, live] = await Promise.all(files.map((f) => readFile(new URL(f, import.meta.url), "utf8")));
 });
 
 const as = (db, user, work) =>
@@ -19,7 +20,7 @@ const as = (db, user, work) =>
   });
 const day = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
 
-for (const kind of ["an empty database", "the first version's database"])
+for (const kind of ["an empty database", "the first version's database", "live database of December 2026"])
   describe(kind, () => {
     let backend;
     let db;
@@ -30,7 +31,13 @@ for (const kind of ["an empty database", "the first version's database"])
         insert into settings (id, "displayName", "pinCode", "darkMode") values ('${A}', 'Asha', '1234', true);
         insert into budgets (id, "totalBudget", categories, "Food", "Rent") values ('${A}', 40000, '{"Food": 3000}', 9000, 12000);
         insert into creditcards (user_id, "cardName", "limit", "dueDate", "dueAmount") values ('${A}', 'Gold', 50000, '2026-12-30', 700);
-        create policy "Anyone" on expenses for all using (true) with check (true);` : "";
+        create policy "Anyone" on expenses for all using (true) with check (true);` : kind.startsWith("live") ? `${live}
+        insert into settings (id, display_name) values ('${A}', 'Asha');
+        insert into expenses (user_id, amount, category) values ('${A}', 250, 'Food');
+        insert into bills (user_id, name, amount, due_date) values ('${A}', 'Power', 900, '2026-12-28');
+        insert into creditcards (user_id, name, limit_amount, balance, due_date) values ('${A}', 'Gold', 50000, 700, '2026-12-30');
+        insert into emergency (user_id, amount) values ('${A}', 5000);
+        insert into subscriptions (user_id, name, amount, billing_cycle, next_due) values ('${A}', 'Gym', 9000, 'Yearly', '2099-03-31');` : "";
       backend = await createBackend({ schema: `${old}\n${migration}\n${migration}` }); // twice on purpose
       db = backend.db;
     });
@@ -43,6 +50,18 @@ for (const kind of ["an empty database", "the first version's database"])
         expect(await one("select display_name, dark_mode, \"pinCode\" from settings")).toEqual({ display_name: "Asha", dark_mode: true, pinCode: null });
         expect(await one("select total_budget::int, categories from budgets")).toEqual({ total_budget: 40000, categories: { Food: 3000, Rent: 12000 } });
         expect(await one("select card_name, due_date::text, due_amount::int from creditcards")).toEqual({ card_name: "Gold", due_date: "2026-12-30", due_amount: 700 });
+      });
+
+    if (kind.startsWith("live"))
+      it("keeps every row, reads the other column names, and does not turn on the light look by itself", async () => {
+        const one = async (sql) => (await db.query(sql)).rows[0];
+        expect(await one("select (select count(*) from expenses)::int e, (select count(*) from settings)::int s, (select count(*) from bills)::int b")).toEqual({ e: 1, s: 1, b: 1 });
+        expect(await one('select card_name, "limit"::int, used::int, due_amount::int from creditcards')).toEqual({ card_name: "Gold", limit: 50000, used: 700, due_amount: 0 });
+        expect(await one("select saved::int from emergency")).toEqual({ saved: 5000 });
+        expect(await one("select cycle, next_date::date::text, billing_day from subscriptions")).toEqual({ cycle: "Yearly", next_date: "2099-03-31", billing_day: 31 });
+        await as(db, B, (tx) => tx.query("insert into settings (id, language) values ($1, 'English')", [B]));
+        expect(await one(`select dark_mode from settings where id = '${B}'`)).toEqual({ dark_mode: null });
+        await db.query("delete from settings where id = $1", [B]);
       });
 
     it("keeps two people apart in every table", async () => {
