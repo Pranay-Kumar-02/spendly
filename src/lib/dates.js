@@ -1,0 +1,44 @@
+// A day is always the text "2026-12-25". Money belongs to a calendar day, not to a moment in time,
+// so days are never turned into UTC timestamps and back.
+const two = (n) => String(n).padStart(2, "0");
+export const dayOf = (date) => `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+export const today = () => dayOf(new Date());
+
+/** Reads a stored date. The first version saved some days as midnight UTC and some as a moment. */
+export function toDay(value) {
+  if (!value) return null;
+  const text = String(value);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
+  const date = new Date(text);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.getTime() % 86400000 === 0 ? date.toISOString().slice(0, 10) : dayOf(date);
+}
+
+const number = (day) => Date.parse(`${day}T00:00:00Z`) / 86400000;
+export const addDays = (day, count) => new Date((number(day) + count) * 86400000).toISOString().slice(0, 10);
+export const daysBetween = (from, to) => number(to) - number(from);
+export const monthOf = (day) => day.slice(0, 7);
+export const daysInMonth = (month) => new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7), 0)).getUTCDate();
+export const addMonths = (month, count) => {
+  const date = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7) - 1 + count, 1));
+  return date.toISOString().slice(0, 7);
+};
+export const startOfWeek = (day) => addDays(day, -((number(day) + 3) % 7)); // Monday
+
+/** The next payment day. A payment on the 31st falls on the last day of a shorter month. */
+export function nextDue(day, cycle, billingDay = +day.slice(8)) {
+  if (cycle === "Weekly") return addDays(day, 7);
+  const month = addMonths(monthOf(day), { Yearly: 12, Quarterly: 3 }[cycle] || 1);
+  return `${month}-${two(Math.min(billingDay, daysInMonth(month)))}`;
+}
+
+const formats = new Map();
+const formatter = (locale, options) => {
+  const key = locale + JSON.stringify(options);
+  if (!formats.has(key)) formats.set(key, new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...options }));
+  return formats.get(key);
+};
+export const showDay = (day, locale = "en-IN", options = { day: "numeric", month: "short", year: "numeric" }) =>
+  day ? formatter(locale, options).format(new Date(`${day}T00:00:00Z`)) : "";
+export const showMonth = (month, locale = "en-IN", options = { month: "long", year: "numeric" }) =>
+  showDay(`${month}-01`, locale, options);
