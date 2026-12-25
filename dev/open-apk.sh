@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Starts the test APK on a virtual phone and fails if it crashes or the sign-in page does not appear.
+# Starts the test APK on a virtual phone and fails if it crashes or the right page does not appear:
+# the sign-in page, or on a phone with an old browser part the page that asks to update it.
 # Made for GitHub's Linux machines, which have the Android tools. Usage: open-apk.sh <android version>
 set -euo pipefail
 api=$1
@@ -27,18 +28,21 @@ done
 echo "Android $("$adb" shell getprop ro.build.version.release) is running"
 "$adb" install -r android/app/build/outputs/apk/debug/app-debug.apk
 "$adb" logcat -c || true
-echo "Browser part: $("$adb" shell dumpsys package com.google.android.webview com.android.chrome | grep -m1 versionName | tr -d " \r")"
 "$adb" shell am start -W -n io.github.pranaykumar02.spendly/.MainActivity
+version=$("$adb" shell dumpsys package com.google.android.webview com.android.chrome | grep -m1 versionName | tr -dc "0-9." || true)
+echo "Browser part: $version"
+wanted="Forgot your password"
+[ "${version%%.*}" -ge 111 ] || wanted="Update your phone"
 page=""
 for _ in $(seq 1 20); do
   sleep 3
   "$adb" shell uiautomator dump /sdcard/page.xml >/dev/null 2>&1 || true
   page=$("$adb" shell cat /sdcard/page.xml 2>/dev/null | grep -oE '(text|content-desc)="[^"]+"' | sort -u || true)
-  grep -q 'Forgot your password' <<<"$page" && break
+  grep -q "$wanted" <<<"$page" && break
 done
 echo "On the screen:"; echo "$page"
 "$adb" exec-out screencap -p >phone-$api.png || true
 "$adb" logcat -d | grep -E "FATAL EXCEPTION|Capacitor/Console.*E|Uncaught" | head -20 || true
 "$adb" shell pidof io.github.pranaykumar02.spendly >/dev/null || { "$adb" logcat -d | grep -A 25 "FATAL EXCEPTION"; echo "The app has closed"; exit 1; }
-grep -q 'Forgot your password' <<<"$page" || { "$adb" logcat -d | tail -60; echo "The sign-in page did not appear"; exit 1; }
+grep -q "$wanted" <<<"$page" || { "$adb" logcat -d | tail -60; echo "Not found on the screen: $wanted"; exit 1; }
 echo "The app opens"

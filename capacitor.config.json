@@ -3,9 +3,10 @@
   "appName": "Spendly",
   "webDir": "dist",
   "backgroundColor": "#17151f",
+  "server": { "errorPath": "update.html" },
   "plugins": {
     "SystemBars": { "insetsHandling": "native", "initialViewportFitValueHint": "cover", "style": "DARK" },
     "LocalNotifications": { "smallIcon": "ic_reminder", "iconColor": "#A99BEA" }
   },
-  "android": { "allowMixedContent": false, "webContentsDebuggingEnabled": false }
+  "android": { "minWebViewVersion": 111, "allowMixedContent": false, "webContentsDebuggingEnabled": false }
 }
