@@ -69,6 +69,38 @@ describe("saving", () => {
   });
 });
 
+describe("adding several at once", () => {
+  const list = () => [{ table: "expenses", values: food(20) }, { table: "income", values: { amount: 500, date: today(), type: "Other", description: "" } }, { table: "expenses", values: food(150) }];
+  it("stores expenses and income together, and each can be taken back", async () => {
+    const { store, add } = await person();
+    const { stored, waiting, failed } = await add.addTogether(list());
+    expect([stored.length, waiting, failed]).toEqual([3, 0, []]);
+    expect(store.get().rows.expenses.map((r) => r.amount).sort()).toEqual([150, 20]);
+    for (const { table, id } of stored) await add.remove(table, { id });
+    await add.refresh();
+    expect([store.get().rows.expenses.length, store.get().rows.income.length]).toEqual([0, 0]);
+  });
+  it("waits on the device without a connection, and is sent once", async () => {
+    const { store, add } = await person();
+    backend.setDown(true);
+    expect((await add.addTogether(list())).waiting).toBe(3);
+    expect(store.get().rows.expenses.every((r) => r.waiting)).toBe(true);
+    backend.setDown(false);
+    await add.refresh();
+    await add.refresh();
+    expect(store.get().rows.expenses.map((r) => [r.amount, Boolean(r.waiting)]).sort()).toEqual([[150, false], [20, false]]);
+    expect(store.get().rows.income).toHaveLength(1);
+  });
+  it("says which ones the server refused, and keeps the others", async () => {
+    const { store, add } = await person();
+    const some = list();
+    some[1].values.date = "not a day";
+    const { stored, failed, problem } = await add.addTogether(some);
+    expect([stored.length, failed, problem.kind]).toEqual([2, [1], "refused"]);
+    expect(store.get().rows.income).toEqual([]);
+  });
+});
+
 describe("loading", () => {
   it("reads more than 1,000 rows", async () => {
     const { store, id, add } = await person();

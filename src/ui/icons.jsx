@@ -12,6 +12,7 @@ const PATHS = {
   phone: "M7 3h10v18H7zM11 18h2", settings: "M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4", person: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-6 8-6s8 2 8 6",
   bell: "M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4", edit: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4", trash: "M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13",
   check: "M5 12.5 10 17 19 7", search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l4 4", send: "M4 12 20 4l-5 16-3-7z",
+  mic: "M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6",
   lock: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3", wait: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2", exit: "M14 4H5v16h9M10 12h10M17 8.5 20.5 12 17 15.5",
   print: "M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z", sheet: "M5 4h14v16H5zM5 9h14M5 14.5h14M11 9v11",
 };

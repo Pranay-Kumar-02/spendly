@@ -12,6 +12,7 @@ import { openAdd } from "../ui/EntryDialog.jsx";
 import { Icon } from "../ui/icons.jsx";
 import { Ledger } from "../ui/Ledger.jsx";
 import { count, grow } from "../ui/motion.js";
+import { Talk } from "../ui/Talk.jsx";
 import { Empty, Figures, Page, Section } from "../ui/Page.jsx";
 import { daysBetween } from "../lib/dates.js";
 
@@ -115,6 +116,7 @@ export default function Home() {
     <Page back={false} title={name ? `${hello}, ${name.split(" ")[0]}` : hello}
       actions={<><span className="only-phone"><AlertsButton /></span><button type="button" className="button not-phone" onClick={() => openAdd("income")}><Icon name="plus" />{t("Income")}</button><button type="button" className="button main-action not-phone" onClick={() => openAdd("expenses")}><Icon name="plus" />{t("Expense")}</button></>}>
       <Today day={day} />
+      <Section title={t("Tell Spendly")}><Talk /></Section>
       <Section title={showMonth(month, t.locale)} side={<Link to="/reports">{t("See reports")}</Link>}>
         <Figures items={[[t("Money in"), rupees(sum.earned)], [t("Money out"), rupees(sum.spent)], [t("Left over"), rupees(sum.left), sum.left < 0 && "bad"], [t("Balance since you started"), rupees(all.left), all.left < 0 && "bad"]]} />
       </Section>

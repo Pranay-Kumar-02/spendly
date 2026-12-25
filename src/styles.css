@@ -277,3 +277,27 @@ input[type="checkbox"]:not([role]) { width: 1.25rem; height: 1.25rem; accent-col
 @media (max-width: 859px) { .login { grid-template-columns: minmax(0, 1fr); grid-template-rows: 13rem 1fr; } .login-card { order: -1; } .login-form { max-width: 32rem; margin: 0 auto; justify-content: start; padding-top: 1.5rem; } .login-form .mark { margin-bottom: 0.25rem; } }
 @media (max-width: 599px) { .wide-only { display: none; } }
 @media (min-width: 860px) { .only-narrow { display: none; } }
+
+/* Telling Spendly several things at once */
+.told { display: grid; gap: 0.625rem; }
+.told-field { position: relative; }
+.told-field .input { display: block; min-height: 3.5rem; padding: 0.875rem 3.75rem 0.875rem 1rem; font-size: 1.125rem; field-sizing: content; resize: none; max-height: 12rem; }
+[dir="rtl"] .told-field .input { padding: 0.875rem 1rem 0.875rem 3.75rem; }
+.told-field .input::placeholder { color: var(--soft); opacity: 1; }
+.told-field .icon-button { position: absolute; inset-block-end: 0.375rem; inset-inline-end: 0.375rem; color: var(--accent); }
+.told-field .icon-button.on { background: var(--accent); color: var(--on-accent); }
+.told-help { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem 1.25rem; }
+.told-help p { max-width: 62ch; } .told-help select { flex: none; width: auto; min-height: 2.5rem; font-size: 0.9375rem; }
+.told-list { margin-top: 0.5rem; } .told-list > li { padding: 0.25rem 0 0.75rem; }
+.told-list .row { min-height: 2.75rem; padding-bottom: 0.125rem; } .told-list .off { padding-bottom: 0.25rem; } .told-list .off :is(strong, .amount) { color: var(--soft); text-decoration: line-through; }
+.told-more { display: flex; flex-wrap: wrap; gap: 0.5rem; } .told-more select { width: auto; min-width: 10.5rem; min-height: 2.5rem; font-size: 0.9375rem; }
+.told-day { position: relative; display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0 0.875rem; border: 1px solid var(--field); border-radius: 8px; font-size: 0.9375rem; cursor: pointer; }
+.told-day input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.told-day:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.told-ideas { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.625rem; } .told-ideas .button { min-height: 2.25rem; padding-inline: 0.875rem; font-size: 0.9375rem; }
+.told .save-bar { flex-wrap: wrap; align-items: center; margin-top: 0.5rem; }
+@media (min-width: 860px) {
+  .main .told-list > li:not(.off) { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(6rem, auto) 2.75rem; align-items: center; gap: 0 0.75rem; padding: 0.375rem 0; }
+  .main .told-list > li:not(.off) .row { display: contents; } .main .told-list .told-more { grid-row: 1; grid-column: 2; } .main .told-list .told-day { min-width: 6.5rem; justify-content: center; }
+  .main .told-list > li:not(.off) .amount { grid-column: 3; } .main .told-list > li:not(.off) .tools { grid-column: 4; } .main .told-ideas { grid-column: 1 / -1; margin: 0.25rem 0 0.375rem; }
+}

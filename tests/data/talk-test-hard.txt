@@ -1,0 +1,136 @@
+# The final hard test. Written after the last change to the training words, long and spoken, with bad
+# spelling. Made up by the developer, not by users. First run: amounts and days 97.0%, category 97.8%.
+# The faults it showed in amounts and days were fixed afterwards, and a few words were added to the
+# training words, so later scores on this file are no longer scores on unseen sentences.
+en | ok so auto was 85 and then i had lunch for 210 | 85 Transport; 210 Food
+en | mom asked for curd and eggs, 145 | 145 Groceries
+en | paid school van guy 1600 | 1600 Education
+en | birthday gift for neha 1250 yesterday | 1250 Other @24
+en | shoping at westside 2350 | 2350 Shopping
+en | tatkal charges 1240 | 1240 Transport
+en | filled petrol worth 700 rupees this morning | 700 Transport
+en | had to pay 350 for parking and toll | 350 Transport
+en | hospital parking 40 | 40 Transport
+en | sugar test 180 | 180 Health
+en | sugar 2 kg 92 | 92 Groceries
+en | apple 220 | 220 Groceries
+en | chicken 1.5 kg 390 | 390 Groceries
+en | chicken biryani 260 | 260 Food
+en | new tyres for the bike 3200 | 3200 Transport
+en | airtel fiber 943 | 943 Utilities
+en | paid 1 lakh college fee | 100000 Education
+en | my pay came in, 73000 | 73000 +Salary
+en | sold my old cycle 2200 received | 2200 +Other
+en | customer paid 4600 for the cake order | 4600 +Business
+en | ice cream with kids 240 last sunday | 240 Food @20
+en | hotstar yearly plan 1499 | 1499 Entertainment
+en | paid 2300 towards credit card | 2300 Other
+en | cricket coaching 2000 for my nephew | 2000 Education
+en | took a loan emi hit of 7800 | 7800 Other
+en | formal shoes and belt 3100 | 3100 Shopping
+en | two coffees and a muffin 540 | 540 Food
+en | 18 dec bus to tirupati 760 | 760 Transport @18
+en | garbage collection 60 | 60 Utilities
+en | tickets for the museum 120 | 120 Entertainment
+hi | subah doodh liya 33 ka aur ande 72 ke | 33 Groceries; 72 Groceries
+hi | aaj office me chai samosa 45 | 45 Food
+hi | kal bhai ki shaadi ke liye sherwani li 6500 | 6500 Shopping @24
+hi | dukaandar ko 350 diye chawal ke | 350 Groceries
+hi | petrol bharwaya teen sau ka | 300 Transport
+hi | bachhe ki kitabe aur bag 1350 | 1350 Education
+hi | chai wale ko 60 diye | 60 Food
+hi | nani ko 1000 bheje | 1000 Other
+hi | nani ne 1000 bheje | 1000 +Other
+hi | ghar ka bijli bill 2150 | 2150 Utilities
+hi | dant dard ki dawai 140 | 140 Health
+hi | do din pehle rapido 48 | 48 Transport @23
+hi | paneer aur matar 130 | 130 Groceries
+hi | dosto ke saath film 900 | 900 Entertainment
+hi | makaan malik ko das hazaar diye | 10000 Rent
+hi | pagar mil gayi 19500 | 19500 +Salary
+hi | itwar ko chaat khayi 90 | 90 Food @20
+hi | nayi chaddar 780 | 780 Shopping
+hi | phone ka recharge karwaya 199 | 199 Utilities
+hi | gaadi dhulwayi 250 | 250 Transport
+hi | bal katwane ke 100 | 100 Other
+hi | gym ke 1200 bhare | 1200 Health
+hi | ek sau bees ki sabzi | 120 Groceries
+hi | aaj dukaan par 8800 ki bikri hui | 8800 +Business
+hi | mandir me prasad 75 | 75 Other
+hi | bus me 35 lage | 35 Transport
+hd | आज दोपहर का खाना 150 | 150 Food
+hd | कल दूध और ब्रेड 92 | 92 Groceries @24
+hd | बच्चे के लिए जूते 850 | 850 Shopping
+hd | गाड़ी में पेट्रोल 1000 | 1000 Transport
+hd | दादी की दवाई 430 | 430 Health
+hd | चाय वाले को 50 दिए | 50 Food
+hd | फोन रिचार्ज किया 239 | 239 Utilities
+hd | स्कूल की फीस भरी 2800 | 2800 Education
+hd | मामा ने 500 दिए | 500 +Other
+hd | ऑटो से घर गया 70 | 70 Transport
+hd | परिवार के साथ फिल्म 1100 | 1100 Entertainment
+hd | आलू प्याज 95 | 95 Groceries
+hd | कमरे का किराया साढ़े चार हज़ार | 4500 Rent
+hd | महीने की सैलरी मिली 33000 | 33000 +Salary
+hd | बाल कटवाए 120 | 120 Other
+hd | होटल में डिनर 1450 | 1450 Food
+hd | सोमवार को मेट्रो 60 | 60 Transport @21
+hd | पंखा खरीदा 1650 | 1650 Shopping
+hd | गैस भरवाई 903 | 903 Utilities
+hd | दुकान पर बिक्री 5600 | 5600 +Business
+te | ivala market lo tomatolu ullipayalu 130 | 130 Groceries
+te | nenu ninna cinema ki vella 350 ayyindi | 350 Entertainment @24
+te | bandi lo petrol 500 vesa | 500 Transport
+te | amma ki cheera konna 2200 | 2200 Shopping
+te | thammudu fees 9000 kattanu | 9000 Education
+te | hotel lo tiffin chesanu 110 | 110 Food
+te | thatha ki mandulu 640 | 640 Health
+te | current bill kattesa 1340 | 1340 Utilities
+te | owner ki rent pampincha 9500 | 9500 Rent
+te | jeetam padindi 31000 | 31000 +Salary
+te | mama 2000 icharu | 2000 +Other
+te | mama ki 2000 ichanu | 2000 Other
+te | auto vadiki 70 ichanu | 70 Transport
+te | aidu vandala kuragayalu | 500 Groceries
+te | ninna mutton 800 | 800 Groceries @24
+te | shirt pant 1700 | 1700 Shopping
+te | tea biscuit 25 | 25 Food
+te | gudiki 200 ichanu | 200 Other
+te | monna doctor ki 500 scanning ki 1200 | 500 Health @23; 1200 Health @23
+te | paala packet 32 | 32 Groceries
+te | bus ekki college ki vella 40 | 40 Transport
+te | jio recharge 299 chesa | 299 Utilities
+te | ee roju kottu lo 4200 vachindi | 4200 +Business
+te | juttu kattinchukunna 120 | 120 Other
+ts | ఈరోజు టిఫిన్ 60 | 60 Food
+ts | నిన్న పెట్రోల్ 300 కొట్టించాను | 300 Transport @24
+ts | టమాటాలు ఉల్లిపాయలు 110 | 110 Groceries
+ts | అమ్మకి చీర 1900 | 1900 Shopping
+ts | తాతయ్య మందులు 720 | 720 Health
+ts | పాప ట్యూషన్ ఫీజు 1500 | 1500 Education
+ts | కరెంటు బిల్లు కట్టాను 1180 | 1180 Utilities
+ts | స్నేహితులతో సినిమా 480 | 480 Entertainment
+ts | గుడికి 101 | 101 Other
+ts | ఇంటి ఓనర్ కి 8000 పంపాను | 8000 Rent
+ts | బాబాయ్ 1000 ఇచ్చాడు | 1000 +Other
+ts | మొన్న హోటల్ లో భోజనం 340 | 340 Food @23
+ts | ఆటో వాడికి 60 ఇచ్చాను | 60 Transport
+ts | జీతం పడింది 29000 | 29000 +Salary
+ts | వంద రూపాయల పాలు | 100 Groceries
+ts | కొత్త ఫోన్ 13500 | 13500 Shopping
+mx | morning lo tiffin 50 evening lo snacks 40 | 50 Food; 40 Food
+mx | bro uber ka 240 laga airport se | 240 Transport
+mx | ninna friends ke saath bowling 700 | 700 Entertainment @24
+mx | rent bhej diya landlord ko 13000 | 13000 Rent
+mx | zepto se fruits mangwaye 260 | 260 Groceries
+mx | mom ke liye bp tablets 310 | 310 Health
+mx | salary credit ho gayi 48000 | 48000 +Salary
+mx | college ki xerox 35 | 35 Education
+mx | myntra pe kurti order ki 749 | 749 Shopping
+mx | current bill online kattanu 1090 | 1090 Utilities
+mx | client ne advance diya 15000 | 15000 +Freelance
+mx | dinner bill split 380 | 380 Food
+mx | scooty service ki ichanu 900 | 900 Transport
+mx | dad ku 1500 pampanu | 1500 Other
+mx | dad ne 1500 bheja | 1500 +Other
+mx | ivala lunch 90 metro 40 | 90 Food; 40 Transport
