@@ -1,0 +1,44 @@
+name: Android app
+# Started by hand (Actions, Android app, Run workflow) or by a tag such as v2.0.0.
+# Without the owner's signing key it makes a test version. With the key, stored as secrets, a release version.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync android
+      - name: Test version
+        if: env.KEYSTORE == ''
+        working-directory: android
+        run: bash ./gradlew assembleDebug --no-daemon
+      - name: Release version
+        if: env.KEYSTORE != ''
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/release.keystore
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE" | base64 -d > "$ANDROID_KEYSTORE_FILE"
+          bash ./gradlew assembleRelease --no-daemon
+          rm "$ANDROID_KEYSTORE_FILE"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: spendly-apk
+          path: android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
