@@ -7,7 +7,7 @@ import { forgetAll, keep, kept } from "./device.js";
 
 const LISTS = Object.keys(TABLES);
 const NO_ROWS = Object.fromEntries(LISTS.map((name) => [name, []]));
-const SETTINGS = "display_name,profile_pic,language,theme,dark_mode,budget_alerts,bill_reminders,ai_consent";
+const SETTINGS = "display_name,profile_pic,language,theme,dark_mode,budget_alerts,bill_reminders";
 const EMPTY = { user: null, rows: NO_ROWS, budget: { total: 0, limits: {} }, settings: {}, problem: null, stale: false, refreshing: false, booked: 0 };
 
 const newest = (a, b) => (a.date === b.date ? (a.created_at < b.created_at ? 1 : -1) : a.date < b.date ? 1 : -1);

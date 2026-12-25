@@ -6,7 +6,7 @@ import { byCategory, inMonth, safeToSpend, totals } from "./summary.js";
 const PER_MONTH = { Weekly: 52 / 12, Monthly: 1, Quarterly: 1 / 3, Yearly: 1 / 12 };
 export const monthlyCost = (subs) => Math.round(subs.reduce((s, x) => s + x.amount * (PER_MONTH[x.cycle] || 1), 0) * 100) / 100;
 
-/** The only thing the advisor ever sends: totals, never single entries or descriptions. */
+/** This month's figures, used by the tips and the answers. */
 export function summarise({ rows, budget, today }) {
   const month = monthOf(today);
   const { earned, spent, savingsRate } = totals(inMonth(rows.income, month), inMonth(rows.expenses, month));
@@ -41,7 +41,7 @@ export function tips({ rows, budget, today }) {
   return list;
 }
 
-/** Answers the questions the app itself offers. Null when the question needs the AI advisor. */
+/** Answers the questions the app itself offers. Null for any other question. */
 export function answer(question, data) {
   const q = question.toLowerCase();
   const s = summarise(data);
