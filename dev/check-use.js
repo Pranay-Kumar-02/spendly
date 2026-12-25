@@ -2,7 +2,7 @@
 // and stops at the first thing that is not as it should be. Usage: node dev/check-use.js [part of a name]
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { chromium } from "playwright-core";
 import { addDays, addMonths, daysInMonth, monthOf } from "../src/lib/dates.js";
 import { createBackend } from "./backend/server.js";
@@ -114,6 +114,19 @@ const parts = {
     await page.getByRole("button", { name: "Add 1 entries" }).click();
     await page.getByRole("button", { name: "Add 1 entries" }).waitFor({ state: "detached" });
     assert.deepEqual([(await sql("select 1 from expenses where user_id = $1")).length, (await sql("select 1 from income where user_id = $1")).length], [1, 1]);
+    return [page, context];
+  },
+  "it fits a very small phone in every language": async () => {
+    const { page, context } = await open();
+    await page.setViewportSize({ width: 320, height: 640 });
+    for (const language of readdirSync("src/i18n/texts").map((f) => f.replace(".json", "")).concat("en")) {
+      await page.evaluate((x) => localStorage.setItem("spendly-look", JSON.stringify({ language: x })), language);
+      await page.reload();
+      await page.locator(".told textarea").fill("chai 20, kal ramesh 500, papa ne 2000 bheje");
+      await page.locator(".told-ideas").waitFor();
+      assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll(".main *, .main")].filter((x) => x.getBoundingClientRect().right > 321 && getComputedStyle(x).position !== "absolute").map((x) => x.className || x.tagName).slice(0, 5)), [], language);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320, language);
+    }
     return [page, context];
   },
   "speaking fills the field, and a blocked microphone is explained": async () => {
