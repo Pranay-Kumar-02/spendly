@@ -26,7 +26,8 @@ done
 [ "$started" = 1 ] || { tail -40 emulator.log; echo "The virtual phone did not start"; exit 1; }
 echo "Android $("$adb" shell getprop ro.build.version.release) is running"
 "$adb" install -r android/app/build/outputs/apk/debug/app-debug.apk
-"$adb" logcat -c
+"$adb" logcat -c || true
+echo "Browser part: $("$adb" shell dumpsys package com.google.android.webview com.android.chrome | grep -m1 versionName | tr -d " \r")"
 "$adb" shell am start -W -n io.github.pranaykumar02.spendly/.MainActivity
 page=""
 for _ in $(seq 1 20); do
@@ -40,4 +41,4 @@ echo "On the screen:"; echo "$page"
 "$adb" logcat -d | grep -E "FATAL EXCEPTION|Capacitor/Console.*E|Uncaught" | head -20 || true
 "$adb" shell pidof io.github.pranaykumar02.spendly >/dev/null || { "$adb" logcat -d | grep -A 25 "FATAL EXCEPTION"; echo "The app has closed"; exit 1; }
 grep -q 'Forgot your password' <<<"$page" || { "$adb" logcat -d | tail -60; echo "The sign-in page did not appear"; exit 1; }
-echo "The app opens on Android $api"
+echo "The app opens"
