@@ -1,0 +1,97 @@
+// One form for every kind of entry: it checks the values, shows what is wrong next to the field, and
+// stays open with the typed values when the server refuses.
+import { useId, useRef, useState } from "react";
+import { parseAmount } from "../lib/money.js";
+import { useT } from "../i18n/index.js";
+import { Dialog } from "./Dialog.jsx";
+import { say } from "./say.js";
+
+export function readField(field, raw) {
+  const text = typeof raw === "string" && field.type !== "secret" ? raw.trim() : raw;
+  if (field.type === "money") {
+    if (text === "" && !field.required) return { value: field.zero ? 0 : null };
+    const value = parseAmount(text, { zero: field.zero });
+    return value === null ? { error: "amount" } : { value };
+  }
+  if (!text) return field.required ? { error: field.type === "date" ? "date" : "text" } : { value: field.type === "date" ? null : "" };
+  if (field.type === "date" && !/^(19|20)\d{2}-\d{2}-\d{2}$/.test(text)) return { error: "date" };
+  return { value: text };
+}
+
+export function Field({ field, value, error, onChange }) {
+  const t = useT();
+  const id = useId();
+  const shared = {
+    id, name: field.name, value: value ?? "", onChange: (e) => onChange(e.target.value),
+    "aria-invalid": Boolean(error) || undefined, "aria-describedby": error ? `${id}-e` : field.hint ? `${id}-h` : undefined,
+  };
+  if (field.type === "choice")
+    return (
+      <fieldset className="choices" aria-describedby={error ? `${id}-e` : undefined}>
+        <legend className="sr">{t(field.label)}</legend>
+        {field.options.map((o) => (
+          <label key={o}><input type="radio" name={id} value={o} checked={value === o} onChange={() => onChange(o)} />{t(o)}</label>
+        ))}
+      </fieldset>
+    );
+  return (
+    <div className="field">
+      <label htmlFor={id}>{t(field.label)}{!field.required && field.optional !== false && <span className="soft"> ({t("optional")})</span>}</label>
+      {field.type === "money" ? (
+        <div className="with-unit"><span aria-hidden="true">₹</span><input {...shared} className={`input num ${field.big ? "amount" : ""}`} inputMode="decimal" autoComplete="off" autoFocus={field.focus} maxLength={20} /></div>
+      ) : field.type === "select" ? (
+        <select {...shared} className="input">{field.options.map((o) => <option key={o} value={o}>{t(o)}</option>)}</select>
+      ) : field.type === "date" ? (
+        <input {...shared} type="date" className="input" min="1970-01-01" max="2099-12-31" />
+      ) : field.type === "secret" ? (
+        <input {...shared} type={field.complete === "email" ? "email" : "password"} className="input" autoComplete={field.complete} inputMode={field.mode} maxLength={field.max} autoFocus={field.focus} />
+      ) : (
+        <input {...shared} className="input" maxLength={field.max || 200} autoComplete="off" autoFocus={field.focus} list={field.suggest ? `${id}-l` : undefined} />
+      )}
+      {field.suggest && <datalist id={`${id}-l`}>{field.suggest.map((o) => <option key={o} value={o} />)}</datalist>}
+      {error ? <p className="error" id={`${id}-e`}>{error === "amount" ? t("Enter an amount, like 250 or 1,250.50") : error === "date" ? t("Choose a date") : error === "text" ? t("Fill this in") : t(error)}</p>
+        : field.hint && <p className="hint" id={`${id}-h`}>{t(field.hint)}</p>}
+    </div>
+  );
+}
+
+export function Form({ fields, start = {}, submit, onSave, onClose, children }) {
+  const t = useT();
+  const [values, setValues] = useState(() => Object.fromEntries(fields.map((f) => [f.name, start[f.name] ?? f.start ?? (f.type === "select" || f.type === "choice" ? f.options[0] : "")])));
+  const [errors, setErrors] = useState({});
+  const [problem, setProblem] = useState("");
+  const [busy, setBusy] = useState(false);
+  const form = useRef(null);
+
+  const save = async (event) => {
+    event.preventDefault();
+    if (busy) return;
+    const read = fields.map((f) => [f, readField(f, values[f.name])]);
+    const wrong = Object.fromEntries(read.filter(([, r]) => r.error).map(([f, r]) => [f.name, r.error]));
+    const clean = Object.fromEntries(read.map(([f, r]) => [f.name, r.value]));
+    for (const f of fields) if (!wrong[f.name] && f.check) { const e = f.check(clean[f.name], clean); if (e) wrong[f.name] = e; }
+    setErrors(wrong);
+    setProblem("");
+    if (Object.keys(wrong).length) {
+      requestAnimationFrame(() => form.current?.querySelector('[aria-invalid="true"]')?.focus());
+      return;
+    }
+    setBusy(true);
+    try { await onSave(clean); } catch (error) { setProblem(say(error)); setBusy(false); return; }
+    setBusy(false);
+  };
+  return (
+    <form className="form" ref={form} onSubmit={save} noValidate>
+      {fields.map((f) => <Field key={f.name} field={f} value={values[f.name]} error={errors[f.name]} onChange={(v) => { setValues({ ...values, [f.name]: v }); if (errors[f.name]) setErrors({ ...errors, [f.name]: undefined }); }} />)}
+      {children}
+      {problem && <p className="form-error" role="alert">{problem}</p>}
+      <div className="ends">
+        {onClose && <button type="button" className="button quiet" onClick={onClose}>{t("Cancel")}</button>}
+        <button type="submit" className="button main-action" disabled={busy}>{busy ? t("Saving…") : submit}</button>
+      </div>
+    </form>
+  );
+}
+export const FormDialog = ({ title, onClose, onSave, ...rest }) => (
+  <Dialog title={title} onClose={onClose}><Form {...rest} onClose={onClose} onSave={async (v) => { await onSave(v); onClose(); }} /></Dialog>
+);

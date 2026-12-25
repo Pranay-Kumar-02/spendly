@@ -1,0 +1,52 @@
+// The Android app: its back button, and reminders that arrive while it is closed.
+import { App } from "@capacitor/app";
+import { SystemBars, SystemBarsStyle } from "@capacitor/core";
+import { LocalNotifications } from "@capacitor/local-notifications";
+import { t } from "./i18n/index.js";
+import { reminders } from "./lib/summary.js";
+
+const text = (before) => (before === 0 ? t("Due today") : t("Due in {count} days", { count: before }));
+
+/** Replaces what was planned before. Amounts stay out, because reminders show on a locked screen. */
+async function plan({ user, rows, settings }) {
+  const { notifications: old } = await LocalNotifications.getPending();
+  if (old.length) await LocalNotifications.cancel({ notifications: old.map(({ id }) => ({ id })) });
+  const list = user ? reminders({ bills: rows.bills, subscriptions: rows.subscriptions, cards: rows.creditcards }, settings, new Date()) : [];
+  if (!list.length) return;
+  let { display } = await LocalNotifications.checkPermissions();
+  if (display.startsWith("prompt")) ({ display } = await LocalNotifications.requestPermissions());
+  if (display !== "granted") return;
+  await LocalNotifications.schedule({ notifications: list.map((x, i) => ({ id: i + 1, title: x.name, body: text(x.before), isExactNotification: false, schedule: { at: x.at }, extra: { to: x.to } })) });
+}
+
+export function start(store, go) {
+  let timer;
+  let seen;
+  let work = Promise.resolve();
+  const look = () => {
+    const now = store.get();
+    const same = seen && ["bills", "subscriptions", "creditcards"].every((k) => seen.rows[k] === now.rows[k]) && seen.settings === now.settings && seen.user === now.user;
+    if (same) return;
+    seen = now;
+    clearTimeout(timer);
+    timer = setTimeout(() => { work = work.then(() => plan(store.get())).catch((error) => console.warn("Reminders are not available", error)); }, 1500);
+  };
+  const stopLooking = store.listen(look);
+  look();
+  // The clock and the battery sign have to be readable on both backgrounds.
+  const root = document.documentElement;
+  const bars = () => SystemBars.setStyle({ style: root.dataset.look === "light" ? SystemBarsStyle.Light : SystemBarsStyle.Dark }).catch(() => {});
+  const watchLook = new MutationObserver(bars);
+  watchLook.observe(root, { attributeFilter: ["data-look"] });
+  bars();
+  const handles = [
+    App.addListener("backButton", ({ canGoBack }) => {
+      const dialog = [...document.querySelectorAll("dialog[open]")].at(-1);
+      if (dialog) dialog.dispatchEvent(new Event("cancel", { cancelable: true }));
+      else if (canGoBack && location.pathname !== "/") history.back();
+      else App.exitApp();
+    }),
+    LocalNotifications.addListener("localNotificationActionPerformed", ({ notification }) => { if (notification.extra?.to) go(notification.extra.to); }),
+  ];
+  return () => { stopLooking(); clearTimeout(timer); watchLook.disconnect(); for (const h of handles) h.then((x) => x.remove()); };
+}

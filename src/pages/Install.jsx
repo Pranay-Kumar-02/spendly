@@ -1,0 +1,26 @@
+import { useState, useSyncExternalStore } from "react";
+import { hasOffer, install, isApp, isInstalled, onOffer } from "../worker.js";
+import { useT } from "../i18n/index.js";
+import { Page, Section } from "../ui/Page.jsx";
+
+export default function Install() {
+  const t = useT();
+  const offer = useSyncExternalStore(onOffer, hasOffer);
+  const [done, setDone] = useState(false);
+  const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  return (
+    <Page narrow title={t("Phone app")} note={t("Spendly runs as an app on your phone or computer, with its own icon and without the browser around it.")}>
+      {isInstalled() || done ? <p>{isApp() ? t("You are using the Android app.") : t("Spendly is installed on this device.")}</p> : <>
+        {offer && <button type="button" className="button main-action" onClick={async () => setDone(await install())}>{t("Install Spendly")}</button>}
+        {!offer && !apple && <p>{t("Open this page in Chrome or Edge on your phone or computer to install.")}</p>}
+        <Section title={apple ? "iPhone, iPad" : "Android"}>
+          <ol className="steps">{(apple ? [t("Open this page in Safari."), t("Tap the Share button."), t("Tap Add to Home Screen, then Add.")] : [t("Open this page in Chrome."), t("Tap the three dots at the top right."), t("Tap Add to home screen, then Install.")]).map((x) => <li key={x}>{x}</li>)}</ol>
+        </Section>
+      </>}
+      <Section title={t("What works without a connection")}>
+        <ul className="points"><li>{t("Reading everything that was loaded before.")}</li><li>{t("Adding expenses and income. They are sent when you are online again.")}</li><li>{t("All calculators.")}</li></ul>
+        <p className="soft" style={{ marginTop: "0.75rem" }}>{t("Changing or deleting saved entries, and the AI advisor, need a connection.")}</p>
+      </Section>
+    </Page>
+  );
+}
