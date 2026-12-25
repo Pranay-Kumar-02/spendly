@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Starts the test APK on a virtual phone and fails if it crashes or the right page does not appear:
+# the sign-in page, or on a phone with an old browser part the page that asks to update it.
+# Made for GitHub's Linux machines, which have the Android tools. Usage: open-apk.sh <android version>
+set -euo pipefail
+api=$1
+sdk=$ANDROID_HOME
+# One folder for the virtual phone: the tool that makes it and the one that starts it look in different places here.
+export ANDROID_AVD_HOME=$HOME/.android/avd
+mkdir -p "$ANDROID_AVD_HOME"
+image="system-images;android-$api;google_apis;x86_64"
+echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules >/dev/null
+sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+"$sdk/cmdline-tools/latest/bin/sdkmanager" --install emulator platform-tools "$image" >/dev/null
+echo no | "$sdk/cmdline-tools/latest/bin/avdmanager" create avd -n phone -k "$image" -d pixel_5 --force >/dev/null
+"$sdk/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >emulator.log 2>&1 &
+phone=$!
+trap 'kill $phone 2>/dev/null || true' EXIT
+adb=$sdk/platform-tools/adb
+started=""
+for _ in $(seq 1 120); do
+  kill -0 $phone 2>/dev/null || break
+  started=$(timeout 10 "$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)
+  [ "$started" = 1 ] && break
+  sleep 2
+done
+[ "$started" = 1 ] || { tail -40 emulator.log; echo "The virtual phone did not start"; exit 1; }
+echo "Android $("$adb" shell getprop ro.build.version.release) is running"
+"$adb" install -r android/app/build/outputs/apk/debug/app-debug.apk
+"$adb" logcat -c || true
+"$adb" shell am start -W -n io.github.pranaykumar02.spendly/.MainActivity
+version=$("$adb" shell dumpsys package com.google.android.webview com.android.chrome | grep -m1 versionName | tr -dc "0-9." || true)
+echo "Browser part: $version"
+wanted="Forgot your password"
+[ "${version%%.*}" -ge 111 ] || wanted="Update your phone"
+page=""
+for _ in $(seq 1 20); do
+  sleep 3
+  "$adb" shell uiautomator dump /sdcard/page.xml >/dev/null 2>&1 || true
+  page=$("$adb" shell cat /sdcard/page.xml 2>/dev/null | grep -oE '(text|content-desc)="[^"]+"' | sort -u || true)
+  grep -q "$wanted" <<<"$page" && break
+done
+echo "On the screen:"; echo "$page"
+"$adb" exec-out screencap -p >phone-$api.png || true
+"$adb" logcat -d | grep -E "FATAL EXCEPTION|Capacitor/Console.*E|Uncaught" | head -20 || true
+"$adb" shell pidof io.github.pranaykumar02.spendly >/dev/null || { "$adb" logcat -d | grep -A 25 "FATAL EXCEPTION"; echo "The app has closed"; exit 1; }
+grep -q "$wanted" <<<"$page" || { "$adb" logcat -d | tail -60; echo "Not found on the screen: $wanted"; exit 1; }
+echo "The app opens"
