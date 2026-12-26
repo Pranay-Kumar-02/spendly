@@ -4,12 +4,14 @@ import { createBackend } from "../dev/backend/server.js";
 
 const A = "11111111-1111-4111-8111-111111111111";
 const B = "22222222-2222-4222-8222-222222222222";
-const files = ["../supabase/migrations/20261225120000_spendly.sql", "./data/first-version.sql", "./data/live-version.sql"];
+const files = ["../supabase/migrations/20261225120000_spendly.sql", "../supabase/migrations/20261226150000_delete_account.sql", "./data/first-version.sql", "./data/live-version.sql"];
 let migration;
 let first;
 let live;
 beforeAll(async () => {
-  [migration, first, live] = await Promise.all(files.map((f) => readFile(new URL(f, import.meta.url), "utf8")));
+  let added;
+  [migration, added, first, live] = await Promise.all(files.map((f) => readFile(new URL(f, import.meta.url), "utf8")));
+  migration += added;
 });
 
 const as = (db, user, work) =>
@@ -38,7 +40,8 @@ for (const kind of ["an empty database", "the first version's database", "live d
         insert into creditcards (user_id, name, limit_amount, balance, due_date) values ('${A}', 'Gold', 50000, 700, '2026-12-30');
         insert into emergency (user_id, amount) values ('${A}', 5000);
         insert into subscriptions (user_id, name, amount, billing_cycle, next_due) values ('${A}', 'Gym', 9000, 'Yearly', '2099-03-31');` : "";
-      backend = await createBackend({ schema: `${old}\n${migration}\n${migration}` }); // twice on purpose
+      backend = await createBackend({ schema: `insert into auth.users (id, email, password) values ('${A}', 'a@example.test', ''), ('${B}', 'b@example.test', '');
+${old}\n${migration}\n${migration}` }); // twice on purpose
       db = backend.db;
     });
     afterAll(() => backend.close());
@@ -115,5 +118,25 @@ for (const kind of ["an empty database", "the first version's database", "live d
       expect(await ask(B)).toBe(true);
       await expect(as(db, A, (tx) => tx.query("delete from ai_usage"))).rejects.toThrow(/permission denied/);
       await expect(ask(null)).rejects.toThrow(/permission denied/);
+    });
+
+    it("deletes an account with everything in it, and nothing of anybody else", async () => {
+      const tables = (await db.query("select conrelid::regclass::text t, attname o from pg_constraint join pg_attribute on attrelid = conrelid and attnum = conkey[1] where contype = 'f' and confrelid = 'auth.users'::regclass order by 1")).rows;
+      const all = (await db.query("select tablename t from pg_tables where schemaname = 'public' order by 1")).rows.map((x) => x.t);
+      expect(tables.map((x) => x.t)).toEqual(all.filter((t) => kind.startsWith("live") || !["loans", "sip"].includes(t)));
+      if (kind.startsWith("live")) for (const who of [A, B]) await db.query("insert into loans (user_id, name) values ($1, 'Old loan')", [who]).then(() => db.query("insert into sip (user_id, name) values ($1, 'Old plan')", [who]));
+      for (const table of ["settings", "budgets"]) await db.query(`insert into ${table} (id) values ($1) on conflict do nothing`, [A]);
+      await db.query("insert into networth (user_id) values ($1)", [A]);
+      const count = async (who) => Promise.all(tables.map(async ({ t, o }) => (await db.query(`select count(*)::int n from ${t} where ${o} = $1`, [who])).rows[0].n));
+      const others = await count(B);
+      expect((await count(A)).reduce((a, b) => a + b)).toBeGreaterThan(4);
+      await expect(as(db, null, (tx) => tx.query("select delete_account()"))).rejects.toThrow(/permission denied/);
+      await as(db, A, (tx) => tx.query("select delete_account()"));
+      expect(await count(A)).toEqual(tables.map(() => 0));
+      expect(await count(B)).toEqual(others);
+      expect(others.filter((n) => n > 0).length).toBeGreaterThanOrEqual(10);
+      expect((await db.query("select email from auth.users")).rows).toEqual([{ email: "b@example.test" }]);
+      // A device that is still signed in cannot save anything for the account that is gone.
+      await expect(as(db, A, (tx) => tx.query("insert into networth (user_id) values ($1)", [A]))).rejects.toThrow(/foreign key/);
     });
   });

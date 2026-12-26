@@ -55,7 +55,7 @@ const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).for
 
 /** Opens every page and its form, and looks for English that is left. A new account has no entries, so no names get in the way. */
 async function wholeApp(code) {
-  const OWN = /Spendly|Asha(?: Example)?|p\d+@example\.test|Pranay Kumar Vonamala|Français|Español|Deutsch|English|Excel|CSV|PDF|[CSI]?GST|Chrome|Edge|Android|SIP|EMI|ELSS|LIC|NPS|HRA|80CCD|PPF|incometax\.gov\.in|Add to home screen|Install|Swiggy/g;
+  const OWN = /Spendly|Asha(?: Example)?|p\d+@example\.test|Pranay Kumar Vonamala|Français|Español|Deutsch|English|Excel|CSV|PDF|[CSI]?GST|Chrome|Edge|Android|SIP|EMI|ELSS|LIC|NPS|HRA|80CCD|PPF|incometax\.gov\.in|Add to home screen|Install|Swiggy|Supabase|Vercel|GitHub/g;
   const { page, context } = await open({ locale: `${code}-IN` });
   const left = new Set();
   const check = async (where) => {
@@ -69,7 +69,7 @@ async function wholeApp(code) {
     for (const x of texts) if (/[A-Za-z]{3}/.test(x.replace(OWN, ""))) left.add(`${where}: ${x}`);
   };
   assert.equal(await page.evaluate(() => document.documentElement.lang), code);
-  for (const path of ["/", "/expenses", "/income", "/budget", "/bills", "/subscriptions", "/goals", "/creditcard", "/emergency", "/networth", "/reports", "/advisor", "/loans", "/sip", "/gst", "/tax", "/import", "/install", "/settings", "/more", "/no-such-page"]) {
+  for (const path of ["/", "/expenses", "/income", "/budget", "/bills", "/subscriptions", "/goals", "/creditcard", "/emergency", "/networth", "/reports", "/advisor", "/loans", "/sip", "/gst", "/tax", "/import", "/install", "/settings", "/more", "/privacy", "/no-such-page"]) {
     await page.goto(url + path);
     await page.waitForSelector("h1");
     await check(path);
@@ -409,6 +409,39 @@ const parts = {
     await see(page, "Password changed");
     const r = await fetch(`${base}/auth/v1/token?grant_type=password`, { method: "POST", body: JSON.stringify({ email, password: "another-made-up-1" }) });
     assert.equal(r.status, 200);
+    return [page, context];
+  },
+  "a person can delete the account, and nothing of it is left": async () => {
+    const { page, context, email, sql, id } = await open();
+    const second = await open({ email, make: false });
+    const other = await open();
+    for (const who of [id, other.id]) await sql("insert into expenses (user_id, amount, category, date) values ($1, 777, 'Food', $2)", [who, today]);
+    for (const p of [page, second.page]) { await p.reload(); await see(p, "₹777"); }
+    await go(page, "/settings");
+    await page.getByRole("button", { name: "Delete account" }).click();
+    const dialog = page.locator("dialog");
+    await dialog.getByLabel("Current password").fill("not-the-password");
+    await dialog.getByRole("button", { name: "Delete account" }).click();
+    await see(page, "The current password is wrong.");
+    assert.equal((await sql("select 1 from auth.users where id = $1")).length, 1);
+    await dialog.getByLabel("Current password").fill(PERSON.password);
+    await dialog.getByRole("button", { name: "Delete account" }).click();
+    await see(page, "Your account is deleted");
+    await page.getByRole("heading", { name: "Sign in" }).waitFor();
+    for (const [table, owner] of [["auth.users", "id"], ["expenses", "user_id"], ["settings", "id"]]) assert.equal((await sql(`select 1 from ${table} where ${owner} = $1`)).length, 0, table);
+    assert.equal((await sql("select 1 from expenses where user_id = $1", [other.id])).length, 1);
+    const left = await page.evaluate(() => new Promise((done) => { const r = indexedDB.open("spendly", 1); r.onsuccess = () => { const all = r.result.transaction("kept").objectStore("kept").getAllKeys(); all.onsuccess = () => done([...all.result, ...Object.keys(localStorage).filter((k) => /auth-token|lock/.test(k))]); }; }));
+    assert.deepEqual(left, []);
+    await page.fill('input[type="email"]', email);
+    await page.fill('input[type="password"]', PERSON.password);
+    await page.click("form button");
+    await see(page, "The email or the password is wrong.");
+    // Another device that was signed in shows nothing of it any more once it loads again.
+    await second.page.reload();
+    await second.page.waitForLoadState("networkidle");
+    await second.page.getByText("₹777").waitFor({ state: "detached" });
+    await second.context.close();
+    await other.context.close();
     return [page, context];
   },
   "it looks ahead and says whether a price fits, on the device": async () => {

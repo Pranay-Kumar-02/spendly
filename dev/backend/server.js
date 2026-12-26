@@ -105,7 +105,9 @@ export async function createBackend({ schema, latency = 0 } = {}) {
         const id = refresh.get(body.refresh_token);
         if (!id) throw new ApiError(400, "Invalid Refresh Token", "refresh_token_not_found");
         refresh.delete(body.refresh_token);
-        return session(await userBy("id", id));
+        const owner = await userBy("id", id);
+        if (!owner) throw new ApiError(400, "Invalid Refresh Token", "refresh_token_not_found");
+        return session(owner);
       }
       const row = await userBy("email", body.email);
       if (!row || !matches(body.password, row.password))
@@ -117,6 +119,7 @@ export async function createBackend({ schema, latency = 0 } = {}) {
     if (path === "recover" || path === "resend") return {};
     if (path === "user") {
       if (!claims) throw new ApiError(401, "Not signed in", "no_authorization");
+      if (!(await userBy("id", claims.sub))) throw new ApiError(403, "User from sub claim in JWT does not exist", "user_not_found");
       if (body?.password) await db.query("update auth.users set password = $1 where id = $2", [hash(body.password), claims.sub]);
       if (body?.data) await db.query("update auth.users set data = data || $1 where id = $2", [JSON.stringify(body.data), claims.sub]);
       return publicUser(await userBy("id", claims.sub));

@@ -96,6 +96,7 @@ export function makeApi(client, userId) {
       for (const table of Object.keys(TABLES)) await ask(from(table).delete().eq("user_id", userId));
       await ask(from("budgets").delete().eq("id", userId));
     },
+    deleteAccount: () => ask(client.rpc("delete_account")),
     postDue: (today) => ask(client.rpc("post_due_subscriptions", { today })),
   };
 }

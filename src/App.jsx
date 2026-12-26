@@ -107,7 +107,7 @@ function Frame() {
             </Routes>
           )}
         </Suspense>
-        <footer className="foot"><span>Spendly</span><Link to="/developer">{t("Made by Pranay Kumar Vonamala")}</Link><a href="https://github.com/Pranay-Kumar-02/spendly" target="_blank" rel="noopener noreferrer">{t("Source code")}</a></footer>
+        <footer className="foot"><span>Spendly</span><Link to="/developer">{t("Made by Pranay Kumar Vonamala")}</Link><Link to="/privacy">{t("Privacy")}</Link><a href="https://github.com/Pranay-Kumar-02/spendly" target="_blank" rel="noopener noreferrer">{t("Source code")}</a></footer>
       </main>
       <Tabs />
       {status === "ready" && <EntryDialog />}
