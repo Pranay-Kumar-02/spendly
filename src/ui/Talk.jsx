@@ -130,7 +130,7 @@ export function Talk({ onDone, focus = false, start = "" }) {
     <form className="told" onSubmit={save} noValidate>
       <label className="sr" htmlFor={id}>{t("What did you spend or receive?")}</label>
       <div className="told-field">
-        <textarea id={id} ref={field} className="input" rows={1} value={text} maxLength={4000} autoComplete="off" enterKeyHint="done" placeholder={ear ? t("Listening…") : "chai 20, auto 150, kal Swiggy 340"} aria-describedby={`${id}-h`}
+        <textarea id={id} ref={field} className="input" rows={1} value={text} maxLength={4000} autoComplete="off" enterKeyHint="done" placeholder={ear ? t("Listening…") : t("chai 20, auto 150, kal Swiggy 340")} aria-describedby={`${id}-h`}
           onFocus={wake} onChange={(e) => { setText(e.target.value); wake(); }} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) save(e); }} />
         {canListen() && <button type="button" className={`icon-button ${ear ? "on" : ""}`} aria-pressed={Boolean(ear)} aria-label={ear ? t("Stop listening") : t("Speak")} onClick={hear}><Icon name="mic" /></button>}
       </div>

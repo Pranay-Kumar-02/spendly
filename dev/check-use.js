@@ -22,8 +22,8 @@ await new Promise((done) => site.listen(54391, "127.0.0.1", done));
 const url = "http://127.0.0.1:54391";
 let people = 0;
 
-async function open({ email = `p${++people}@example.test`, now, timezoneId = "Asia/Kolkata", serviceWorkers = "block", make = true } = {}) {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: "reduce", timezoneId, serviceWorkers, acceptDownloads: true });
+async function open({ email = `p${++people}@example.test`, now, timezoneId = "Asia/Kolkata", serviceWorkers = "block", make = true, locale = "en-IN" } = {}) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: "reduce", timezoneId, locale, serviceWorkers, acceptDownloads: true });
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
   page.failures = [];
@@ -52,6 +52,33 @@ const add = async (page, amount, { category, date } = {}) => {
 };
 const now = new Date();
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(now);
+
+/** Opens every page and its form, and looks for English that is left. A new account has no entries, so no names get in the way. */
+async function wholeApp(code) {
+  const OWN = /Spendly|Asha(?: Example)?|p\d+@example\.test|Pranay Kumar Vonamala|Français|Español|Deutsch|English|Excel|CSV|PDF|[CSI]?GST|Chrome|Edge|Android|SIP|EMI|ELSS|LIC|NPS|HRA|80CCD|PPF|incometax\.gov\.in|Add to home screen|Install|Swiggy/g;
+  const { page, context } = await open({ locale: `${code}-IN` });
+  const left = new Set();
+  const check = async (where) => {
+    const texts = await page.evaluate(() => {
+      const out = [document.title];
+      const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      while (walk.nextNode()) if (!walk.currentNode.parentElement.closest("script, style, noscript")) out.push(walk.currentNode.data);
+      for (const e of document.querySelectorAll("[aria-label], [placeholder], [title]")) out.push(...["aria-label", "placeholder", "title"].map((a) => e.getAttribute(a) || ""));
+      return out;
+    });
+    for (const x of texts) if (/[A-Za-z]{3}/.test(x.replace(OWN, ""))) left.add(`${where}: ${x}`);
+  };
+  assert.equal(await page.evaluate(() => document.documentElement.lang), code);
+  for (const path of ["/", "/expenses", "/income", "/budget", "/bills", "/subscriptions", "/goals", "/creditcard", "/emergency", "/networth", "/reports", "/advisor", "/loans", "/sip", "/gst", "/tax", "/import", "/install", "/settings", "/more", "/no-such-page"]) {
+    await page.goto(url + path);
+    await page.waitForSelector("h1");
+    await check(path);
+    const form = page.locator(".main button.main-action:visible:not([disabled]):not([type=submit])");
+    if (await form.count()) { await form.first().click(); await page.locator("dialog[open]").waitFor(); await check(`${path} form`); }
+  }
+  assert.deepEqual([...left], []);
+  return [page, context];
+}
 
 const parts = {
   "a new person adds, changes, deletes and takes the delete back": async () => {
@@ -146,6 +173,22 @@ const parts = {
     assert.equal(await dialog.getByRole("button", { name: "Add 0 entries" }).isDisabled(), true);
     await share("123456 is your OTP for txn of Rs 999.00 at AMAZON on card XX4321. Do not share it.");
     await dialog.getByText("This is a code, not a payment").waitFor();
+    return [page, context];
+  },
+  "a phone in Hindi gets the whole app in Hindi": () => wholeApp("hi"),
+  "a phone in Telugu gets the whole app in Telugu": () => wholeApp("te"),
+  "the language can be chosen before signing in": async () => {
+    const context = await browser.newContext({ locale: "te-IN" });
+    const page = await context.newPage();
+    page.failures = [];
+    await page.goto(`${url}/login`);
+    await page.getByRole("heading", { name: "సైన్ ఇన్" }).waitFor();
+    await page.getByRole("combobox").selectOption("hi");
+    await page.getByRole("heading", { name: "साइन इन" }).waitFor();
+    await page.reload();
+    await page.getByRole("heading", { name: "साइन इन" }).waitFor();
+    await page.getByRole("combobox").selectOption("en");
+    await page.getByRole("heading", { name: "Sign in" }).waitFor();
     return [page, context];
   },
   "it fits a very small phone in every language": async () => {
@@ -450,8 +493,9 @@ await Promise.all(Array.from({ length: 4 }, async () => {
     } catch (error) { failed++; console.log(`WRONG ${name}\n      ${String(error.message).split("\n").slice(0, 8).join("\n      ")}`); }
   }
 }));
-await browser.close();
+await Promise.race([browser.close(), new Promise((done) => setTimeout(done, 5000))]); // Chrome sometimes takes a minute to close; it ends with this program
 site.close();
 await backend.close();
+if (!wanted.length) { console.log(`Nothing is called "${process.argv[2]}"`); process.exit(1); }
 console.log(failed ? `${failed} of ${wanted.length} are wrong` : `All ${wanted.length} are right`);
 process.exit(failed ? 1 : 0);

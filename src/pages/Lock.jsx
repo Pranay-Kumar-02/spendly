@@ -26,7 +26,7 @@ export default function Lock({ onOpen }) {
   return (
     <main className="lock"><div className="mark"><Mark />Spendly</div><h1>{t("Enter your PIN")}</h1>
       <form className="form" onSubmit={open}>
-        <input className="input num" type="password" inputMode="numeric" autoComplete="off" maxLength={8} autoFocus aria-label="PIN" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} disabled={busy || wait > 0} />
+        <input className="input num" type="password" inputMode="numeric" autoComplete="off" maxLength={8} autoFocus aria-label={t("Enter your PIN")} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} disabled={busy || wait > 0} />
         <p className="form-error" role="alert">{wait > 0 ? t("Too many tries. Wait {count} seconds.", { count: wait }) : error}</p>
         <button className="button main-action" disabled={busy || wait > 0 || pin.length < 4}>{t("Open")}</button>
       </form>

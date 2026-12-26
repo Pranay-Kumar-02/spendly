@@ -19,6 +19,12 @@ export const codeOf = (saved) => LANGUAGES.find(([code, name]) => saved === code
 export const nameOf = (code) => LANGUAGES.find(([c]) => c === code)?.[1] || "English";
 export const covered = (code) => (code === "en" ? 100 : coverage[code] || 0);
 
+/** The device's own language when the whole app is translated into it, else English. */
+export const deviceLanguage = (wanted = globalThis.navigator?.languages ?? []) => {
+  const code = wanted[0]?.slice(0, 2).toLowerCase();
+  return LANGUAGES.some(([c]) => c === code) && covered(code) === 100 ? code : "en";
+};
+
 const fill = (text, values) => (values ? text.replace(/\{(\w+)\}/g, (all, key) => values[key] ?? all) : text);
 const make = (code, texts) => {
   const t = (text, values) => fill(texts[text] || text, values);

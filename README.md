@@ -30,7 +30,7 @@ All pictures show made-up data.
 - **Advisor:** tips and answers worked out from your own figures on the device.
 - **Works without a connection:** what was loaded stays readable, and new entries are sent later, once.
 - **PIN lock** on each device, dark and light, six colours.
-- **Languages:** English is complete. Thirteen others are partly translated; Settings shows how much.
+- **Languages:** English, Hindi and Telugu are complete, and Spendly starts in the language of your phone if it is one of these. No fluent reader has checked the Hindi and Telugu yet. Eleven others are partly translated; Settings shows how much. The page about the developer is in English.
 
 The tax page is for people under 60 who live in India and have ordinary income. It is a guide, not tax advice.
 

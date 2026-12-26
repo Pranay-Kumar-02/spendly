@@ -26,6 +26,13 @@ describe.skipIf(!existsSync("dist/index.html"))("the built site", () => {
     for (const f of list.filter((x) => x !== "/")) expect(existsSync(`dist${f}`), f).toBe(true);
   });
 });
+it("has every text in Hindi and Telugu, each in its own letters", () => {
+  for (const [code, foreign] of [["hi", /[\u0980-\u0DFF]/], ["te", /[\u0900-\u0963\u0966-\u0BFF\u0C80-\u0DFF]/]]) {
+    const texts = JSON.parse(readFileSync(`src/i18n/texts/${code}.json`, "utf8"));
+    expect(usedTexts().filter((x) => !texts[x]), code).toEqual([]);
+    expect(Object.values(texts).filter((x) => foreign.test(x)), code).toEqual([]);
+  }
+});
 it("says honestly how much of each language is translated", () => {
   expect(JSON.parse(readFileSync("src/i18n/coverage.json", "utf8"))).toEqual(coverage());
   const used = new Set(usedTexts());
