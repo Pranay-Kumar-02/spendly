@@ -14,6 +14,7 @@ import { Ledger } from "../ui/Ledger.jsx";
 import { count, grow } from "../ui/motion.js";
 import { Outlook } from "../ui/Forecast.jsx";
 import { Talk } from "../ui/Talk.jsx";
+import { Engraving } from "../ui/Engraving.jsx";
 import { Empty, Figures, Page, Section } from "../ui/Page.jsx";
 import { daysBetween } from "../lib/dates.js";
 
@@ -62,7 +63,7 @@ function Today({ day }) {
   if (!safe) {
     const spent = total(inMonth(rows.expenses, monthOf(day)));
     return (
-      <section className="today"><h2>{t("Spent this month")}</h2><Amount value={spent} />
+      <section className="today"><Engraving /><h2>{t("Spent this month")}</h2><Amount value={spent} />
         <p className="soft">{t("Set a monthly budget to see how much is safe to spend each day.")} <Link to="/budget">{t("Set a budget")}</Link></p>
         <Ruler expenses={rows.expenses} day={day} perDay={0} /></section>
     );
@@ -70,6 +71,7 @@ function Today({ day }) {
   const passed = safe.today < 0;
   return (
     <section className="today">
+      <Engraving />
       <h2>{passed ? t("Over today's share by") : t("Safe to spend today")}</h2>
       <Amount value={Math.abs(safe.today)} />
       <p className="soft">

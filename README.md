@@ -29,7 +29,7 @@ All pictures show made-up data.
 - **Calculators:** loan and EMI, SIP, GST, and income tax for both regimes.
 - **Advisor:** tips and answers worked out from your own figures on the device.
 - **Works without a connection:** what was loaded stays readable, and new entries are sent later, once.
-- **PIN lock** on each device, dark and light, six colours.
+- **PIN lock** on each device, and eight themes from Indian banknotes, each on dark, black or light, or following your phone. Each has its own line drawing.
 - **Languages:** English, Hindi and Telugu are complete, and Spendly starts in the language of your phone if it is one of these. No fluent reader has checked the Hindi and Telugu yet. Eleven others are partly translated; Settings shows how much. The page about the developer is in English.
 
 The tax page is for people under 60 who live in India and have ordinary income. It is a guide, not tax advice.
@@ -74,7 +74,7 @@ To use your own Supabase project, run the file in `supabase/migrations` in its S
 ```
 npm run lint
 npm test              # sums, dates, tax, database rules, offline queue, advice
-npm run check:use     # uses the site in Chrome like a person: 23 tasks from start to end
+npm run check:use     # uses the site in Chrome like a person: 28 tasks from start to end
 npm run check:pages   # opens every page in four sizes and looks for errors and hard to read text
 ```
 

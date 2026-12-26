@@ -1,14 +1,17 @@
 import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
 import { actions, client, useData } from "../data/index.js";
 import { hasPin, removePin, setPin } from "../lib/pin.js";
-import { ACCENTS, applyLook, readLook } from "../look.js";
+import { MODES, THEMES, applyLook, savedLook, shade, useLook } from "../look.js";
 import { LANGUAGES, covered, m, nameOf, useT } from "../i18n/index.js";
 import { API, BACK } from "../server.js";
 import { Confirm } from "../ui/Dialog.jsx";
+import { Engraving } from "../ui/Engraving.jsx";
 import { FormDialog } from "../ui/Form.jsx";
 import { Icon } from "../ui/icons.jsx";
 import { Page, Section } from "../ui/Page.jsx";
+import { reveal } from "../ui/motion.js";
 import { say } from "../ui/say.js";
 import { toast } from "../ui/toast.jsx";
 import { authText } from "./Login.jsx";
@@ -41,12 +44,17 @@ export default function Settings() {
   const go = useNavigate();
   const settings = useData((s) => s.settings);
   const user = useData((s) => s.user);
-  const [look, setLook] = useState(readLook);
+  const look = useLook();
   const [open, setOpen] = useState(null);
   const [locked, setLocked] = useState(hasPin);
   const name = settings.display_name || user?.user_metadata?.display_name || "";
   const save = async (change, text) => { try { await actions.saveSettings(change); if (text) toast(text); } catch (error) { toast(say(error)); } };
-  const see = (change, stored) => { applyLook(change); setLook(readLook()); save(stored); };
+  // The new look opens from the choice that was touched.
+  const wear = (change) => (event) => {
+    const { left, top, width, height } = event.currentTarget.parentElement.getBoundingClientRect();
+    reveal(() => flushSync(() => applyLook(change)), left + width / 2, top + height / 2);
+    save(savedLook({ ...look, ...change }));
+  };
   const close = () => setOpen(null);
   const photo = async (event) => {
     const file = event.target.files[0];
@@ -73,11 +81,11 @@ export default function Settings() {
         <div className="row-actions"><button type="button" className="button" onClick={() => setOpen("name")}>{t("Change name")}</button><label className="button file">{t("Choose a photo")}<input type="file" className="sr" accept="image/*" onChange={photo} /></label>{settings.profile_pic && <button type="button" className="button quiet" onClick={() => save({ profile_pic: null }, t("Photo removed"))}>{t("Remove photo")}</button>}<button type="button" className="button" onClick={() => setOpen("email")}>{t("Change email")}</button><button type="button" className="button" onClick={() => setOpen("password")}>{t("Change password")}</button></div>
       </Section>
       <Section title={t("Look")}>
-        <Switch label={t("Light background")} on={look.light} onChange={(on) => see({ light: on }, { dark_mode: !on })} />
-        <fieldset className="notes"><legend>{t("Colour, from a banknote")}</legend>{ACCENTS.map(([id, note]) => <label key={id} data-accent={id} data-look={look.light ? "light" : "dark"}><input type="radio" name="accent" checked={look.accent === id} onChange={() => see({ accent: id }, { theme: id })} /><i /><span className="num">{note}</span></label>)}</fieldset>
+        <fieldset className="choices"><legend>{t("Background")}</legend>{MODES.map(([id, name]) => <label key={id}><input type="radio" name="mode" checked={look.mode === id} onChange={wear({ mode: id })} />{t(name)}</label>)}</fieldset>
+        <fieldset className="notes"><legend>{t("Theme, from a banknote")}</legend>{THEMES.map(([id, note, place]) => <label key={id}><input type="radio" name="accent" checked={look.accent === id} onChange={wear({ accent: id })} /><i data-accent={id} data-look={shade(look.mode)}><Engraving theme={id} /></i><span>{t(place)} <small className="soft num">{note}</small></span></label>)}</fieldset>
       </Section>
       <Section title={t("Language")}>
-        <select className="input" aria-label={t("Language")} value={look.language} onChange={(e) => see({ language: e.target.value }, { language: e.target.value })}>{LANGUAGES.map(([code, label]) => <option key={code} value={code}>{label}{covered(code) < 100 ? ` (${covered(code)}%)` : ""}</option>)}</select>
+        <select className="input" aria-label={t("Language")} value={look.language} onChange={(e) => { applyLook({ language: e.target.value }); save({ language: e.target.value }); }}>{LANGUAGES.map(([code, label]) => <option key={code} value={code}>{label}{covered(code) < 100 ? ` (${covered(code)}%)` : ""}</option>)}</select>
         {covered(look.language) < 100 && <p className="soft small" style={{ marginTop: "0.5rem" }}>{t("{percent}% of the app is translated into {language}. The rest is in English.", { percent: covered(look.language), language: nameOf(look.language) })}</p>}
       </Section>
       <Section title={t("Alerts")}>
