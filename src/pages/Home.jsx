@@ -116,7 +116,7 @@ export default function Home() {
   const categories = useMemo(() => byCategory(inMonth(rows.expenses, month)).slice(0, 6), [rows.expenses, month]);
   const advice = useMemo(() => tips({ rows, budget, today: day }).slice(0, 3), [rows, budget, day]);
   return (
-    <Page back={false} title={name ? `${hello}, ${name.split(" ")[0]}` : hello}
+    <Page back={false} title={name ? `${hello}${t.comma}${name.split(" ")[0]}` : hello}
       actions={<><span className="only-phone"><AlertsButton /></span><button type="button" className="button not-phone" onClick={() => openAdd("income")}><Icon name="plus" />{t("Income")}</button><button type="button" className="button main-action not-phone" onClick={() => openAdd("expenses")}><Icon name="plus" />{t("Expense")}</button></>}>
       <Today day={day} />
       <Section title={t("Tell Spendly")}><Talk /></Section>

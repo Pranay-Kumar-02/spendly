@@ -21,7 +21,7 @@ export function AlertText({ a }) {
   if (a.kind === "over") return <><strong>{t("Over this month's budget")}</strong><small>{t("{percent}% used", { percent: Math.round(a.used) })}</small></>;
   if (a.kind === "near") return <><strong>{t("Close to this month's budget")}</strong><small>{t("{percent}% used", { percent: Math.round(a.used) })}</small></>;
   if (a.kind === "limitOver" || a.kind === "limitNear") return <><strong>{a.kind === "limitOver" ? t("{category} is over its limit", { category: t(a.name) }) : t("{category} is close to its limit", { category: t(a.name) })}</strong><small className="num">{rupees(a.amount)} {t("of {amount}", { amount: rupees(a.limit) })}</small></>;
-  return <><strong>{a.name}</strong><small>{dueText(t, a.days)}, <span className="num">{rupees(a.amount)}</span></small></>;
+  return <><strong>{a.name}</strong><small>{dueText(t, a.days)}{t.comma}<span className="num">{rupees(a.amount)}</span></small></>;
 }
 export function AlertsButton() {
   const t = useT();

@@ -47,7 +47,7 @@ The Android app from the file says when a newer version is ready.
 - **Works without a connection:** what was loaded stays readable, and new entries are sent later, once.
 - **PIN lock** on each device.
 - **Eight themes** from Indian banknotes, shown below.
-- **Languages:** English, Hindi and Telugu are complete, and Spendly starts in the language of your phone if it is one of these. No fluent reader has checked the Hindi and Telugu yet. Eleven others are partly translated; Settings shows how much. The page about the developer is in English.
+- **Languages:** 14 on every page: English, Hindi, Telugu, Tamil, Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi, French, Spanish, German and Arabic, which reads from right to left. Spendly starts in the language of your phone. No fluent reader has checked the translations yet. Tell Spendly understands English, Hindi and Telugu, and the page about the developer is in English.
 
 The tax page is for people under 60 who live in India and have ordinary income. It is a guide, not tax advice.
 
@@ -68,7 +68,7 @@ Each theme takes its colour from a banknote and its line drawing from the back o
 ## Not ready yet
 
 - "Forgot your password" may not reach you: the website has no email sender of its own yet.
-- No fluent reader has checked the Hindi and Telugu, and no real bank messages were used for testing.
+- No fluent reader has checked the 13 translations, and no real bank messages were used for testing.
 - It was tested in Chrome and on virtual Android phones, not yet in Safari or on real phones.
 
 ## How it is built
@@ -111,11 +111,12 @@ To use your own Supabase project, run the files in `supabase/migrations` in its 
 ```
 npm run lint
 npm test              # sums, dates, tax, database rules, offline queue, advice
-npm run check:use     # uses the site in Chrome like a person: 30 tasks from start to end
+npm run check:use     # uses the site in Chrome like a person: 28 tasks from start to end
+npm run check:languages  # every page and form in 13 languages on a very small phone
 npm run check:pages   # opens every page in four sizes and looks for errors and hard to read text
 ```
 
-The last two need Chrome. All of them use made-up data and a local database.
+The last three need Chrome. All of them use made-up data and a local database.
 
 ## How good is Tell Spendly?
 

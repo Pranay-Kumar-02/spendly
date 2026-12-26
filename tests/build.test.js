@@ -26,11 +26,15 @@ describe.skipIf(!existsSync("dist/index.html"))("the built site", () => {
     for (const f of list.filter((x) => x !== "/")) expect(existsSync(`dist${f}`), f).toBe(true);
   });
 });
-it("has every text in Hindi and Telugu, each in its own letters", () => {
-  for (const [code, foreign] of [["hi", /[\u0980-\u0DFF]/], ["te", /[\u0900-\u0963\u0966-\u0BFF\u0C80-\u0DFF]/]]) {
+it("has every text in every language, each in its own letters", () => {
+  const LETTERS = { hi: "Devanagari", mr: "Devanagari", te: "Telugu", ta: "Tamil", kn: "Kannada", ml: "Malayalam", bn: "Bengali", gu: "Gujarati", pa: "Gurmukhi", ar: "Arabic", fr: "Latin", es: "Latin", de: "Latin" };
+  expect(readdirSync("src/i18n/texts").map((f) => f.replace(".json", "")).sort()).toEqual(Object.keys(LETTERS).sort());
+  for (const [code, script] of Object.entries(LETTERS)) {
     const texts = JSON.parse(readFileSync(`src/i18n/texts/${code}.json`, "utf8"));
     expect(usedTexts().filter((x) => !texts[x]), code).toEqual([]);
+    const foreign = new RegExp(`[^\\p{Script=${script}}\\p{Script=Latin}\\p{Script=Common}\\p{Script=Inherited}]`, "u");
     expect(Object.values(texts).filter((x) => foreign.test(x)), code).toEqual([]);
+    for (const [text, other] of Object.entries(texts)) expect((other.match(/\d+/g) || []).sort(), `${code}: ${text}`).toEqual((text.match(/\d+/g) || []).sort());
   }
 });
 it("says honestly how much of each language is translated", () => {

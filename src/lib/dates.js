@@ -38,7 +38,20 @@ const formatter = (locale, options) => {
   if (!formats.has(key)) formats.set(key, new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...options }));
   return formats.get(key);
 };
-export const showDay = (day, locale = "en-IN", options = { day: "numeric", month: "short", year: "numeric" }) =>
-  day ? formatter(locale, options).format(new Date(`${day}T00:00:00Z`)) : "";
+// Chrome has no Punjabi names and would write "M12 6"; the names are those of the Unicode locale data.
+const PUNJABI = {
+  long: ["ਜਨਵਰੀ", "ਫ਼ਰਵਰੀ", "ਮਾਰਚ", "ਅਪ੍ਰੈਲ", "ਮਈ", "ਜੂਨ", "ਜੁਲਾਈ", "ਅਗਸਤ", "ਸਤੰਬਰ", "ਅਕਤੂਬਰ", "ਨਵੰਬਰ", "ਦਸੰਬਰ"],
+  short: ["ਜਨ", "ਫ਼ਰ", "ਮਾਰਚ", "ਅਪ੍ਰੈ", "ਮਈ", "ਜੂਨ", "ਜੁਲਾ", "ਅਗ", "ਸਤੰ", "ਅਕਤੂ", "ਨਵੰ", "ਦਸੰ"],
+  weekday: ["ਐਤ", "ਸੋਮ", "ਮੰਗਲ", "ਬੁੱਧ", "ਵੀਰ", "ਸ਼ੁੱਕਰ", "ਸ਼ਨੀ"],
+};
+export const showDay = (day, locale = "en-IN", options = { day: "numeric", month: "short", year: "numeric" }) => {
+  if (!day) return "";
+  const date = new Date(`${day}T00:00:00Z`);
+  if (locale.startsWith("pa")) return [options.weekday && PUNJABI.weekday[date.getUTCDay()], options.day && date.getUTCDate(), options.month && PUNJABI[options.month][date.getUTCMonth()], options.year && date.getUTCFullYear()].filter(Boolean).join(" ");
+  // The browser writes "6, డిసెం 2026" and "ಡಿಸೆಂ 6,2026" here.
+  if (/^(te|kn)/.test(locale) && options.day && options.year) return formatter(locale, options).formatToParts(date).filter((x) => x.type !== "literal").sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type)).map((x) => x.value).join(" ");
+  return formatter(locale, options).format(date);
+};
+const ORDER = ["day", "month", "year"];
 export const showMonth = (month, locale = "en-IN", options = { month: "long", year: "numeric" }) =>
   showDay(`${month}-01`, locale, options);

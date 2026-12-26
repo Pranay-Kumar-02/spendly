@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: ["check:use", "check:pages"]
+        check: ["check:use", "check:pages", "check:languages"]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
