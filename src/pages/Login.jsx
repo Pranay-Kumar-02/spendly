@@ -3,7 +3,8 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { actions, client, useData } from "../data/index.js";
 import { explain } from "../data/api.js";
 import { BACK } from "../server.js";
-import { useT } from "../i18n/index.js";
+import { LANGUAGES, covered, useT } from "../i18n/index.js";
+import { applyLook } from "../look.js";
 import { Mark } from "../ui/icons.jsx";
 import { say } from "../ui/say.js";
 import { toast } from "../ui/toast.jsx";
@@ -80,7 +81,8 @@ export default function Login({ recovering }) {
   return (
     <main className="login" ref={page}>
       <div className="login-form">
-        <div className="mark"><Mark />Spendly</div>
+        <div className="login-top"><div className="mark"><Mark />Spendly</div>
+          <select className="input" aria-label={t("Language")} value={t.code} onChange={(e) => applyLook({ language: e.target.value })}>{LANGUAGES.filter(([code]) => covered(code) === 100 || code === t.code).map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select></div>
         <h1>{title}</h1>
         {step === "in" && <p className="soft">{t("See what is safe to spend today, and where the rest went.")}</p>}
         <form className="form" onSubmit={run} noValidate>

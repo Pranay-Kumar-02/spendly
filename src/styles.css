@@ -269,7 +269,8 @@ input[type="checkbox"]:not([role]) { width: 1.25rem; height: 1.25rem; accent-col
 .lock .input { text-align: center; font-size: 1.75rem; letter-spacing: 0.4em; min-height: 3.75rem; } .lock .form-error { min-height: 1.5rem; } .lock .link { text-align: center; color: var(--soft); }
 .login { display: grid; grid-template-columns: minmax(20rem, 5fr) 7fr; min-height: 100dvh; }
 .login-form { display: flex; flex-direction: column; justify-content: center; gap: 1rem; width: 100%; max-width: 30rem; padding: calc(2rem + var(--safe-top)) clamp(1.25rem, 5vw, 4rem) calc(1.5rem + var(--safe-bottom)); }
-.login-form .mark { padding: 0; margin-bottom: 1.25rem; } .login-form .form { margin-top: 0.5rem; }
+.login-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; } .login-top .input { width: auto; }
+.login-form .mark { padding: 0; } .login-form .form { margin-top: 0.5rem; }
 .login-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1.5rem; } .login-form footer { display: flex; gap: 1.5rem; margin-top: 2rem; }
 .login-card { position: relative; background: var(--panel); min-height: 12rem; } .login-card canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; } .login-card canvas.is-ready { opacity: 1; } .login-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; } .login-card:has(canvas.is-ready) img { opacity: 0; }
 @media (max-width: 859px) { .login { grid-template-columns: minmax(0, 1fr); grid-template-rows: 13rem 1fr; } .login-card { order: -1; } .login-form { max-width: 32rem; margin: 0 auto; justify-content: start; padding-top: 1.5rem; } .login-form .mark { margin-bottom: 0.25rem; } }

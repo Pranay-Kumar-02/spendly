@@ -1,5 +1,5 @@
 // Accent colour and light or dark. Kept on the device too, so the first paint is already right.
-import { setLanguage } from "./i18n/index.js";
+import { deviceLanguage, setLanguage } from "./i18n/index.js";
 
 export const ACCENTS = [["lavender", "₹100"], ["blue", "₹50"], ["orange", "₹200"], ["grey", "₹500"], ["green", "₹20"], ["brown", "₹10"]];
 // The first version had 20 themes. A saved one becomes the nearest colour.
@@ -8,7 +8,8 @@ export const accentOf = (saved) => (ACCENTS.some(([id]) => id === saved) ? saved
 
 const KEY = "spendly-look";
 export function readLook() {
-  try { return { accent: "lavender", light: false, language: "en", ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return { accent: "lavender", light: false, language: "en" }; }
+  const start = { accent: "lavender", light: false, language: deviceLanguage() };
+  try { return { ...start, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return start; }
 }
 export function applyLook(change = {}) {
   const look = { ...readLook(), ...change };

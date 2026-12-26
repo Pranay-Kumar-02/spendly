@@ -93,7 +93,7 @@ const Developer = () => {
   };
 
   return (
-        <div className="dev">
+        <div className="dev" lang="en">
           <section className="dev-top">
             <div className="dev-words">
               <div className="dev-photo">
