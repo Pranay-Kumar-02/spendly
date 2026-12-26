@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts the test APK on a virtual phone and fails if it crashes or the right page does not appear:
+# Starts the APKs from the folder out, first the test version, then the release version, on a virtual phone and fails if it crashes or the right page does not appear:
 # the sign-in page, or on a phone with an old browser part the page that asks to update it.
 # Made for GitHub's Linux machines, which have the Android tools. Usage: open-apk.sh <android version>
 set -euo pipefail
@@ -26,7 +26,7 @@ for _ in $(seq 1 120); do
 done
 [ "$started" = 1 ] || { tail -40 emulator.log; echo "The virtual phone did not start"; exit 1; }
 echo "Android $("$adb" shell getprop ro.build.version.release) is running"
-"$adb" install -r android/app/build/outputs/apk/debug/app-debug.apk
+"$adb" install -r out/test.apk
 "$adb" logcat -c || true
 "$adb" shell am start -W -n io.github.pranaykumar02.spendly/.MainActivity
 version=$("$adb" shell dumpsys package com.google.android.webview com.android.chrome | grep -m1 versionName | tr -dc "0-9." || true)
@@ -34,20 +34,36 @@ echo "Browser part: $version"
 wanted="Forgot your password"
 [ "${version%%.*}" -ge 111 ] || wanted="Update your phone"
 page=""
-for _ in $(seq 1 20); do
-  sleep 3
-  "$adb" shell uiautomator dump /sdcard/page.xml >/dev/null 2>&1 || true
-  page=$("$adb" shell cat /sdcard/page.xml 2>/dev/null | grep -oE '(text|content-desc)="[^"]+"' | sort -u || true)
-  grep -q "$wanted" <<<"$page" && break
-done
+look() {
+  page=""
+  for _ in $(seq 1 20); do
+    sleep 3
+    "$adb" shell uiautomator dump /sdcard/page.xml >/dev/null 2>&1 || true
+    page=$("$adb" shell cat /sdcard/page.xml 2>/dev/null | grep -oE '(text|content-desc)="[^"]+"' | sort -u || true)
+    grep -q "$wanted" <<<"$page" && return 0
+  done
+  return 0
+}
+look
 echo "On the screen:"; echo "$page"
 "$adb" exec-out screencap -p >phone-$api.png || true
 "$adb" logcat -d | grep -E "FATAL EXCEPTION|Capacitor/Console.*E|Uncaught" | head -20 || true
 "$adb" shell pidof io.github.pranaykumar02.spendly >/dev/null || { "$adb" logcat -d | grep -A 25 "FATAL EXCEPTION"; echo "The app has closed"; exit 1; }
 grep -q "$wanted" <<<"$page" || { "$adb" logcat -d | tail -60; echo "Not found on the screen: $wanted"; exit 1; }
 echo "The app opens"
+# The release version is what people get. It has another signature, so the test version has to go first.
+release() {
+  "$adb" uninstall io.github.pranaykumar02.spendly
+  "$adb" install out/spendly.apk
+  "$adb" logcat -c || true
+  "$adb" shell am start -W -n io.github.pranaykumar02.spendly/.MainActivity
+  look
+  "$adb" exec-out screencap -p >phone-$api-release.png || true
+  grep -q "$wanted" <<<"$page" || { "$adb" logcat -d | tail -60; echo "The release version does not show: $wanted"; exit 1; }
+  echo "The release version opens, $("$adb" shell dumpsys package io.github.pranaykumar02.spendly | grep -m1 -o 'versionName=[0-9.]*')"
+}
 # The way a message app hands over a text: once while Spendly is closed, once while it is open. The app must stay open.
-[ "$wanted" = "Forgot your password" ] || exit 0
+[ "$wanted" = "Forgot your password" ] || { release; exit 0; }
 share() { "$adb" shell "am start -W -n io.github.pranaykumar02.spendly/.MainActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Rs.340.00 debited from A/c XX1234 to SWIGGY'" >/dev/null; sleep 8; }
 "$adb" shell cmd package query-activities -a android.intent.action.SEND -t text/plain | grep -q spendly || { echo "Spendly is not in the share menu"; exit 1; }
 "$adb" shell am force-stop io.github.pranaykumar02.spendly
@@ -73,3 +89,4 @@ sees() {
 [ "$(sees no)" = light ] || { echo "The page does not see that the phone is light"; exit 1; }
 [ "$(sees yes)" = dark ] || { echo "The page does not see that the phone is dark"; exit 1; }
 echo "The page sees whether the phone is light or dark"
+release

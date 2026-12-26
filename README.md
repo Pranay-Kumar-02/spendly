@@ -46,7 +46,7 @@ The tax page is for people under 60 who live in India and have ordinary income. 
 Amounts are added up in whole paise and days are kept as plain dates, so no sum depends on rounding or on the time zone.
 
 ```
-api/        the health check
+api/        the health check, and the newest Android version
 dev/        a local stand-in for Supabase, made-up data, and the browser checks
 src/ai/     reads what you write and finds the category
 src/lib/    sums and dates, without any interface
@@ -74,7 +74,7 @@ To use your own Supabase project, run the file in `supabase/migrations` in its S
 ```
 npm run lint
 npm test              # sums, dates, tax, database rules, offline queue, advice
-npm run check:use     # uses the site in Chrome like a person: 28 tasks from start to end
+npm run check:use     # uses the site in Chrome like a person: 29 tasks from start to end
 npm run check:pages   # opens every page in four sizes and looks for errors and hard to read text
 ```
 
@@ -107,7 +107,16 @@ Measured on 400 simulated people, not on real ones: on day 8, 15 and 22 of a mon
 
 ## Android
 
-`npm run app:sync` puts the site into the Android project (this step needs Node 24). The app runs on Android 8 and newer. The **Android app** workflow on GitHub builds the APK. Without a signing key it makes a test version. Each test version is opened on two virtual phones first. For a release, its owner stores the key as the secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. The key must never be in the repository.
+`npm run app:sync` puts the site into the Android project (this step needs Node 24). The app runs on Android 8 and newer. The **Android app** workflow on GitHub builds the APK. Every build is opened on two virtual phones.
+
+### Publish a version
+
+1. Once only: `powershell -ExecutionPolicy Bypass -File dev\make-key.ps1` makes the signing key and stores it as the secrets `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD`. The key must never be in the repository. Keep two copies: without it, nobody can update the app they have installed.
+2. Raise `version` in `package.json` and describe the version in `CHANGELOG.md`.
+3. When that is on `main`, push a tag with the same number, such as `v2.0.0`. GitHub builds and signs the app, opens it on the virtual phones and prepares a draft release.
+4. Read the draft on GitHub and publish it. The website then offers the download, and installed apps say that a new version is ready.
+
+Without the key, the workflow signs with one that is thrown away. Such a build is for trying out only.
 
 ## Credits
 

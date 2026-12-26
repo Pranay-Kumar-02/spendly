@@ -8,6 +8,7 @@ import { GROUPS, OPEN, PAGES } from "./routes.jsx";
 import { AlertsButton } from "./ui/Alerts.jsx";
 import { EntryDialog, openAdd } from "./ui/EntryDialog.jsx";
 import { Icon, Mark } from "./ui/icons.jsx";
+import { NewVersion } from "./ui/NewVersion.jsx";
 import { startNative } from "./native.js";
 import { say } from "./ui/say.js";
 import { Toasts, toast } from "./ui/toast.jsx";
@@ -96,7 +97,7 @@ function Frame() {
       <a className="skip" href="#main">{t("Skip to the page")}</a>
       <Rail />
       <main className="main" id="main" ref={main} tabIndex={-1} style={{ outline: "none" }}>
-        <div className="page"><Notice /></div>
+        <div className="page"><Notice /><NewVersion /></div>
         <Suspense fallback={<Waiting />}>
           {status === "failed" && !OPEN.includes(pathname) ? <Failed /> : status === "loading" ? <Waiting /> : (
             <Routes>
