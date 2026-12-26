@@ -46,3 +46,12 @@ echo "On the screen:"; echo "$page"
 "$adb" shell pidof io.github.pranaykumar02.spendly >/dev/null || { "$adb" logcat -d | grep -A 25 "FATAL EXCEPTION"; echo "The app has closed"; exit 1; }
 grep -q "$wanted" <<<"$page" || { "$adb" logcat -d | tail -60; echo "Not found on the screen: $wanted"; exit 1; }
 echo "The app opens"
+# The way a message app hands over a text: once while Spendly is closed, once while it is open. The app must stay open.
+[ "$wanted" = "Forgot your password" ] || exit 0
+share() { "$adb" shell "am start -W -n io.github.pranaykumar02.spendly/.MainActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Rs.340.00 debited from A/c XX1234 to SWIGGY'" >/dev/null; sleep 8; }
+"$adb" shell cmd package query-activities -a android.intent.action.SEND -t text/plain | grep -q spendly || { echo "Spendly is not in the share menu"; exit 1; }
+"$adb" shell am force-stop io.github.pranaykumar02.spendly
+share
+share
+"$adb" shell pidof io.github.pranaykumar02.spendly >/dev/null || { "$adb" logcat -d | grep -A 25 "FATAL EXCEPTION"; echo "The app closed after a share"; exit 1; }
+echo "A shared text does not close the app"

@@ -1,0 +1,28 @@
+# The last new set, written after all changes to the reader and before it was scored, the way the app works.
+# First run: 15 of 18 payments read, 1 offered with a wrong amount (and a warning), the rest left alone 6 of 6.
+# The answer for "Rs.15.00 + GST Rs.2.70" was 15 at first; the account pays 17.70. It counted as wrong either way.
+# Made up by the developer after the wording Indian banks commonly use; no real message, name or number.
+Alert: Rs 640.00 debited from Federal Bank A/c XX2020 on 24-12-2026 for UPI txn to KFC HYDERABAD. Ref 635812121213 => out; 640; Kfc Hyderabad; 2026-12-24; Food
+Dear Customer, transaction of Rs.2,899.00 at AJIO on your RBL Card XX3131 on 23-12-26 is approved. => out; 2899; Ajio; 2026-12-23; Shopping
+Rs.52.00 debited A/cXX8812 and credited to KIRANA MART via UPI Ref No 635812340909 on 25Dec26. Call 18001031906, if not done by you -BOI => out; 52; Kirana Mart; 2026-12-25; Groceries
+INR 1,150.00 has been debited from your account XX7070 for BESCOM BILL PAYMENT on 22/12/2026. => out; 1150; Bescom; 2026-12-22; Utilities
+Your A/c XX6161 is debited with Rs 4,500.00 on 21-12-26. Info: MAINTENANCE CHARGES. Available balance Rs 23,900.00 => out; 4500; Maintenance charges; 2026-12-21; Other
+Money received! VIKAS JAIN has sent you Rs 850 to your A/c XX1234 on 20-12-26. => in; 850; Vikas Jain; 2026-12-20; Other
+Dear customer, Rs 2,75,000.00 credited in A/c XX1234 on 18-12-26 towards sale proceeds. => in; 275000; Sale proceeds; 2026-12-18; Other
+Auto-debit successful: Rs 299.00 for JIOHOTSTAR paid from Credit Card XX4321 on 17-12-26. => out; 299; Jiohotstar; 2026-12-17; Entertainment
+Rs 95 paid to Namma Yatri using UPI from A/c XX1234 on 16-12-26. => out; 95; Namma Yatri; 2026-12-16; Transport
+Your a/c XX5511 is debited for Rs.12,000.00 on 05-12-26 and a/c XX9922 credited (NEFT Ref 889911). Payee: HOUSE OWNER => out; 12000; House Owner; 2026-12-05; Rent
+Rs 1,000.00 loaded to your wallet from card XX4321 on 14-12-26. => out; 1000; ; 2026-12-14; Other
+Dividend of Rs 86.40 from EXAMPLE LTD credited to A/c XX1234 on 13-12-26. => in; 86.40; Example Ltd; 2026-12-13; Investment
+Your A/c XX1234 is debited by Rs 5,310.00 on 12-12-26 at INDIGO AIRLINES via debit card XX7788. => out; 5310; Indigo Airlines; 2026-12-12; Transport
+INR 410.00 debited via UPI on 11-12-2026 09:12:44 from A/c XX1234 to VPA thyrocare.lab@hdfcbank. => out; 410; Thyrocare Lab; 2026-12-11; Health
+Spent INR 725 Axis Bank Card no. XX2525 10-12-26 19:44:10 BARBEQUE NATION Avl Limit: INR 88,100 => out; 725; Barbeque Nation; 2026-12-10; Food
+Rs.15.00 + GST Rs.2.70 debited from A/c XX1234 for IMPS charges on 09-12-26. => out; 17.70; IMPS charges; 2026-12-09; Other
+Thanks for paying Rs 500 donation from A/c XX1234 to AKSHARA TRUST on 08-12-26. => out; 500; Akshara Trust; 2026-12-08; Other
+Dear Customer, INR 8,200.00 credited to A/c XX1234 on 07-12-26 by transfer from FREELANCE WORK. => in; 8200; Freelance Work; 2026-12-07; Freelance
+Dear user, 7710 is your one time password for a UPI payment of Rs 430. A/c XX1234 => none; otp
+Txn of Rs 3,000.00 on A/c XX1234 is declined as the PIN was wrong. => none; failed
+Upcoming payment: Rs 149.00 to SPOTIFY on 02-01-27 from Card XX4321. => none; due
+Your credit limit on Card XX4321 is raised to Rs 1,20,000. => none; other
+Beneficiary RAJU added to A/c XX1234. You can now send up to Rs 25,000. => none; other
+Total amount due on Card XX4321: Rs 9,440.00. Due date 03-01-27. => none; due

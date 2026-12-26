@@ -1,0 +1,37 @@
+# Bank messages that the reader was not built on: written after it, scored once, then the faults fixed.
+# First run: 19 of 24 payments read, none with a wrong amount, name 13 of 24; the rest left alone 10 of 10. Made up by the developer after the wording Indian banks commonly use; no real
+# message, name or number. message => out|in; amount; name; day; category   or   => none; why
+Txn Rs.415.00 On HDFC Bank Card 4321 At zepto@hdfcbank by UPI 635977001122 On 22-12 Not You? Call 18002586161/SMS BLOCK CC 4321 => out; 415; Zepto; 2026-12-22; Groceries
+Dear SBI User, your A/c X7788-debited by Rs499.0 on 21Dec26 transfer to JIO PREPAID Ref No 635812312399. If not done by u, fwd this SMS to 9223008333 => out; 499; Jio Prepaid; 2026-12-21; Utilities
+ICICI Bank Acct XX901 debited for Rs 2,150.00 on 19-Dec-26; DMART READY credited. UPI:635811118888. Call 18002662 for dispute. SMS BLOCK 901 to 9215676766. => out; 2150; Dmart Ready; 2026-12-19; Groceries
+INR 640.00 debited A/c no. XX4455 24-12-26, 20:14:33 UPI/P2M/635933330000/PVR CINEMAS Not you? SMS BLOCKUPI Cust ID to 919951860002 Axis Bank => out; 640; Pvr Cinemas; 2026-12-24; Entertainment
+Rs.90.00 sent from Kotak Bank AC X3030 to raghu.auto@ybl on 23-12-26.UPI Ref 635844440000. Not you, kotak.com/fraud => out; 90; Raghu Auto; 2026-12-23; Transport
+A/c *8899 Debited for Rs:1200.00 on 20-12-2026 10:05:11 by Mob Bk ref no 635800009999 Avl Bal Rs:6040.75.If not you, Call 1800222243 -Union Bank => out; 1200; ; 2026-12-20; Other
+Rs.3500 transferred from A/c ...5566 to:UPI/635866660000. Total Bal:Rs.9120.4CR. Avlbl Amt:Rs.9120.4(24-12-2026 09:30:00) - Bank of Baroda => out; 3500; ; 2026-12-24; Other
+Your a/c no. XX2211 is credited by Rs.750.00 on 24-12-26 by a/c linked to mobile 9XXXXXX123-KIRAN B (IMPS Ref no 635855551111). => in; 750; Kiran B; 2026-12-24; Other
+Update! INR 58,300.00 deposited in HDFC Bank A/c XX1234 on 30-NOV-26 for NEFT Cr-ACME TECH-SALARY NOV 26. Avl bal INR 61,204.18. => in; 58300; Acme Tech-Salary Nov 26; 2026-11-30; Salary
+Dear Customer, Acct XX901 is credited with Rs 500.00 on 25-Dec-26 from ANITA DESAI. UPI:635922223333-ICICI Bank. => in; 500; Anita Desai; 2026-12-25; Other
+Received Rs.1,800.00 in your Kotak Bank AC X3030 from manoj22@oksbi on 18-12-26.UPI Ref:635833330000. => in; 1800; Manoj22; 2026-12-18; Other
+You have paid INR 899 to Netflix using Credit Card XX4321 on 16/12/26. => out; 899; Netflix; 2026-12-16; Entertainment
+Rs 5000.00 withdrawn at AXIS ATM on 14-12-26 from A/c no XX4455. Avl Bal INR 12,090.00 => out; 5000; Cash withdrawal; 2026-12-14; Other
+Your SB A/c XX7788 has been credited with INR 127.00 towards quarterly interest on 25/12/2026. => in; 127; Interest; 2026-12-25; Investment
+Hi! Your payment of ₹1,499 to Cult Fit was successful. Paid from HDFC Bank XX1234. UPI transaction ID 635801010101 => out; 1499; Cult Fit; 2026-12-26; Health
+EMI of Rs 7,850.00 for Loan A/c XX6677 has been debited from your A/c XX1234 on 05-12-26. => out; 7850; EMI; 2026-12-05; Other
+Rs. 45 debited from FASTag wallet for vehicle TS09XX1234 at SHAMSHABAD TOLL PLAZA on 13-12-2026 18:20. Bal: Rs. 310 => out; 45; Shamshabad Toll Plaza; 2026-12-13; Transport
+Dear Customer, your electricity bill payment of Rs.1,840.00 to TSSPDCL from A/c XX1234 is successful. Ref 635877778888 => out; 1840; Tsspdcl; 2026-12-26; Utilities
+Transaction reversed: Rs 340.00 credited back to your A/c XX1234 on 24-12-26 by SWIGGY. => in; 340; Swiggy; 2026-12-24; Other
+మీ ఖాతా XX1234 నుండి రూ.300.00 25-12-26 న డెబిట్ చేయబడింది. UPI Ref 635911110000 => out; 300; ; 2026-12-25; Other
+आपके खाते XX1234 में रु.2,000.00 दिनांक 23-12-26 को जमा किए गए। => in; 2000; ; 2026-12-23; Other
+Spent Rs.1,120 On HDFC Bank Card 9090 At PARADISE BIRYANI On 2026-12-20:21:14:09.Not You? To Block+Reissue Call 18002586161 => out; 1120; Paradise Biryani; 2026-12-20; Food
+Paid ₹30 to Chai Point. Debited from ICICI Bank A/c XX901. UPI Ref No. 635800112233 => out; 30; Chai Point; 2026-12-26; Food
+Your card ending 4321 was used for USD 9.99 at OPENAPPS (INR 842.16) on 11-12-26. => out; 842.16; Openapps; 2026-12-11; Other
+<#> 482913 is the OTP for your payment of INR 2,300.00 to FLIPKART from A/c XX1234. Valid for 5 mins. => none; otp
+Use code 7741 to approve Rs 5,000 transfer from A/c XX1234. Never share this code with anyone. => none; otp
+Your transaction of INR 1,299 at MYNTRA using card XX4321 could not be completed. => none; failed
+Dear Customer, your autopay of Rs 649.00 for NETFLIX from A/c XX1234 is set for 28-12-26. Keep enough balance. => none; due
+Statement for Credit Card XX4321 is ready. Total due Rs 14,310.00, minimum due Rs 716.00, pay by 05-01-27. => none; due
+Your SIP of Rs 2,000 in EXAMPLE FUND will be debited on 01-01-27 from A/c XX1234. => none; due
+Get Rs 500 cashback when you use your card XX4321 this weekend. T&C apply. => none; other
+A/c XX1234: a hold of Rs 1,000.00 is placed for your IPO application. => none; other
+Your cheque no 001234 for Rs 8,000.00 from A/c XX1234 was returned unpaid. => none; failed
+Minimum balance alert: keep Rs 5,000 in A/c XX1234 to avoid charges. => none; other

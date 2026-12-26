@@ -3,13 +3,15 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 const done = vi.hoisted(() => ({ planned: [], pending: [], permission: "prompt", exits: 0, handlers: {} }));
 vi.mock("@capacitor/app", () => ({ App: { addListener: async (name, f) => { done.handlers[name] = f; return { remove() { delete done.handlers[name]; } }; }, exitApp: () => { done.exits++; } } }));
-vi.mock("@capacitor/core", () => ({ Capacitor: { isNativePlatform: () => true }, SystemBars: { setStyle: async ({ style }) => { done.bars = style; } }, SystemBarsStyle: { Dark: "DARK", Light: "LIGHT" } }));
+vi.mock("@capacitor/core", () => ({ registerPlugin: () => ({ addListener: async (name, f) => { done.handlers[name] = f; return { remove() { delete done.handlers[name]; } }; } }), Capacitor: { isNativePlatform: () => true }, SystemBars: { setStyle: async ({ style }) => { done.bars = style; } }, SystemBarsStyle: { Dark: "DARK", Light: "LIGHT" } }));
 vi.mock("@capacitor/local-notifications", () => ({ LocalNotifications: {
   getPending: async () => ({ notifications: done.pending }), cancel: async () => { done.pending = []; },
   checkPermissions: async () => ({ display: done.permission }), requestPermissions: async () => ({ display: done.permission = "granted" }),
   schedule: async ({ notifications }) => { done.pending = notifications; },
   addListener: async (name, f) => { done.handlers[name] = f; return { remove() { delete done.handlers[name]; } }; },
 } }));
+const opened = vi.hoisted(() => []);
+vi.mock("../src/ui/EntryDialog.jsx", () => ({ openAdd: (...x) => opened.push(x) }));
 const { start } = await import("../src/native-app.js");
 
 const bill = { id: "1", name: "Power", amount: 987, due_date: "2099-03-10", is_paid: false };
@@ -63,4 +65,14 @@ it("a tapped reminder opens its page", async () => {
   done.handlers.localNotificationActionPerformed({ notification: { extra: { to: "/bills" } } });
   expect(go).toHaveBeenCalledWith("/bills");
   stop();
+});
+
+it("opens a text shared from another app, and stops listening when the app closes", async () => {
+  const stop = start(signedIn(), () => {});
+  await vi.advanceTimersByTimeAsync(0);
+  done.handlers.shared({ text: "Rs 5 debited" });
+  expect(opened).toEqual([["talk", "Rs 5 debited"]]);
+  stop();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(done.handlers.shared).toBeUndefined();
 });
