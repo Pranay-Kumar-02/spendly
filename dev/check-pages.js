@@ -71,17 +71,19 @@ await Promise.all(SIZES.map(async ([size, viewport]) => {
     tab.on("console", says).on("pageerror", fails);
     return () => tab.off("console", says).off("pageerror", fails);
   };
-  const look = async (tab, path) => {
+  const examine = async (tab, path) => {
     for (const x of await tab.evaluate(inspect, size !== "desktop")) problems.push(`${size} ${path}: ${x}`);
     if (shots) await tab.screenshot({ path: `${shots}/${size}-${path.slice(1) || "home"}.png`, fullPage: size !== "small" });
   };
   const done = watch(page, "/login");
   await page.goto(`${url}/login`);
-  if (size === "light") await page.evaluate(() => localStorage.setItem("spendly-look", '{"light":true}'));
-  if (size === "light") await page.reload();
+  // Every size has another theme; tests/look.test.js checks the colours of all of them.
+  const look = { phone: { accent: "lavender", mode: "dark" }, small: { accent: "blue", mode: "black" }, desktop: { accent: "orange", mode: "dark" }, light: { accent: "leaf", mode: "light" } }[size];
+  await page.evaluate((x) => localStorage.setItem("spendly-look", x), JSON.stringify({ language: "en", ...look }));
+  await page.reload();
   await page.waitForSelector("form");
   await page.waitForTimeout(size === "desktop" ? 3500 : 700);
-  if (!only || only.includes("/login")) await look(page, "/login");
+  if (!only || only.includes("/login")) await examine(page, "/login");
   await page.fill('input[type="email"]', PERSON.email);
   await page.fill('input[type="password"]', PERSON.password);
   await page.click("form button");
@@ -97,7 +99,7 @@ await Promise.all(SIZES.map(async ([size, viewport]) => {
       await tab.waitForSelector("h1");
       await tab.waitForLoadState("networkidle");
       if (size === "desktop") await tab.waitForTimeout(path === "/developer" ? 3000 : 900);
-      await look(tab, path);
+      await examine(tab, path);
       done();
     }
   }));

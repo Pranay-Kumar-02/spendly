@@ -55,3 +55,21 @@ share
 share
 "$adb" shell pidof io.github.pranaykumar02.spendly >/dev/null || { "$adb" logcat -d | grep -A 25 "FATAL EXCEPTION"; echo "The app closed after a share"; exit 1; }
 echo "A shared text does not close the app"
+# The background "Automatic" follows the phone, so the page inside the app has to see its light or dark setting.
+sees() {
+  "$adb" shell cmd uimode night "$1" >/dev/null
+  "$adb" shell am force-stop io.github.pranaykumar02.spendly
+  "$adb" shell am start -W -n io.github.pranaykumar02.spendly/.MainActivity >/dev/null
+  sleep 8
+  "$adb" forward tcp:9222 "localabstract:webview_devtools_remote_$("$adb" shell pidof io.github.pranaykumar02.spendly | tr -d '\r')" >/dev/null
+  timeout 30 node -e '
+    fetch("http://127.0.0.1:9222/json").then((r) => r.json()).then(([page]) => {
+      const line = new WebSocket(page.webSocketDebuggerUrl);
+      line.onopen = () => line.send(JSON.stringify({ id: 1, method: "Runtime.evaluate", params: { expression: "matchMedia(\"(prefers-color-scheme: light)\").matches ? \"light\" : \"dark\"" } }));
+      line.onmessage = ({ data }) => { console.log(JSON.parse(data).result.result.value); process.exit(0); };
+      line.onerror = () => { console.log("no answer"); process.exit(1); };
+    });'
+}
+[ "$(sees no)" = light ] || { echo "The page does not see that the phone is light"; exit 1; }
+[ "$(sees yes)" = dark ] || { echo "The page does not see that the phone is dark"; exit 1; }
+echo "The page sees whether the phone is light or dark"

@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { actions, useData } from "./data/index.js";
 import { hasPin, watchAway } from "./lib/pin.js";
-import { accentOf, applyLook } from "./look.js";
+import { applyLook, lookFrom } from "./look.js";
 import { codeOf, useT } from "./i18n/index.js";
 import { GROUPS, OPEN, PAGES } from "./routes.jsx";
 import { AlertsButton } from "./ui/Alerts.jsx";
@@ -128,9 +128,7 @@ export function App() {
   useEffect(() => watchAway(() => setLocked(true)), []);
   useEffect(() => startNative((path) => go.current(path)), []);
   useEffect(() => {
-    const look = {};
-    if (settings.theme) look.accent = accentOf(settings.theme);
-    if (typeof settings.dark_mode === "boolean") look.light = !settings.dark_mode;
+    const look = lookFrom(settings);
     if (settings.language) look.language = codeOf(settings.language);
     if (Object.keys(look).length) applyLook(look);
   }, [settings]);

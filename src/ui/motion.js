@@ -22,6 +22,17 @@ export const holdScroll = (hold) => { document.documentElement.style.overflow = 
 export const toTop = () => { if (lenis) lenis.scrollTo(0, { immediate: true, force: true }); else window.scrollTo(0, 0); };
 
 export const rise = (node) => { if (gsap && node) gsap.from(node, { y: 36, autoAlpha: 0, duration: 0.32, ease: "power3.out", clearProps: "all" }); };
+/** Changes the whole page behind a circle that opens from the place that was touched. */
+export function reveal(change, x, y) {
+  if (calm() || !document.startViewTransition) { change(); return; }
+  const root = document.documentElement;
+  const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  for (const [name, value] of [["--x", x], ["--y", y], ["--far", far]]) root.style.setProperty(name, `${Math.round(value)}px`);
+  root.classList.add("turning");
+  const turn = document.startViewTransition(change);
+  turn.ready.catch(() => {});
+  turn.finished.finally(() => root.classList.remove("turning"));
+}
 /** Bars grow from their base, once, when they first appear. */
 export function grow(nodes, axis = "scaleX") {
   if (!gsap || !nodes?.length) return undefined;

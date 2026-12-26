@@ -1,27 +1,42 @@
-/* Colours come from Indian banknotes. The accent is the lavender of the ₹100 note unless changed in Settings. */
+/* Every theme is the colour world of an Indian banknote: --hue and --tint colour the backgrounds, lines and
+   text, --accent is the colour of the note itself. The names are in look.js, tests/look.test.js checks that
+   everything can be read in every theme. */
 :root {
-  color-scheme: dark;
-  --ground: #17151f; --panel: #211d2c; --raised: #2a2638; --line: #3a3550; --field: #766f92;
-  --text: #f1eef8; --soft: #b0a9c4;
-  --accent: #a99bea; --on-accent: #17151f;
-  --in: #3e9bc8; --out: #d9803a; --good: #6cc495; --warn: #e6b450; --bad: #f08a7e;
   --rail: 15rem; --bar: 3.75rem;
   --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px);
   font-family: "Anek Latin Variable", "Anek Devanagari Variable", "Anek Telugu Variable", "Anek Tamil Variable", "Anek Kannada Variable", "Anek Malayalam Variable", "Anek Bangla Variable", "Anek Gujarati Variable", "Anek Gurmukhi Variable", system-ui, sans-serif;
   font-size: 100%; line-height: 1.5;
 }
-:root[data-look="light"] {
-  color-scheme: light;
-  --ground: #f3f2f7; --panel: #fdfcff; --raised: #eae7f2; --line: #d3cee0; --field: #857d9c;
-  --text: #211c30; --soft: #5a5370;
-  --on-accent: #ffffff;
-  --in: #2a78b0; --out: #c2651c; --good: #1f7a4d; --warn: #8a5a00; --bad: #b3372a; --accent: #5b47b8;
+:root, [data-look] {
+  color-scheme: dark;
+  --hue: 293; --tint: 1; --accent: #a99bea; --on-accent: #17151f;
+  --ground: oklch(0.2 calc(0.019 * var(--tint)) var(--hue)); --panel: oklch(0.24 calc(0.027 * var(--tint)) var(--hue));
+  --raised: oklch(0.28 calc(0.034 * var(--tint)) var(--hue)); --line: oklch(0.36 calc(0.044 * var(--tint)) var(--hue));
+  --field: oklch(0.57 calc(0.05 * var(--tint)) var(--hue)); --text: oklch(0.955 calc(0.012 * var(--tint)) var(--hue));
+  --soft: oklch(0.755 calc(0.036 * var(--tint)) var(--hue));
+  --in: #3e9bc8; --out: #d9803a; --good: #6cc495; --warn: #e6b450; --bad: #f08a7e;
 }
-[data-accent="blue"] { --accent: #6db7dc; } [data-look="light"][data-accent="blue"] { --accent: #1f6e96; }
-[data-accent="orange"] { --accent: #e3a548; } [data-look="light"][data-accent="orange"] { --accent: #8f5a0b; }
-[data-accent="grey"] { --accent: #b3baa9; } [data-look="light"][data-accent="grey"] { --accent: #555c4f; }
-[data-accent="green"] { --accent: #b9c55c; } [data-look="light"][data-accent="green"] { --accent: #5a650f; }
-[data-accent="brown"] { --accent: #cf9b76; } [data-look="light"][data-accent="brown"] { --accent: #80502f; }
+[data-look="black"] {
+  --ground: #000; --panel: oklch(0.17 calc(0.018 * var(--tint)) var(--hue));
+  --raised: oklch(0.225 calc(0.028 * var(--tint)) var(--hue)); --line: oklch(0.31 calc(0.038 * var(--tint)) var(--hue));
+}
+[data-look="light"] {
+  color-scheme: light;
+  --accent: #5b47b8; --on-accent: #fff;
+  --ground: oklch(0.96 calc(0.01 * var(--tint)) var(--hue)); --panel: oklch(0.99 calc(0.004 * var(--tint)) var(--hue));
+  --raised: oklch(0.925 calc(0.019 * var(--tint)) var(--hue)); --line: oklch(0.86 calc(0.027 * var(--tint)) var(--hue));
+  --field: oklch(0.6 calc(0.046 * var(--tint)) var(--hue)); --text: oklch(0.24 calc(0.036 * var(--tint)) var(--hue));
+  --soft: oklch(0.46 calc(0.046 * var(--tint)) var(--hue));
+  --in: #2a78b0; --out: #c2651c; --good: #1f7a4d; --warn: #8a5a00; --bad: #b3372a;
+}
+[data-accent="blue"] { --hue: 236; --tint: 1.1; --accent: #6db7dc; } [data-look="light"][data-accent="blue"] { --accent: #1f6e96; }
+[data-accent="orange"] { --hue: 74; --tint: 0.75; --accent: #e3a548; } [data-look="light"][data-accent="orange"] { --accent: #8f5a0b; }
+[data-accent="grey"] { --hue: 135; --tint: 0.3; --accent: #b3baa9; } [data-look="light"][data-accent="grey"] { --accent: #555c4f; }
+[data-accent="green"] { --hue: 116; --tint: 0.75; --accent: #b9c55c; } [data-look="light"][data-accent="green"] { --accent: #5a650f; }
+[data-accent="brown"] { --hue: 48; --tint: 0.85; --accent: #cf9b76; } [data-look="light"][data-accent="brown"] { --accent: #80502f; }
+[data-accent="pink"] { --hue: 348; --tint: 1.1; --accent: #e48fbe; } [data-look="light"][data-accent="pink"] { --accent: #9c2f70; }
+[data-accent="leaf"] { --hue: 156; --tint: 0.9; --accent: #7ec490; } [data-look="light"][data-accent="leaf"] { --accent: #26693d; }
+@media (prefers-contrast: more) { :root, [data-look] { --soft: var(--text); --line: var(--field); } }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { background: var(--ground); -webkit-text-size-adjust: 100%; }
@@ -110,6 +125,7 @@ select.input { appearance: none; padding-inline-end: 2.25rem; background-image: 
 [dir="rtl"] select.input { background-position: 0.9rem 55%, 1.25rem 55%; }
 .form { display: grid; gap: 1rem; }
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); gap: 1rem; }
+.choices legend { margin-bottom: 0.5rem; padding: 0; }
 .choices { display: flex; flex-wrap: wrap; gap: 0.5rem; border: 0; padding: 0; margin: 0; }
 .choices label, .segment > * { position: relative; display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.25rem 0.875rem; border: 1px solid var(--line); border-radius: 8px; color: var(--soft); cursor: pointer; }
 .choices label:has(:checked) { border-color: var(--accent); color: var(--text); background: var(--raised); font-weight: 600; }
@@ -184,6 +200,12 @@ dialog .ends { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 0
 @media (max-width: 1099px) { .split { grid-template-columns: minmax(0, 1fr); } }
 
 /* Home: today's amount, and the month as a ruler with one mark per day */
+.today { position: relative; isolation: isolate; }
+.engraving { display: block; fill: none; stroke: var(--accent); stroke-width: 0.55; }
+.today > .engraving { position: absolute; z-index: -1; inset: -3.5rem 0 auto auto; width: 15rem; opacity: 0.45; pointer-events: none;
+  mask-image: linear-gradient(to left, #000 45%, transparent 95%), linear-gradient(#000 38%, rgb(0 0 0 / 0.3) 55%, transparent 88%); -webkit-mask-composite: source-in; mask-composite: intersect; }
+[dir="rtl"] .today > .engraving { inset: -3.5rem auto auto 0; mask-image: linear-gradient(to right, #000 45%, transparent 95%), linear-gradient(#000 38%, rgb(0 0 0 / 0.3) 55%, transparent 88%); }
+@media (min-width: 860px) { .today > .engraving { width: 21rem; inset-block-start: -5rem; } }
 .today h2 { color: var(--soft); font-size: 1.0625rem; font-weight: 500; }
 .today .big { display: block; margin: 0.125rem 0 0.25rem; font-size: clamp(3rem, 11vw, 5.5rem); font-weight: 650; line-height: 1; letter-spacing: -0.035em; }
 .ruler { display: grid; grid-template-columns: repeat(var(--days), minmax(0, 1fr)); gap: 2px; height: 5.5rem; margin-top: 1.5rem; align-items: end; }
@@ -218,9 +240,11 @@ summary { cursor: pointer; color: var(--soft); min-height: 2.25rem; padding: 0.3
 .bars .label { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 0.3125rem; }
 
 @media (prefers-reduced-motion: no-preference) { .button, .icon-button, .rail nav a, .choices label, .switch input, .switch input::after { transition: background-color 0.15s, border-color 0.15s, color 0.15s, inset 0.15s; } }
+html.turning::view-transition-old(root) { animation: none; } html.turning::view-transition-new(root) { animation: turn 0.55s cubic-bezier(0.3, 0, 0.1, 1); }
+@keyframes turn { from { clip-path: circle(0 at var(--x) var(--y)); } to { clip-path: circle(var(--far) at var(--x) var(--y)); } }
 @media print {
   .rail, .tabs, .toasts, .foot, .no-print, .segment, .top .actions, .notice { display: none !important; }
-  :root { --ground: #fff; --panel: #fff; --text: #000; --soft: #444; --line: #bbb; --raised: #ddd; }
+  :root[data-look] { color-scheme: light; --ground: #fff; --panel: #fff; --text: #000; --soft: #444; --line: #bbb; --raised: #ddd; }
   .main { margin: 0; padding: 0; }
   details.data > * { display: block; }
 }
@@ -259,10 +283,11 @@ input[type="checkbox"]:not([role]) { width: 1.25rem; height: 1.25rem; accent-col
 .steps { list-style: decimal; padding-inline-start: 1.25rem; } .points { list-style: disc; padding-inline-start: 1.25rem; } :is(.steps, .points) li { padding: 0.25rem 0; }
 .profile { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; min-width: 0; } .profile > div { min-width: 0; }
 .profile > :is(img, span) { flex: none; display: grid; place-items: center; width: 4.5rem; height: 4.5rem; border-radius: 12px; background: var(--raised); object-fit: cover; font-size: 1.75rem; font-weight: 600; }
-.notes { display: flex; flex-wrap: wrap; gap: 0.625rem; margin: 0.75rem 0 0; padding: 0; border: 0; } .notes legend { margin-bottom: 0.5rem; }
-.notes label { position: relative; display: grid; justify-items: center; gap: 0.25rem; cursor: pointer; }
-.notes input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
-.notes i { width: 4.25rem; height: 2.125rem; border-radius: 4px; background: var(--accent); }
+.notes { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.875rem 0.75rem; margin: 1.25rem 0 0; padding: 0; border: 0; } .notes legend { margin-bottom: 0.5rem; padding: 0; }
+.notes label { position: relative; display: grid; gap: 0.375rem; cursor: pointer; line-height: 1.25; }
+.notes input { position: absolute; z-index: 1; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.notes i { position: relative; display: block; overflow: hidden; aspect-ratio: 16 / 9; border: 1px solid var(--line); border-radius: 6px; background: var(--ground); box-shadow: inset 0.5rem 0 var(--accent); }
+.notes .engraving { position: absolute; width: 82%; top: 50%; right: -6%; transform: translateY(-50%); stroke-width: 0.8; }
 .notes label:has(:checked) i { outline: 2px solid var(--text); outline-offset: 2px; } .notes label:has(:focus-visible) i { outline: 3px solid var(--accent); outline-offset: 3px; }
 .pairs > div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.5rem 0; border-bottom: 1px solid var(--line); } .pairs dt { color: var(--soft); }
 .lock { display: grid; align-content: center; justify-items: center; gap: 1.25rem; min-height: 100dvh; padding: 1.5rem; text-align: center; } .lock .form { width: min(18rem, 100%); }

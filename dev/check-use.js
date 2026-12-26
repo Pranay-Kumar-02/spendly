@@ -191,6 +191,31 @@ const parts = {
     await page.getByRole("heading", { name: "Sign in" }).waitFor();
     return [page, context];
   },
+  "a theme changes the whole page, and comes along to another device": async () => {
+    const { page, context, email, sql } = await open();
+    const ground = (p) => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    await page.emulateMedia({ reducedMotion: "no-preference", colorScheme: "light" });
+    await go(page, "/settings");
+    const before = await ground(page);
+    await page.getByRole("radio", { name: "Hampi" }).click();
+    await page.waitForFunction((x) => getComputedStyle(document.body).backgroundColor !== x, before);
+    await page.waitForFunction(() => !document.documentElement.classList.contains("turning"));
+    await page.getByRole("radio", { name: "Automatic" }).click();
+    await page.waitForFunction(() => document.documentElement.dataset.look === "light" && !document.documentElement.classList.contains("turning"));
+    const bright = await ground(page);
+    assert.equal(await page.evaluate(() => document.querySelector('meta[name="theme-color"]').content), bright);
+    await page.emulateMedia({ colorScheme: "dark" }); // the phone turns dark in the evening
+    await page.waitForFunction(() => document.documentElement.dataset.look === "dark");
+    await page.waitForLoadState("networkidle");
+    assert.equal((await sql("select theme from settings where id = $1"))[0].theme, "blue/auto");
+    const other = await open({ email, make: false });
+    await other.page.waitForFunction(() => document.documentElement.dataset.accent === "blue");
+    await other.page.reload();
+    await other.page.waitForSelector(".today .engraving");
+    assert.equal(await other.page.evaluate(() => document.documentElement.dataset.accent), "blue");
+    await other.context.close();
+    return [page, context];
+  },
   "it fits a very small phone in every language": async () => {
     const { page, context } = await open();
     await page.setViewportSize({ width: 320, height: 640 });
