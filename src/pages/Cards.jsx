@@ -36,7 +36,7 @@ export default function Cards() {
               const days = c.due_amount > 0 && c.due_date ? daysBetween(day, c.due_date) : null;
               return (
                 <li key={c.id} style={{ padding: "0.625rem 0 1rem" }}>
-                  <div className="row"><div className="what"><strong>{c.card_name}</strong><small>{c.bank}{c.bank && days !== null && ", "}{days !== null && <span className={days < 0 ? "bad" : days <= 3 ? "warn" : ""}>{dueText(t, days)}</span>}</small></div><span className="amount num">{rupees(c.due_amount)}</span>
+                  <div className="row"><div className="what"><strong>{c.card_name}</strong><small>{c.bank}{c.bank && days !== null && t.comma}{days !== null && <span className={days < 0 ? "bad" : days <= 3 ? "warn" : ""}>{dueText(t, days)}</span>}</small></div><span className="amount num">{rupees(c.due_amount)}</span>
                     <span className="tools"><button type="button" className="icon-button" onClick={() => setForm({ start: c, id: c.id })} aria-label={t("Change {name}", { name: c.card_name })}><Icon name="edit" /></button><button type="button" className="icon-button" onClick={() => removeRow("creditcards", c)} aria-label={t("Delete {name}", { name: c.card_name })}><Icon name="trash" /></button></span></div>
                   <Meter value={share} label={t("Share used")} /><p className="soft small num" style={{ marginTop: "0.375rem" }}>{t("{used} of {limit} used", { used: rupees(c.used), limit: rupees(c.limit) })} ({Math.round(share)}%){share > 100 && <span className="bad"> {t("Over the limit")}</span>}</p>
                 </li>

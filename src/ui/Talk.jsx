@@ -142,7 +142,7 @@ export function Talk({ onDone, focus = false, start = "" }) {
       {entries.length > 0 && <>
         <ul className="lines told-list">{entries.map((e) => <Line key={e.key} entry={e} change={(value) => setChanges({ ...changes, [e.key]: { ...changes[e.key], ...value } })} />)}</ul>
         <div className="save-bar"><button type="submit" className="button main-action" disabled={busy || !chosen.length}>{busy ? t("Saving…") : chosen.length === 1 ? t("Add 1 entry") : t("Add {count} entries", { count: chosen.length })}</button>
-          <span className="soft num">{[[t("Money out"), chosen.filter((e) => !e.label.startsWith("+"))], [t("Money in"), chosen.filter((e) => e.label.startsWith("+"))]].filter(([, x]) => x.length).map(([name, x]) => `${name} ${rupees(total(x))}`).join(", ")}</span></div>
+          <span className="soft num">{[[t("Money out"), chosen.filter((e) => !e.label.startsWith("+"))], [t("Money in"), chosen.filter((e) => e.label.startsWith("+"))]].filter(([, x]) => x.length).map(([name, x]) => `${name} ${rupees(total(x))}`).join(t.comma)}</span></div>
       </>}
       {used && ai && !entries.length && <p className="soft" role="status">{skipped.length ? t(NO_ENTRY[skipped[0]]) : t("Add an amount, like “chai 20”.")}</p>}
       <p className="sr" aria-live="polite">{entries.length > 0 && t("Entries understood: {count}", { count: entries.length })}</p>

@@ -36,7 +36,7 @@ export default function Subscriptions() {
           <Section title={t("Next payments")}>
             <ul className="lines">{list.map((s) => {
               const days = s.next_date ? daysBetween(day, s.next_date) : null;
-              return <li key={s.id}><div className="row"><div className="what"><strong>{s.name}</strong><small>{t(s.cycle || "Monthly")}, {days === null ? t("No date") : days > 14 ? showDay(s.next_date, t.locale) : dueText(t, days)}</small></div><span className="amount num">{rupees(s.amount)}</span><span className="tools">
+              return <li key={s.id}><div className="row"><div className="what"><strong>{s.name}</strong><small>{t(s.cycle || "Monthly")}{t.comma}{days === null ? t("No date") : days > 14 ? showDay(s.next_date, t.locale) : dueText(t, days)}</small></div><span className="amount num">{rupees(s.amount)}</span><span className="tools">
                 <button type="button" className="icon-button" onClick={() => setForm({ start: s, id: s.id })} aria-label={t("Change {name}", { name: s.name })}><Icon name="edit" /></button>
                 <button type="button" className="icon-button" onClick={() => removeRow("subscriptions", s)} aria-label={t("Delete {name}", { name: s.name })}><Icon name="trash" /></button></span></div></li>;
             })}</ul>

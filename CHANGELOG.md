@@ -8,10 +8,10 @@ The first published version of the new Spendly, for the web and for Android 8 an
 - **Tell Spendly:** write or say `chai 20, auto 150, kal Swiggy 340` in English, Hindi, Telugu or a mix, and check the entries before they are saved.
 - **Bank messages:** share or paste one and get the entry to check. Spendly never reads your messages by itself.
 - **Will my money last?** A forecast of the month, and an answer to whether a price fits.
-- **Hindi and Telugu** on every page.
+- **14 languages** on every page, nine of them Indian besides English.
 - **Eight themes** from Indian banknotes, on dark, black or light.
 - Budgets, bills, subscriptions, goals, credit cards, net worth, reports, bank statement import, and calculators for loans, SIP, GST and income tax.
 - Works without a connection, with a PIN lock on each device.
 - **Privacy page**, and a way to delete your account with everything in it.
 
-Good to know: the figures are aids, not financial advice. No fluent reader has checked the Hindi and Telugu yet.
+Good to know: the figures are aids, not financial advice. No fluent reader has checked the translations yet.

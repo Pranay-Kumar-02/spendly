@@ -15,6 +15,7 @@
     "test": "vitest run",
     "check:pages": "node dev/check-pages.js",
     "check:use": "node dev/check-use.js",
+    "check:languages": "node dev/check-languages.js",
     "ai:train": "node dev/ai/train.js",
     "ai:score": "node dev/ai/score.js",
     "app:sync": "vite build && cap sync android"

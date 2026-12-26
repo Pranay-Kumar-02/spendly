@@ -26,8 +26,12 @@ export const deviceLanguage = (wanted = globalThis.navigator?.languages ?? []) =
 };
 
 const fill = (text, values) => (values ? text.replace(/\{(\w+)\}/g, (all, key) => values[key] ?? all) : text);
+// In a sentence that runs from right to left, an amount still reads "₹2,341" and a date "05/12/2026".
+const whole = (text) => text.replace(/(?<![\w{])[+−-]?₹?\d+(?:[.,/-]\d+)*%?(?!\w)/g, "\u2066$&\u2069");
 const make = (code, texts) => {
-  const t = (text, values) => fill(texts[text] || text, values);
+  const plain = (text, values) => fill(texts[text] || text, values);
+  const t = code === "ar" ? (text, values) => whole(plain(text, values)) : plain;
+  t.comma = code === "ar" ? "، " : ", ";
   t.code = code;
   t.locale = code === "en" ? "en-IN" : ["fr", "es", "de"].includes(code) ? code : `${code}-u-nu-latn`;
   return t;

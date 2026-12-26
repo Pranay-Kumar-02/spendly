@@ -18,7 +18,7 @@ export default function Tax() {
   const less = fresh && (fresh.total <= old.total ? fresh : old);
   const lines = [["taxable", t("Taxable income")], ["slabTax", t("Tax on the slabs")], ["rebate", t("Rebate under section 87A")], ["surcharge", t("Surcharge")], ["cess", t("Health and education cess, 4%")], ["total", t("Tax for the year")], ["monthly", t("Tax each month")], ["afterTax", t("Left after tax")]];
   return (
-    <Page title={t("Income tax")} note={t("For the years {years}. For a person under 60 who lives in India, with ordinary income.", { years: TAX_YEARS.join(", ") })}>
+    <Page title={t("Income tax")} note={t("For the years {years}. For a person under 60 who lives in India, with ordinary income.", { years: TAX_YEARS.join(t.comma) })}>
       <div className="split">
         <div className="form">
           <NumberField inputs={inputs} name="income" label={t("Income in a year")} unit="₹" bad={income === null} range={[300000, 6000000, 25000]} />

@@ -53,33 +53,6 @@ const add = async (page, amount, { category, date } = {}) => {
 const now = new Date();
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(now);
 
-/** Opens every page and its form, and looks for English that is left. A new account has no entries, so no names get in the way. */
-async function wholeApp(code) {
-  const OWN = /Spendly|Asha(?: Example)?|p\d+@example\.test|Pranay Kumar Vonamala|Français|Español|Deutsch|English|Excel|CSV|PDF|[CSI]?GST|Chrome|Edge|Android|SIP|EMI|ELSS|LIC|NPS|HRA|80CCD|PPF|incometax\.gov\.in|Add to home screen|Install|Swiggy|Supabase|Vercel|GitHub/g;
-  const { page, context } = await open({ locale: `${code}-IN` });
-  const left = new Set();
-  const check = async (where) => {
-    const texts = await page.evaluate(() => {
-      const out = [document.title];
-      const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-      while (walk.nextNode()) if (!walk.currentNode.parentElement.closest("script, style, noscript")) out.push(walk.currentNode.data);
-      for (const e of document.querySelectorAll("[aria-label], [placeholder], [title]")) out.push(...["aria-label", "placeholder", "title"].map((a) => e.getAttribute(a) || ""));
-      return out;
-    });
-    for (const x of texts) if (/[A-Za-z]{3}/.test(x.replace(OWN, ""))) left.add(`${where}: ${x}`);
-  };
-  assert.equal(await page.evaluate(() => document.documentElement.lang), code);
-  for (const path of ["/", "/expenses", "/income", "/budget", "/bills", "/subscriptions", "/goals", "/creditcard", "/emergency", "/networth", "/reports", "/advisor", "/loans", "/sip", "/gst", "/tax", "/import", "/install", "/settings", "/more", "/privacy", "/no-such-page"]) {
-    await page.goto(url + path);
-    await page.waitForSelector("h1");
-    await check(path);
-    const form = page.locator(".main button.main-action:visible:not([disabled]):not([type=submit])");
-    if (await form.count()) { await form.first().click(); await page.locator("dialog[open]").waitFor(); await check(`${path} form`); }
-  }
-  assert.deepEqual([...left], []);
-  return [page, context];
-}
-
 const parts = {
   "a new person adds, changes, deletes and takes the delete back": async () => {
     const { page, sql, context } = await open();
@@ -175,8 +148,6 @@ const parts = {
     await dialog.getByText("This is a code, not a payment").waitFor();
     return [page, context];
   },
-  "a phone in Hindi gets the whole app in Hindi": () => wholeApp("hi"),
-  "a phone in Telugu gets the whole app in Telugu": () => wholeApp("te"),
   "the language can be chosen before signing in": async () => {
     const context = await browser.newContext({ locale: "te-IN" });
     const page = await context.newPage();
