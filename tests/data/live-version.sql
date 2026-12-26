@@ -16,5 +16,6 @@ begin
   foreach tab in array array['settings', 'budgets', 'expenses', 'income', 'goals', 'bills', 'creditcards', 'emergency', 'subscriptions', 'loans', 'sip'] loop
     execute format('alter table %I enable row level security', tab);
     execute format('create policy "Users own data" on %1$I for all using (auth.uid() = %2$I) with check (auth.uid() = %2$I)', tab, case when tab in ('settings', 'budgets') then 'id' else 'user_id' end);
+    execute format('alter table %1$I add constraint %3$I foreign key (%2$I) references auth.users (id)', tab, case when tab in ('settings', 'budgets') then 'id' else 'user_id' end, tab || '_fkey');
   end loop;
 end $$;

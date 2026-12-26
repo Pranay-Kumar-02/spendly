@@ -1,0 +1,38 @@
+import { Link } from "react-router-dom";
+import { showDay } from "../lib/dates.js";
+import { useT } from "../i18n/index.js";
+import { Page, Section } from "../ui/Page.jsx";
+
+// Every sentence here describes what the app really does. Change it together with the code.
+const CHANGED = "2026-12-26";
+
+export default function Privacy() {
+  const t = useT();
+  const list = (...lines) => <ul className="points">{lines.map((x) => <li key={x}>{x}</li>)}</ul>;
+  return (
+    <Page narrow title={t("Privacy")} note={t("What Spendly knows about you, where it is kept, and how to remove it.")}>
+      <Section title={t("In short")}>
+        {list(t("Spendly has no ads and no trackers, and your data is not sold."), t("Spendly never reads your messages by itself. It only sees what you give it, and reads it on your device."), t("You can delete your account with everything in it at any time."))}
+      </Section>
+      <Section title={t("In your account")}>
+        {list(t("Your email address and name, and a photo if you add one."), t("The expenses, income, budgets, bills, goals and other figures you enter."), t("Your settings, such as the language and the theme."), t("Your password, but only scrambled, so nobody can read it back."))}
+        <p className="soft" style={{ marginTop: "0.75rem" }}>{t("The account is kept in a database in Mumbai, India. Other users cannot see it. The developer runs the database and could technically open it, as with most online services.")}</p>
+      </Section>
+      <Section title={t("Only on your device")}>
+        {list(t("A copy of your entries, so that Spendly works without a connection. Signing out removes it."), t("Your PIN, scrambled. It never leaves the device."), t("Reading what you write to Spendly, bank messages and statements, the forecast and the advisor. None of it goes to an AI service."))}
+      </Section>
+      <Section title={t("Who else takes part")}>
+        <ul className="lines">{[["Supabase", t("Sign-in, database and emails about your account")], ["Vercel", t("Delivers the website")], ["GitHub", t("Offers the Android app as a file")], [t("Your phone or browser"), t("Turns your voice into text, and may send the sound to its maker")]].map(([who, what]) => <li key={who}><div className="row"><div className="what"><strong>{who}</strong><small>{what}</small></div></div></li>)}</ul>
+        <p className="soft" style={{ marginTop: "0.75rem" }}>{t("Like most web services, the first three see your internet address when they are used, and may keep technical records for a while.")}</p>
+      </Section>
+      <Section title={t("Take it with you, or delete it")}>
+        {list(t("Reports exports your expenses and income as Excel or CSV."), t("Settings deletes all entries, or the whole account. The account is removed from the database at once, and this cannot be undone. Technical backups may keep it a little longer."), t("Another device loses its copy soon after it is next online."))}
+        <p style={{ marginTop: "0.75rem" }}><Link to="/settings">{t("Open Settings")}</Link></p>
+      </Section>
+      <Section title={t("Questions")}>
+        <p>{t("If you cannot sign in, or want to know more, write to the developer.")} <Link to="/developer">{t("About the developer")}</Link></p>
+        <p className="soft small" style={{ marginTop: "0.75rem" }}>{t("Last changed on {date}", { date: showDay(CHANGED, t.locale) })}</p>
+      </Section>
+    </Page>
+  );
+}

@@ -99,7 +99,7 @@ export default function Login({ recovering }) {
           {step === "code" && <button type="button" className="link" onClick={resend}>{t("Send a new code")}</button>}
           {step !== "in" && step !== "new" && <button type="button" className="link" onClick={() => move("in")}>{t("Back to sign in")}</button>}
         </div>
-        <footer className="soft small"><Link to="/developer">{t("Made by Pranay Kumar Vonamala")}</Link> <Link to="/install">{t("Phone app")}</Link></footer>
+        <footer className="soft small"><Link to="/developer">{t("Made by Pranay Kumar Vonamala")}</Link> <Link to="/install">{t("Phone app")}</Link> <Link to="/privacy">{t("Privacy")}</Link></footer>
       </div>
       <div className="login-card" aria-hidden="true"><img src="/developer-files/card.webp" alt="" width="1280" height="960" /><canvas ref={canvas} /></div>
     </main>

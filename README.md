@@ -62,12 +62,12 @@ Each theme takes its colour from a banknote and its line drawing from the back o
 - Your entries are stored in the database under your account. Its access rules keep every other user out. The developer runs the database and could technically open it, as with most online services.
 - Sorting what you write, bank messages, the forecast and the advisor run on your device.
 - Speech is written down by your phone or browser, which may send the sound to its maker.
+- You can delete all entries or your whole account in Settings. The website's [privacy page](https://spendly-eosin.vercel.app/privacy) says what is kept where.
 - The PIN keeps others out of the open app. It does not encrypt what is stored on the device.
 
 ## Not ready yet
 
 - "Forgot your password" may not reach you: the website has no email sender of its own yet.
-- You can delete all your entries, but not the account itself.
 - No fluent reader has checked the Hindi and Telugu, and no real bank messages were used for testing.
 - It was tested in Chrome and on virtual Android phones, not yet in Safari or on real phones.
 
@@ -104,14 +104,14 @@ npm run dev
 
 This uses the online database. To work with a local one instead, run `npm run dev:backend` in a second window and start the site with `VITE_SUPABASE_URL=http://127.0.0.1:54321`.
 
-To use your own Supabase project, run the file in `supabase/migrations` in its SQL editor and put the address and the public key in `.env` (see `.env.example`).
+To use your own Supabase project, run the files in `supabase/migrations` in its SQL editor, in the order of their names, and put the address and the public key in `.env` (see `.env.example`).
 
 ## Checks
 
 ```
 npm run lint
 npm test              # sums, dates, tax, database rules, offline queue, advice
-npm run check:use     # uses the site in Chrome like a person: 29 tasks from start to end
+npm run check:use     # uses the site in Chrome like a person: 30 tasks from start to end
 npm run check:pages   # opens every page in four sizes and looks for errors and hard to read text
 ```
 

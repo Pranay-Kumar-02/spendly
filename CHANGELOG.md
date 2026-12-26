@@ -12,5 +12,6 @@ The first published version of the new Spendly, for the web and for Android 8 an
 - **Eight themes** from Indian banknotes, on dark, black or light.
 - Budgets, bills, subscriptions, goals, credit cards, net worth, reports, bank statement import, and calculators for loans, SIP, GST and income tax.
 - Works without a connection, with a PIN lock on each device.
+- **Privacy page**, and a way to delete your account with everything in it.
 
 Good to know: the figures are aids, not financial advice. No fluent reader has checked the Hindi and Telugu yet.

@@ -94,9 +94,10 @@ export default function Settings() {
       </Section>
       <Section title={t("Privacy")}>
         <Switch label={t("PIN lock")} hint={t("Asks for a PIN on this device when Spendly opens, and after a minute away. It does not encrypt your data.")} on={locked} onChange={(on) => { if (on) setOpen("pin"); else { removePin(); setLocked(false); toast(t("PIN removed")); } }} />
+        <p style={{ marginTop: "0.75rem" }}><Link to="/privacy">{t("What Spendly knows about you")}</Link></p>
       </Section>
       <Section title={t("Your data")}>
-        <div className="row-actions"><Link className="button" to="/import">{t("Import a statement")}</Link><Link className="button" to="/reports">{t("Export from Reports")}</Link><button type="button" className="button danger" onClick={() => setOpen("clear")}>{t("Delete all entries")}</button></div>
+        <div className="row-actions"><Link className="button" to="/import">{t("Import a statement")}</Link><Link className="button" to="/reports">{t("Export from Reports")}</Link><button type="button" className="button danger" onClick={() => setOpen("clear")}>{t("Delete all entries")}</button><button type="button" className="button danger" onClick={() => setOpen("gone")}>{t("Delete account")}</button></div>
       </Section>
       <Section title={t("About")}><Status /><p style={{ marginTop: "0.75rem" }}><Link to="/developer">{t("About the developer")}</Link></p></Section>
       <p style={{ marginTop: "2rem" }}><button type="button" className="button" onClick={() => setOpen("leave")}><Icon name="exit" />{t("Sign out")}</button></p>
@@ -106,12 +107,13 @@ export default function Settings() {
       {open === "password" && <SecretDialog title={t("Change password")} fields={[["now", t("Current password"), "current-password"], ["next", t("New password"), "new-password"]]} onClose={close} onSave={async (v) => { if (v.next.length < 8) throw Object.assign(new Error("short"), { shown: t("Use at least 8 characters for the password.") }); await confirmPassword(v.now); await change({ password: v.next }, t("Password changed")); }} />}
       {open === "pin" && <SecretDialog title={t("Set a PIN")} fields={[["pin", t("PIN, 4 to 8 digits"), "off", "numeric"], ["again", t("The same PIN again"), "off", "numeric"]]} onClose={close} onSave={async (v) => { if (!/^\d{4,8}$/.test(v.pin)) throw Object.assign(new Error("pin"), { shown: t("Use 4 to 8 digits.") }); if (v.pin !== v.again) throw Object.assign(new Error("pin"), { shown: t("The two PINs are not the same.") }); await setPin(v.pin); setLocked(true); toast(t("PIN set")); }} />}
       {open === "clear" && <Confirm title={t("Delete all entries")} text={t("This deletes all expenses, income, bills, goals, cards, subscriptions, the budget, the emergency fund and net worth from the server. It cannot be undone. Export them first if you may need them.")} action={t("Delete everything")} word="DELETE" onClose={close} onConfirm={async () => { await actions.clearData(); toast(t("All entries are deleted")); }} />}
+      {open === "gone" && <SecretDialog danger title={t("Delete account")} submit={t("Delete account")} text={t("This deletes your account, your photo and everything you entered, from the server and from this device. It cannot be undone. Export your entries first if you may need them.")} fields={[["now", t("Current password"), "current-password"]]} onClose={close} onSave={async (v) => { await confirmPassword(v.now); await actions.deleteAccount(); removePin(); toast(t("Your account is deleted")); go("/login", { replace: true }); }} />}
       {open === "leave" && <Confirm title={t("Sign out")} text={t("The copy of your data on this device is removed. Everything stays on the server.")} action={t("Sign out")} onClose={close} onConfirm={async () => { await actions.signOut(); removePin(); go("/login", { replace: true }); }} />}
     </Page>
   );
 }
 
-function SecretDialog({ title, fields, onSave, onClose }) {
+function SecretDialog({ title, text, submit, danger, fields, onSave, onClose }) {
   const t = useT();
-  return <FormDialog title={title} submit={t("Save changes")} onClose={onClose} onSave={onSave} fields={fields.map(([name, label, complete, mode], i) => ({ name, label, type: "secret", complete, mode, required: true, focus: i === 0, max: 200 }))} />;
+  return <FormDialog title={title} submit={submit || t("Save changes")} danger={danger} onClose={onClose} onSave={onSave} intro={text} fields={fields.map(([name, label, complete, mode], i) => ({ name, label, type: "secret", complete, mode, required: true, focus: i === 0, max: 200 }))} />;
 }

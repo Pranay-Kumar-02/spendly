@@ -250,6 +250,13 @@ export function createStore(client, { storedUser = () => null } = {}) {
       set({ rows: NO_ROWS, budget: EMPTY.budget });
       remember();
     },
+    /** Deletes the account with everything in it, on the server and on this device. */
+    async deleteAccount() {
+      await need().deleteAccount();
+      await client.auth.signOut({ scope: "local" }).catch(() => {}); // the session ended with the account
+      await forgetAll();
+      leave();
+    },
     async signOut() {
       const waiting = state.user ? ((await kept(queueKey())) || []).length : 0;
       if (waiting) await sendQueue(); // throws when there is still no connection, so nothing is lost

@@ -161,6 +161,24 @@ describe("without a connection", () => {
     await add.refresh();
     expect((await backend.db.query("select amount::int a from expenses where user_id = $1", [id])).rows).toEqual([{ a: 3 }]);
   });
+  it("deletes the account everywhere, and keeps it when the server cannot be reached", async () => {
+    const { store, client, id, add } = await person();
+    const other = await person();
+    await add.addEntry("expenses", food(12));
+    await other.add.addEntry("expenses", food(34));
+    backend.setDown(true);
+    await add.addEntry("income", { amount: 9, date: today(), type: "Salary" });
+    await expect(add.deleteAccount()).rejects.toMatchObject({ kind: "offline" });
+    expect(store.get().rows.expenses).toHaveLength(1);
+    backend.setDown(false);
+    await add.deleteAccount();
+    expect(store.get()).toMatchObject({ status: "signedOut", user: null });
+    expect([await kept(`copy:${id}`), await kept(`queue:${id}`)]).toEqual([undefined, undefined]);
+    const left = (await backend.db.query("select user_id from expenses where user_id in ($1, $2)", [id, other.id])).rows;
+    expect(left).toEqual([{ user_id: other.id }]);
+    const { error } = await client.auth.signInWithPassword({ email: `p${count - 1}@example.test`, password: "made-up-1" });
+    expect(error.code).toBe("invalid_credentials");
+  });
   it("refuses to sign out while something is waiting, so nothing is lost", async () => {
     const { store, id, add } = await person();
     backend.setDown(true);
