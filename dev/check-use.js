@@ -216,6 +216,16 @@ const parts = {
     await other.context.close();
     return [page, context];
   },
+  "the Android app is offered once a version is published": async () => {
+    const { page, context } = await open();
+    await go(page, "/install");
+    assert.equal(await page.getByText("Android app as a file").count(), 0);
+    await page.route("**/api/android", (route) => route.fulfill({ json: { version: "2.3.4", file: "https://example.test/spendly.apk" } }));
+    await go(page, "/install");
+    assert.equal(await page.getByRole("link", { name: "Download version 2.3.4" }).getAttribute("href"), "https://example.test/spendly.apk");
+    assert.equal(await page.getByText("is ready. Install it over this one").count(), 0);
+    return [page, context];
+  },
   "it fits a very small phone in every language": async () => {
     const { page, context } = await open();
     await page.setViewportSize({ width: 320, height: 640 });

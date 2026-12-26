@@ -1,6 +1,6 @@
 name: Android app
-# Started by hand (Actions, Android app, Run workflow) or by a tag such as v2.0.0.
-# Without the owner's signing key it makes a test version. With the key, stored as secrets, a release version.
+# Started by hand (Actions, Android app, Run workflow), or by a tag such as v2.0.0, which also prepares a draft
+# release. By hand and without the owner's signing key, the release build is signed with a key that is thrown away.
 on:
   workflow_dispatch:
   push:
@@ -10,10 +10,20 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-latest
-    env:
-      KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v7
+      - id: version
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          [ "$GITHUB_REF_TYPE" = tag ] || exit 0
+          [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "The tag is $GITHUB_REF_NAME, but package.json says $version"; exit 1; }
+          [ -n "$KEYSTORE" ] || { echo "A release needs the signing key. See Publish a version in the README."; exit 1; }
+          bash dev/release-notes.sh "$version" > /dev/null
       - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm }
       - uses: actions/setup-java@v6
@@ -21,33 +31,30 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx cap sync android
-      - name: Test version
-        if: env.KEYSTORE == ''
-        working-directory: android
-        run: bash ./gradlew assembleDebug --no-daemon
-      - name: Release version
-        if: env.KEYSTORE != ''
-        working-directory: android
+      - name: Build
         env:
-          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/release.keystore
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/release.keystore
         run: |
-          echo "$KEYSTORE" | base64 -d > "$ANDROID_KEYSTORE_FILE"
-          bash ./gradlew assembleRelease --no-daemon
-          rm "$ANDROID_KEYSTORE_FILE"
+          if [ -n "$KEYSTORE" ]; then
+            echo "$KEYSTORE" | base64 -d > "$ANDROID_KEYSTORE_FILE"
+          else
+            export ANDROID_KEYSTORE_PASSWORD=thrown-away-after-this-build
+            openssl req -x509 -newkey rsa:4096 -sha256 -days 30 -subj '/CN=Spendly trial' -passout env:ANDROID_KEYSTORE_PASSWORD -keyout "$RUNNER_TEMP/private" -out "$RUNNER_TEMP/public" 2>/dev/null
+            openssl pkcs12 -export -name spendly -inkey "$RUNNER_TEMP/private" -in "$RUNNER_TEMP/public" -passin env:ANDROID_KEYSTORE_PASSWORD -passout env:ANDROID_KEYSTORE_PASSWORD -out "$ANDROID_KEYSTORE_FILE"
+          fi
+          trap 'rm -f "$ANDROID_KEYSTORE_FILE" "$RUNNER_TEMP/private"' EXIT
+          (cd android && bash ./gradlew assembleDebug assembleRelease --no-daemon)
+          mkdir out
+          cp android/app/build/outputs/apk/debug/app-debug.apk out/test.apk
+          cp android/app/build/outputs/apk/release/app-release.apk out/spendly.apk
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs out/spendly.apk | grep -E "DN|SHA-256"
       - uses: actions/upload-artifact@v7
-        with:
-          name: spendly-apk
-          path: android/app/build/outputs/apk/**/*.apk
-          if-no-files-found: error
-      - name: Keep the test version for the phones
-        if: env.KEYSTORE == ''
-        uses: actions/upload-artifact@v7
-        with: { name: for-phones, path: android/app/build/outputs/apk/debug/app-debug.apk, retention-days: 1 }
+        with: { name: "${{ github.ref_type == 'tag' && 'release' || 'trial' }}", path: out, if-no-files-found: error }
   phone:
-    # Opens the test version on the oldest and a recent Android.
+    # Opens the test version and the release version on the oldest and a recent Android.
     needs: apk
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -57,11 +64,25 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
-        id: apk
-        continue-on-error: true
-        with: { name: for-phones, path: android/app/build/outputs/apk/debug }
-      - if: steps.apk.outcome == 'success'
-        run: bash dev/open-apk.sh ${{ matrix.android }}
+        with: { name: "${{ github.ref_type == 'tag' && 'release' || 'trial' }}", path: out }
+      - run: bash dev/open-apk.sh ${{ matrix.android }}
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: "phone-${{ matrix.android }}", path: "phone-*.png", if-no-files-found: ignore }
+  draft:
+    # Only a draft: the owner reads it and publishes it.
+    needs: [apk, phone]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: release, path: out }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.apk.outputs.version }}
+        run: |
+          { bash dev/release-notes.sh "$VERSION"; echo; echo "SHA-256 of spendly.apk: \`$(sha256sum out/spendly.apk | cut -d' ' -f1)\`"; } > notes.md
+          gh release create "v$VERSION" out/spendly.apk --draft --verify-tag --title "Spendly $VERSION" --notes-file notes.md

@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { hasOffer, install, isApp, isInstalled, onOffer } from "../worker.js";
 import { useT } from "../i18n/index.js";
+import { useAndroidApp } from "../ui/NewVersion.jsx";
 import { Page, Section } from "../ui/Page.jsx";
 
 export default function Install() {
@@ -8,6 +9,7 @@ export default function Install() {
   const offer = useSyncExternalStore(onOffer, hasOffer);
   const [done, setDone] = useState(false);
   const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const app = useAndroidApp(!apple && !isApp());
   return (
     <Page narrow title={t("Phone app")} note={t("Spendly runs as an app on your phone or computer, with its own icon and without the browser around it.")}>
       {isInstalled() || done ? <p>{isApp() ? t("You are using the Android app.") : t("Spendly is installed on this device.")}</p> : <>
@@ -17,6 +19,10 @@ export default function Install() {
           <ol className="steps">{(apple ? [t("Open this page in Safari."), t("Tap the Share button."), t("Tap Add to Home Screen, then Add.")] : [t("Open this page in Chrome."), t("Tap the three dots at the top right."), t("Tap Add to home screen, then Install.")]).map((x) => <li key={x}>{x}</li>)}</ol>
         </Section>
       </>}
+      {app && <Section title={t("Android app as a file")}>
+        <p>{t("It can also remind you of bills while it is closed. Android asks you to allow the installation, because the file does not come from the Play Store.")}</p>
+        <p style={{ marginTop: "0.75rem" }}><a className="button" href={app.file}>{t("Download version {version}", { version: app.version })}</a></p>
+      </Section>}
       <Section title={t("Add a payment from a bank message")}>
         <p>{apple ? t("Copy the message and paste it into Tell Spendly.") : t("Share the message, or select its text, and choose Spendly. You can also paste it into Tell Spendly.")}</p>
         <p className="soft" style={{ marginTop: "0.375rem" }}>{t("Spendly never reads your messages by itself. It only sees what you give it, and reads it on your device.")}</p>

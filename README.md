@@ -2,17 +2,33 @@
 
 Spendly keeps track of spending, budgets, bills and savings goals in rupees. Its home page answers one question first: how much is safe to spend today, after the budget, the bills and the subscriptions that are still to come this month.
 
-It runs in the browser, can be installed on a phone or computer, and has an Android version.
+Write or say `chai 20, auto 150, kal Swiggy 340` in English, Hindi, Telugu or a mix, and it becomes three entries to check. A small model made for Spendly finds the categories on your own device: no online AI service and no AI key.
 
 **Website:** https://spendly-eosin.vercel.app
 
+What each version brings is in [CHANGELOG.md](CHANGELOG.md).
+
 ![The home page on a computer, with made-up data](screenshots/home.webp)
 
-| Home | Reports | Bills | Light |
+| Home | Tell Spendly | Will my money last? | Reports |
 | --- | --- | --- | --- |
-| ![Home on a phone](screenshots/phone-home.webp) | ![Reports on a phone](screenshots/phone-reports.webp) | ![Bills on a phone](screenshots/phone-bills.webp) | ![Light background](screenshots/phone-light.webp) |
+| ![Home on a phone](screenshots/phone-home.webp) | ![One line became three entries to check](screenshots/phone-tell.webp) | ![The forecast of the month](screenshots/phone-advisor.webp) | ![Reports on a phone](screenshots/phone-reports.webp) |
+| **Bills** | **Hindi** | **Telugu** | **Light** |
+| ![Bills on a phone](screenshots/phone-bills.webp) | ![Home in Hindi](screenshots/phone-hindi.webp) | ![Home in Telugu](screenshots/phone-telugu.webp) | ![Light background](screenshots/phone-light.webp) |
 
 All pictures show made-up data.
+
+## Get it
+
+| On | How |
+| --- | --- |
+| Any browser | Open the [website](https://spendly-eosin.vercel.app) and make an account |
+| Android | Open the website in Chrome, tap the three dots, then **Add to home screen** and **Install** |
+| Android, as a file | Appears under **Phone app** on the website and in [Releases](https://github.com/Pranay-Kumar-02/spendly/releases) once the first version, 2.0.0, is published. For Android 8 and newer |
+| iPhone, iPad | Open the website in Safari, tap **Share**, then **Add to Home Screen** |
+| Computer | Open the website in Chrome or Edge and choose **Install** |
+
+The Android app from the file says when a newer version is ready.
 
 ## What it does
 
@@ -29,10 +45,31 @@ All pictures show made-up data.
 - **Calculators:** loan and EMI, SIP, GST, and income tax for both regimes.
 - **Advisor:** tips and answers worked out from your own figures on the device.
 - **Works without a connection:** what was loaded stays readable, and new entries are sent later, once.
-- **PIN lock** on each device, and eight themes from Indian banknotes, each on dark, black or light, or following your phone. Each has its own line drawing.
+- **PIN lock** on each device.
+- **Eight themes** from Indian banknotes, shown below.
 - **Languages:** English, Hindi and Telugu are complete, and Spendly starts in the language of your phone if it is one of these. No fluent reader has checked the Hindi and Telugu yet. Eleven others are partly translated; Settings shows how much. The page about the developer is in English.
 
 The tax page is for people under 60 who live in India and have ordinary income. It is a guide, not tax advice.
+
+## Themes
+
+Each theme takes its colour from a banknote and its line drawing from the back of that note: Rani ki Vav (₹100), Hampi (₹50), Sanchi (₹200), the Red Fort (₹500), Ellora (₹20), Konark (₹10), Mangalyaan (₹2,000) and farmland (₹5). Every theme works on dark, black or light, or follows your phone.
+
+![The eight themes on dark, black and light backgrounds](screenshots/themes.webp)
+
+## Your data
+
+- Your entries are stored in the database under your account. Its access rules keep every other user out. The developer runs the database and could technically open it, as with most online services.
+- Sorting what you write, bank messages, the forecast and the advisor run on your device.
+- Speech is written down by your phone or browser, which may send the sound to its maker.
+- The PIN keeps others out of the open app. It does not encrypt what is stored on the device.
+
+## Not ready yet
+
+- "Forgot your password" may not reach you: the website has no email sender of its own yet.
+- You can delete all your entries, but not the account itself.
+- No fluent reader has checked the Hindi and Telugu, and no real bank messages were used for testing.
+- It was tested in Chrome and on virtual Android phones, not yet in Safari or on real phones.
 
 ## How it is built
 
@@ -46,7 +83,7 @@ The tax page is for people under 60 who live in India and have ordinary income. 
 Amounts are added up in whole paise and days are kept as plain dates, so no sum depends on rounding or on the time zone.
 
 ```
-api/        the health check
+api/        the health check, and the newest Android version
 dev/        a local stand-in for Supabase, made-up data, and the browser checks
 src/ai/     reads what you write and finds the category
 src/lib/    sums and dates, without any interface
@@ -74,7 +111,7 @@ To use your own Supabase project, run the file in `supabase/migrations` in its S
 ```
 npm run lint
 npm test              # sums, dates, tax, database rules, offline queue, advice
-npm run check:use     # uses the site in Chrome like a person: 28 tasks from start to end
+npm run check:use     # uses the site in Chrome like a person: 29 tasks from start to end
 npm run check:pages   # opens every page in four sizes and looks for errors and hard to read text
 ```
 
@@ -107,7 +144,16 @@ Measured on 400 simulated people, not on real ones: on day 8, 15 and 22 of a mon
 
 ## Android
 
-`npm run app:sync` puts the site into the Android project (this step needs Node 24). The app runs on Android 8 and newer. The **Android app** workflow on GitHub builds the APK. Without a signing key it makes a test version. Each test version is opened on two virtual phones first. For a release, its owner stores the key as the secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. The key must never be in the repository.
+`npm run app:sync` puts the site into the Android project (this step needs Node 24). The app runs on Android 8 and newer. The **Android app** workflow on GitHub builds the APK. Every build is opened on two virtual phones.
+
+### Publish a version
+
+1. Once only: `powershell -ExecutionPolicy Bypass -File dev\make-key.ps1` makes the signing key and stores it as the secrets `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD`. The key must never be in the repository. Keep two copies: without it, nobody can update the app they have installed.
+2. Raise `version` in `package.json` and describe the version in `CHANGELOG.md`.
+3. When that is on `main`, push a tag with the same number, such as `v2.0.0`. GitHub builds and signs the app, opens it on the virtual phones and prepares a draft release.
+4. Read the draft on GitHub and publish it. The website then offers the download, and installed apps say that a new version is ready.
+
+Without the key, the workflow signs with one that is thrown away. Such a build is for trying out only.
 
 ## Credits
 

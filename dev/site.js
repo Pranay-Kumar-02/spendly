@@ -6,6 +6,8 @@ import { Readable } from "node:stream";
 
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".ico": "image/x-icon", ".woff2": "font/woff2" };
 
+process.env.RELEASES_URL ??= "http://127.0.0.1:9/releases"; // the checks do not ask GitHub
+
 export function serve(root, { headers = [] } = {}) {
   return createServer(async (req, res) => {
     const { pathname } = new URL(req.url, "http://localhost");
