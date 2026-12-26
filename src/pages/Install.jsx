@@ -17,6 +17,10 @@ export default function Install() {
           <ol className="steps">{(apple ? [t("Open this page in Safari."), t("Tap the Share button."), t("Tap Add to Home Screen, then Add.")] : [t("Open this page in Chrome."), t("Tap the three dots at the top right."), t("Tap Add to home screen, then Install.")]).map((x) => <li key={x}>{x}</li>)}</ol>
         </Section>
       </>}
+      <Section title={t("Add a payment from a bank message")}>
+        <p>{apple ? t("Copy the message and paste it into Tell Spendly.") : t("Share the message, or select its text, and choose Spendly. You can also paste it into Tell Spendly.")}</p>
+        <p className="soft" style={{ marginTop: "0.375rem" }}>{t("Spendly never reads your messages by itself. It only sees what you give it, and reads it on your device.")}</p>
+      </Section>
       <Section title={t("What works without a connection")}>
         <ul className="points"><li>{t("Reading everything that was loaded before.")}</li><li>{t("Adding expenses and income. They are sent when you are online again.")}</li><li>{t("All calculators.")}</li></ul>
         <p className="soft" style={{ marginTop: "0.75rem" }}>{t("Changing or deleting saved entries needs a connection.")}</p>

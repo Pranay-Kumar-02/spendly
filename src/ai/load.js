@@ -2,6 +2,6 @@
 // app and kept for offline use, so nothing is sent anywhere.
 let ready;
 export const loadAi = () => (ready ??= Promise.all([import("./talk.js"), import("./model.json")]).then(
-  ([{ understand, learn, makeSorter }, model]) => ({ understand, learn, sort: makeSorter(model.default) }),
+  ([{ understand, understandMessages, learn, makeSorter }, model]) => ({ understand, understandMessages, learn, sort: makeSorter(model.default) }),
   (error) => { ready = undefined; throw error; },
 ));

@@ -10,13 +10,13 @@ import { Talk } from "./Talk.jsx";
 import { say } from "./say.js";
 import { toast } from "./toast.jsx";
 
-// The app icon has shortcuts that open the form at once.
+// The app icon has shortcuts that open the form at once. A shared text comes after the #.
 const wanted = new URLSearchParams(globalThis.location?.search).get("add");
-let open = ["expenses", "income", "talk"].includes(wanted) ? { kind: wanted, row: null } : null;
+let open = ["expenses", "income", "talk"].includes(wanted) ? { kind: wanted, row: null, text: new URLSearchParams(globalThis.location.hash.slice(1)).get("text") || "" } : null;
 if (open) history.replaceState(null, "", location.pathname);
 const listeners = new Set();
 const set = (value) => { open = value; listeners.forEach((f) => f()); };
-export const openAdd = (kind = "expenses") => set({ kind, row: null });
+export const openAdd = (kind = "expenses", text = "") => set({ kind, row: null, text });
 export const openEdit = (kind, row) => set({ kind, row });
 
 const fieldsOf = (kind, row) => {
@@ -59,11 +59,11 @@ function Entry({ start }) {
           {[["expenses", t("Expense")], ["income", t("Income")], ["talk", t("Several at once")]].map(([id, text]) => <button key={id} type="button" role="tab" aria-selected={kind === id} onClick={() => setKind(id)}>{text}</button>)}
         </div>
       )}
-      {kind === "talk" ? <Talk onDone={close} focus /> : <Form key={kind} fields={fieldsOf(kind, row)} start={row || {}} submit={row ? t("Save changes") : title} onSave={save} onClose={close} />}
+      {kind === "talk" ? <Talk onDone={close} focus start={start.text} /> : <Form key={kind} fields={fieldsOf(kind, row)} start={row || {}} submit={row ? t("Save changes") : title} onSave={save} onClose={close} />}
     </Dialog>
   );
 }
 export function EntryDialog() {
   const start = useSyncExternalStore((f) => { listeners.add(f); return () => listeners.delete(f); }, () => open);
-  return start && <Entry start={start} />;
+  return start && <Entry key={start.text} start={start} />;
 }

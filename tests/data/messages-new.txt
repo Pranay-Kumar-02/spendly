@@ -1,0 +1,23 @@
+# A second new set, written after the faults of the first were fixed and before it was scored.
+# First run: 10 of 13 payments read, none with a wrong amount; the rest left alone 5 of 7.
+# Made up by the developer after the wording Indian banks commonly use; no real message, name or number.
+Dear Customer, Rs 275.00 is debited from A/c XXXX3344 for payment to FRESH FISH STALL on 25-12-2026 thru UPI. RRN 635900123123 - Canara Bank => out; 275; Fresh Fish Stall; 2026-12-25; Groceries
+Alert: INR 3,199.00 was spent on HSBC Credit Card xx7654 at DECATHLON SPORTS on 21/12/26. Available limit INR 1,02,440.00 => out; 3199; Decathlon Sports; 2026-12-21; Shopping
+IDFC FIRST Bank A/C XX8080 is debited by INR 210.00 on 24/12/26 18:02 to rapido.bike@axl. Ref 635901234567 => out; 210; Rapido Bike; 2026-12-24; Transport
+We have credited your A/c XX1234 with Rs 12,500.00 on 10-12-26, NEFT from BRIGHT DESIGNS. => in; 12500; Bright Designs; 2026-12-10; Other
+PNB: A/c XX4400 debited by Rs. 650.00 dt 23-12-26 thru UPI:635944445555 to MEDPLUS. Bal INR 3,311.12 CR => out; 650; Medplus; 2026-12-23; Health
+You've received ₹400 from Priya S in your bank account XX1234. UPI Ref 635912340000 => in; 400; Priya S; 2026-12-26; Other
+Rs.149.00 paid via Paytm wallet to METRO RAIL HYDERABAD on 19 Dec 2026. Wallet balance Rs.51 => out; 149; Metro Rail Hyderabad; 2026-12-19; Transport
+Txn of INR 18,400.00 done on card no. XX4321 at VIJAY SALES on 12-DEC-26 14:22. Avl Lmt INR 60,000 => out; 18400; Vijay Sales; 2026-12-12; Shopping
+Your A/c XX1234 has been debited for Rs.236.00 on 22-12-26 towards Annual Debit Card charges. => out; 236; Annual Debit Card charges; 2026-12-22; Other
+Cash of Rs.10,000 deposited in your A/c XX1234 on 15-12-26 at MG ROAD branch. => in; 10000; ; 2026-12-15; Other
+Dear Customer, your A/c XX1234 has a debit by transfer of Rs 5,000.00 on 02-12-26. Avl Bal Rs 14,220.00 => out; 5000; ; 2026-12-02; Other
+UPI Mandate: Rs.119.00 debited from A/c XX1234 for SPOTIFY INDIA on 18-12-26. UMN 88ab@okhdfc => out; 119; Spotify India; 2026-12-18; Entertainment
+Dear parent, Rs 24,000.00 paid to ST MARYS SCHOOL from A/c XX1234 on 08-12-26. Receipt 5512. => out; 24000; St Marys School; 2026-12-08; Education
+Payment of Rs 6,000.00 has been received towards your Credit Card XX4321 on 20-12-26. Thank you. => none; other
+Your UPI PIN was changed for A/c XX1234. If not you, call 1800111109. => none; other
+SBI: 552190 is your secret code to pay Rs 780.00 from A/c XX1234. => none; otp
+Rs 1,500 could not be debited from your A/c XX1234 for EXAMPLE FUND SIP as the balance is low. => none; failed
+Bill of Rs 849 for Airtel 98XXXXXX10 generated. Pay by 02-01-27 using your bank account or UPI. => none; due
+Win an iPhone! Spend Rs 5,000 on your card XX4321 before 31-12-26. => none; other
+Collect request of Rs 2,000.00 from GAME TOPUP pending. Decline if unknown. UPI Ref 635900000000 => none; other

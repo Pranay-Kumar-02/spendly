@@ -17,6 +17,7 @@ All pictures show made-up data.
 ## What it does
 
 - **Tell Spendly:** write or say `chai 20, auto 150, kal Swiggy 340` and get three entries to check and save. English, Hindi, Telugu and mixed, in both scripts. It runs on the device, also offline, and learns from the entries you save.
+- **Share a bank message:** share, or paste, one SMS and check the entry it becomes. Codes, failed payments and reminders give no entry. Spendly has no permission to read your messages.
 - **Will my money last?** What the month will probably cost, with a low and a high estimate, and the day the budget would run out.
 - **Can I afford it?** Now, from savings, later, or in instalments, worked out from your own entries on the device.
 - **Expenses and income:** add, change, delete and undo, search, filter by month and category.
@@ -88,6 +89,12 @@ The last two need Chrome. All of them use made-up data and a local database.
 | Words the model has never seen | | 77% |
 
 The developer wrote both sets by hand, separate from the training words, so real use will score lower. The faults found in amounts and days were fixed afterwards. When the model is less than 65% sure, the app asks; in these two sets that covered every wrong category. Amounts never come from the model.
+
+### Bank messages
+
+Measured on 50 new messages, each scored once before anything was fixed for it: 30 of 36 payments were read, 2 were offered with a wrong amount, and 13 of 14 codes, failed payments, reminders and offers gave no entry. So expect about 8 in 10 to be read. The faults found were fixed and the messages are now tests, together with two older sets.
+
+The developer made the messages up after the wording Indian banks commonly use; no real one was used. Every bank words them differently. Nothing is saved before you have checked it, and when a message has several amounts, the app asks you to check the one it took.
 
 ```
 npm run ai:train      # makes src/ai/model.json from dev/ai/words.txt in a few seconds

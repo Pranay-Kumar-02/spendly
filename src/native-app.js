@@ -1,9 +1,12 @@
-// The Android app: its back button, and reminders that arrive while it is closed.
+// The Android app: its back button, texts shared from other apps, and reminders that arrive while it is closed.
 import { App } from "@capacitor/app";
-import { SystemBars, SystemBarsStyle } from "@capacitor/core";
+import { SystemBars, SystemBarsStyle, registerPlugin } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { t } from "./i18n/index.js";
 import { reminders } from "./lib/summary.js";
+import { openAdd } from "./ui/EntryDialog.jsx";
+
+const Shared = registerPlugin("Shared");
 
 const text = (before) => (before === 0 ? t("Due today") : t("Due in {count} days", { count: before }));
 
@@ -46,6 +49,7 @@ export function start(store, go) {
       else if (canGoBack && location.pathname !== "/") history.back();
       else App.exitApp();
     }),
+    Shared.addListener("shared", ({ text }) => openAdd("talk", text)),
     LocalNotifications.addListener("localNotificationActionPerformed", ({ notification }) => { if (notification.extra?.to) go(notification.extra.to); }),
   ];
   return () => { stopLooking(); clearTimeout(timer); watchLook.disconnect(); for (const h of handles) h.then((x) => x.remove()); };

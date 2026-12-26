@@ -99,7 +99,7 @@ const parts = {
     await box.fill("paid 700 to Ramesh, old thing 90");
     assert.equal(await page.getByLabel("Category of Ramesh").inputValue(), "Rent");
     await page.getByRole("button", { name: "Leave out Old thing" }).click();
-    await page.getByRole("button", { name: "Add 1 entries" }).click();
+    await page.getByRole("button", { name: "Add 1 entry" }).click();
     await see(page, "Entries added: 1");
     assert.deepEqual(await sql("select amount::int a, category c from expenses where user_id = $1 order by amount"), [{ a: 500, c: "Rent" }, { a: 700, c: "Rent" }]);
     return [page, context];
@@ -111,9 +111,41 @@ const parts = {
     await page.getByRole("button", { name: "Add 2 entries" }).click();
     await see(page, "The server didn't accept this");
     await page.unroute("**/rest/v1/income*");
-    await page.getByRole("button", { name: "Add 1 entries" }).click();
-    await page.getByRole("button", { name: "Add 1 entries" }).waitFor({ state: "detached" });
+    await page.getByRole("button", { name: "Add 1 entry" }).click();
+    await page.getByRole("button", { name: "Add 1 entry" }).waitFor({ state: "detached" });
     assert.deepEqual([(await sql("select 1 from expenses where user_id = $1")).length, (await sql("select 1 from income where user_id = $1")).length], [1, 1]);
+    return [page, context];
+  },
+  "a shared bank message becomes an entry, and never reaches the server": async () => {
+    const { page, sql, context } = await open({ serviceWorkers: "allow" });
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.reload();
+    const target = await page.evaluate(() => fetch("/manifest.webmanifest").then((r) => r.json()).then((x) => x.share_target));
+    const share = async (text) => {
+      // What Chrome does when Spendly is chosen in the share menu.
+      await page.evaluate(([to, value]) => {
+        const form = Object.assign(document.createElement("form"), { action: to.action, method: to.method, enctype: to.enctype });
+        form.append(Object.assign(document.createElement("textarea"), { name: to.params.text, value }));
+        document.body.append(form);
+        form.submit();
+      }, [target, text]);
+      await page.waitForURL((u) => u.pathname === "/" && !u.hash && !u.search);
+    };
+    const seen = [];
+    site.on("request", (r) => seen.push(r.method + " " + r.url));
+    await share("Rs.340.00 debited from A/c XX1234 on 24-12-26 to SWIGGY via UPI Ref 635912345678. Avl Bal Rs 9,000");
+    const dialog = page.getByRole("dialog");
+    await dialog.getByText("₹340").first().waitFor();
+    await dialog.getByRole("button", { name: "Add 1 entry" }).click();
+    await see(page, "Entries added: 1");
+    assert.deepEqual(await sql("select amount::int a, category c, description n, date::date::text d from expenses where user_id = $1"), [{ a: 340, c: "Food", n: "Swiggy", d: "2026-12-24" }]);
+    assert.deepEqual(seen.filter((x) => /share|SWIGGY|340/i.test(x)), []);
+    // The same message again is known, a code is refused.
+    await share("Rs.340.00 debited from A/c XX1234 on 24-12-26 to SWIGGY via UPI Ref 635912345678");
+    await dialog.getByText("Already recorded").waitFor();
+    assert.equal(await dialog.getByRole("button", { name: "Add 0 entries" }).isDisabled(), true);
+    await share("123456 is your OTP for txn of Rs 999.00 at AMAZON on card XX4321. Do not share it.");
+    await dialog.getByText("This is a code, not a payment").waitFor();
     return [page, context];
   },
   "it fits a very small phone in every language": async () => {

@@ -1,0 +1,30 @@
+# A third new set, written after the faults of the first two were fixed and before it was scored. Scored the
+# way the app works: a text that is not taken for a bank message is read as an ordinary sentence.
+# First run: 15 of 18 payments read, 1 offered with a wrong amount, the rest left alone 7 of 8.
+# Made up by the developer after the wording Indian banks commonly use; no real message, name or number.
+Rs.1,049.00 spent on your SBI Credit Card ending 7788 at LIFESTYLE STORES on 23/12/26. Trxn. not done by you? Report at https://bank.example/dispute => out; 1049; Lifestyle Stores; 2026-12-23; Shopping
+IOB: Your a/c no. XXXXX12 is debited for Rs.88.00 on 24-Dec-26 and credited to TEA STALL (UPI Ref no 635812345612) => out; 88; Tea Stall; 2026-12-24; Food
+Your Yes Bank A/c XX5151 has been debited by INR 1,999.00 on 22-12-2026 towards LIC PREMIUM. Avbl bal INR 7,020.33 => out; 1999; Lic Premium; 2026-12-22; Other
+Dear Customer, INR 320.50 debited from your IndusInd A/C 15***6789 towards UPI/635911223344/RAILWAY TICKET/okaxis on 21-12-26. Bal INR 4,410.00 => out; 320.50; Railway Ticket; 2026-12-21; Transport
+You paid Rs.60 to Laxmi Vegetables. UPI Ref No 635812340001. Debited from Canara Bank XX3344 => out; 60; Laxmi Vegetables; 2026-12-26; Groceries
+Rs 7,499 debited via NetBanking from A/c XX1234 to CROMA RETAIL on 16-12-26. Ref 88112233 => out; 7499; Croma Retail; 2026-12-16; Shopping
+Debit Alert! Rs.450.00 has been deducted from account ending 9012 for PETROL PUMP HPCL dated 20-12-2026. => out; 450; Petrol Pump Hpcl; 2026-12-20; Transport
+Your account XX1234 has been credited with INR 3,000.00 on 19-12-26. Info: IMPS/635812121212/DIVYA RAO. => in; 3000; Divya Rao; 2026-12-19; Other
+Amt Sent Rs.220.00 From HDFC Bank A/C *1234 To DR SHARMA CLINIC On 18-12 Ref 635811110000 Not You? Call 18002586161 => out; 220; Dr Sharma Clinic; 2026-12-18; Health
+Dear Customer, Rs.20000 withdrawn at HDFC ATM from A/c XX1234 using Debit Card on 11-12-26. => out; 20000; Cash withdrawal; 2026-12-11; Other
+A/c XX4400 credited for Rs 62,000.00 on 01-12-26 by NEFT. Info: SALARY DEC. Bal Rs 70,311.00 => in; 62000; Salary Dec; 2026-12-01; Salary
+₹799 paid to Hotstar with your ICICI Bank Credit Card XX9012 on 15 Dec 2026. => out; 799; Hotstar; 2026-12-15; Entertainment
+Dear Cardholder, a purchase of Rs. 2,310.00 was made at RELIANCE FRESH on your card XX4321 on 13-12-26. => out; 2310; Reliance Fresh; 2026-12-13; Groceries
+Rs.35.00 debited from A/c XX1234 as SMS charges on 10-12-26. => out; 35; SMS charges; 2026-12-10; Other
+Cheque 000123 for Rs 9,500.00 cleared from A/c XX1234 on 09-12-26. => out; 9500; ; 2026-12-09; Other
+Your FD of Rs 50,000.00 has matured and Rs 53,400.00 is credited to A/c XX1234 on 08-12-26. => in; 53400; ; 2026-12-08; Investment
+Rs 180 cashback credited to your A/c XX1234 on 12-12-26 from AMAZON PAY. => in; 180; Amazon Pay; 2026-12-12; Other
+Rs.1200.00 trf from A/c XX1234 to beneficiary MESS FEES on 07-12-26, IMPS Ref 635800112211. => out; 1200; Mess Fees; 2026-12-07; Food
+Never share your OTP. 903311 is the OTP to add beneficiary to A/c XX1234. => none; otp
+OTP 4410 for Rs 1,250.00 purchase at BIGBASKET on card XX4321. => none; otp
+Payment of Rs 599.00 to MYNTRA from A/c XX1234 is pending. We will update you soon. => none; other
+Dear Customer, EMI of Rs 7,850 for loan XX6677 is due on 05-01-27. Keep A/c XX1234 funded. => none; due
+Your card XX4321 is now active for online use up to Rs 50,000. => none; other
+Low balance: A/c XX1234 has Rs 212.00 as on 26-12-26. => none; other
+Your request for a cheque book for A/c XX1234 is accepted. Charges of Rs 118 will apply. => none; other
+Mandate of Rs 199.00 for SPOTIFY is created on A/c XX1234 from 01-01-27. => none; due

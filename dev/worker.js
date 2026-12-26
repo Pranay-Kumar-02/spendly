@@ -28,9 +28,16 @@ async function file(request) {
   if (answer.ok && !(answer.headers.get("content-type") || "").includes("text/html")) (await caches.open(CACHE)).put(request, answer.clone());
   return answer;
 }
+/** A text shared from another app. It stays on the device: the part after # is never sent to a server. */
+async function shared(request) {
+  const form = await request.formData();
+  const text = ["title", "text", "url"].map((name) => form.get(name)).filter((x) => typeof x === "string" && x.trim()).join("\n").slice(0, 4000);
+  return Response.redirect(`/?add=talk#text=${encodeURIComponent(text)}`, 303);
+}
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
+  if (request.method === "POST" && url.origin === location.origin && url.pathname === "/share") { event.respondWith(shared(request)); return; }
   if (request.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/api/") || url.pathname === "/sw.js") return;
   event.respondWith(request.mode === "navigate" ? page(request) : file(request));
 });
