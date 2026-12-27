@@ -3,7 +3,7 @@
 :root {
   --rail: 240px; --bar: 76px; --top: 72px;
   --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px);
-  font-family: "Poppins", "Anek Devanagari Variable", "Anek Telugu Variable", "Anek Tamil Variable", "Anek Kannada Variable", "Anek Malayalam Variable", "Anek Bangla Variable", "Anek Gujarati Variable", "Anek Gurmukhi Variable", system-ui, sans-serif;
+  font-family: "Poppins", "Anek Devanagari Variable", "Anek Telugu Variable", "Anek Tamil Variable", "Anek Kannada Variable", "Anek Malayalam Variable", "Anek Bangla Variable", "Anek Gujarati Variable", "Anek Gurmukhi Variable", system-ui, "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
   font-size: 100%; line-height: 1.6;
 }
 :root {
@@ -221,6 +221,13 @@ dialog .ends { display: flex; gap: 10px; margin-top: 4px; } .ends .button { flex
 @media (min-width: 1025px) { .section, .card, .split > .form, .empty { border-radius: 24px; } }
 [data-accent^="particle-"] :is(.section, .card, .split > .form, .empty, .cards > li, .menu ul) { backdrop-filter: blur(18px) saturate(1.4); }
 [data-accent^="particle-"] :is(.navbar, .tabs) { backdrop-filter: blur(20px); }
+/* A phone would have to blur every card again on every frame of a Live theme, so its cards are less see-through instead */
+@media (hover: none) {
+  [data-accent^="particle-"] :is(.section, .card, .split > .form, .empty, .cards > li, .menu ul, .navbar, .tabs) { backdrop-filter: none; }
+  [data-accent^="particle-"] :is(.navbar, .tabs) { background: var(--menu); }
+  [data-accent^="particle-"] { --card-bg: color-mix(in srgb, var(--menu) 88%, transparent) !important; }
+  dialog::backdrop { background: rgb(0 0 0 / 0.68); backdrop-filter: none; }
+}
 .section > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin-bottom: 14px; }
 .section > header a { display: inline-flex; align-items: center; min-height: 32px; margin: -6px 0; color: var(--link); font-size: 0.8125rem; font-weight: 600; text-decoration: none; }
 .section > p, .section .points, .section .steps { font-size: 0.875rem; }
@@ -235,6 +242,7 @@ dialog .ends { display: flex; gap: 10px; margin-top: 4px; } .ends .button { flex
 .row .amount.in { color: var(--good); } .row .amount.out { color: var(--bad); }
 .row .tools { display: flex; flex: none; gap: 6px; }
 .cards > li { margin-bottom: 10px; padding: 14px 16px; border: 1px solid transparent; border-radius: 16px; background: var(--card-bg); box-shadow: var(--shadow); }
+.cards > li { content-visibility: auto; contain-intrinsic-size: auto 66px; } /* rows off the screen wait */
 [data-look="dark"] .cards > li { border-color: var(--border); } .cards > li > .row { padding: 0; } .cards .what strong { font-weight: 600; }
 .cards > .urgent { border-color: #FCA5A5; } .cards > .done { opacity: 0.75; }
 @media (max-width: 360px) { .row .what strong { -webkit-line-clamp: 4; } .tabs { padding-inline: 0; } .tabs a { letter-spacing: -0.03em; } .tabs a[aria-current="page"] { font-weight: 600; letter-spacing: -0.05em; } }
@@ -277,7 +285,7 @@ dialog .ends { display: flex; gap: 10px; margin-top: 4px; } .ends .button { flex
 .tip-card > div { flex: 1; min-width: 0; } .tip-card h2 { color: var(--link); font-size: 0.65625rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; } .tip-card p { font-size: 0.84375rem; font-weight: 500; line-height: 1.6; } .page .tip-card a { color: inherit; font-weight: inherit; }
 .tip-card button { width: 36px; height: 36px; padding: 0; border: 0; background: none; font-size: 1.125rem; }
 .ruler { display: grid; grid-template-columns: repeat(var(--days), minmax(0, 1fr)); gap: 3px; height: 5.5rem; align-items: end; }
-.ruler i { position: relative; display: block; height: 100%; }
+.ruler i { position: relative; display: block; height: 100%; transform-origin: bottom; }
 .ruler i::after { content: ""; position: absolute; inset: auto 0 0; height: var(--h); min-height: var(--min, 3px); border-radius: 4px 4px 0 0; background: var(--border); }
 .ruler i.some::after { background: linear-gradient(180deg, var(--to), var(--from)); opacity: 0.75; } .ruler i.high::after { background: linear-gradient(180deg, #F97316, #EF4444); opacity: 1; }
 .ruler i.now::before { content: ""; position: absolute; inset: auto 0 -6px; height: 3px; border-radius: 3px; background: var(--primary); }

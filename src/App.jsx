@@ -17,7 +17,10 @@ import { Toasts, toast } from "./ui/toast.jsx";
 import { toTop } from "./ui/motion.js";
 
 // After a new version is published, an open page can ask for a file that is gone. Loading again fixes it.
-const page = (load) => lazy(() => load().then((x) => { sessionStorage.removeItem("spendly-reloaded"); return x; }, (error) => {
+// A page that is already here opens at once, without a moment of "Loading…".
+const here = new Map();
+const fetchPage = (load) => load().then((x) => { here.set(load, x); return x; });
+const page = (load) => lazy(() => here.has(load) ? { then: (done) => done(here.get(load)) } : fetchPage(load).then((x) => { sessionStorage.removeItem("spendly-reloaded"); return x; }, (error) => {
   if (navigator.onLine && !sessionStorage.getItem("spendly-reloaded")) { sessionStorage.setItem("spendly-reloaded", "1"); location.reload(); return new Promise(() => {}); }
   return { default: () => <PageFailed error={error} /> };
 }));
@@ -77,6 +80,13 @@ function Failed() {
 }
 const Waiting = () => { const t = useT(); return <><Navbar /><p className="page soft" role="status">{t("Loading…")}</p></>; };
 
+/** Fetches the pages of the bar one by one while nothing else happens, so that a tap opens them at once. */
+function fetchAhead() {
+  const wait = window.requestIdleCallback || ((run) => setTimeout(run, 300));
+  const next = ([path, ...rest]) => path && wait(() => { fetchPage(PAGES[path]).then(() => next(rest), () => {}); });
+  next(["/", "/expenses", "/reports", "/more"]);
+}
+
 function Frame() {
   const t = useT();
   const { pathname } = useLocation();
@@ -88,6 +98,7 @@ function Frame() {
     if (first.current) first.current = false;
     else main.current?.focus({ preventScroll: true });
   }, [pathname]);
+  useEffect(() => { if (status === "ready") fetchAhead(); }, [status]);
   return (
     <>
       <a className="skip" href="#main">{t("Skip to the page")}</a>
