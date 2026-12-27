@@ -15,7 +15,7 @@ vi.mock("../src/ui/EntryDialog.jsx", () => ({ openAdd: (...x) => opened.push(x) 
 const { start } = await import("../src/native-app.js");
 
 const bill = { id: "1", name: "Power", amount: 987, due_date: "2099-03-10", is_paid: false };
-const store = (state) => { let f; return { get: () => state, listen: (g) => { f = g; return () => { f = null; }; }, set: (next) => { state = { ...state, ...next }; f?.(); } }; };
+const store = (state) => { const all = new Set(); return { get: () => state, listen: (f) => { all.add(f); return () => all.delete(f); }, set: (next) => { state = { ...state, ...next }; all.forEach((f) => f()); } }; };
 const signedIn = () => store({ user: { id: "a" }, settings: {}, rows: { bills: [bill], subscriptions: [], creditcards: [], expenses: [] } });
 beforeEach(() => { vi.useFakeTimers(); Object.assign(done, { pending: [], permission: "prompt", exits: 0 }); document.body.innerHTML = ""; });
 

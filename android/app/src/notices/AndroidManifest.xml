@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the edition "notices" may ask for access to notifications. Google Play Protect stops the installation of any
+     app that names this service when its file comes from a browser, a chat or a file manager, so the edition that
+     everybody downloads must not have it. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <service
+            android:name="io.github.pranaykumar02.spendly.NoticeService"
+            android:exported="true"
+            android:label="@string/notice_service"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.notification.default_filter_types"
+                android:value="conversations|alerting|silent" />
+        </service>
+    </application>
+</manifest>

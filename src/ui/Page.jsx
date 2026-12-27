@@ -5,7 +5,7 @@ import { actions as store, useData } from "../data/index.js";
 import { applyLook, isLive, savedLook, useLook } from "../look.js";
 import { useT } from "../i18n/index.js";
 import { AlertsButton } from "./Alerts.jsx";
-import { Emoji } from "./emoji.jsx";
+import { Emoji, Tile } from "./emoji.jsx";
 import { reveal } from "./motion.js";
 
 export const Logo = ({ to = "/" }) => (to ? <Link to={to} className="logo">Spend<span>ly</span></Link> : <div className="logo">Spend<span>ly</span></div>);
@@ -53,6 +53,7 @@ export const Section = ({ title, icon, side, children }) => (
 );
 export const Empty = ({ icon, title, children, action }) => <div className="empty">{icon && <i aria-hidden="true">{icon}</i>}<strong>{title}</strong>{children}{action && <div>{action}</div>}</div>;
 /** Small coloured cards. The third value of an item is its colour. */
+export const Switch = ({ icon, label, hint, on, off, onChange }) => <label className="switch"><Tile>{icon}</Tile><span>{label}{hint && <small>{hint}</small>}</span><input type="checkbox" role="switch" checked={on} disabled={off} onChange={(e) => onChange(e)} /></label>;
 export const Figures = ({ items, className = "" }) => (
   <dl className={`figures ${className}`}>{items.filter(Boolean).map(([label, value, tone]) => <div key={label} className={tone || undefined}><dt>{label}</dt><dd className="num">{value}</dd></div>)}</dl>
 );

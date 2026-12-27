@@ -2,11 +2,17 @@
 import { App } from "@capacitor/app";
 import { SystemBars, SystemBarsStyle, registerPlugin } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
+import { loadAi } from "./ai/load.js";
+import { createCaught, putCaught } from "./data/caught.js";
+import { keep, kept } from "./data/device.js";
 import { t } from "./i18n/index.js";
 import { reminders } from "./lib/summary.js";
 import { openAdd } from "./ui/EntryDialog.jsx";
+import { say } from "./ui/say.js";
+import { toast } from "./ui/toast.jsx";
 
 const Shared = registerPlugin("Shared");
+const Notices = registerPlugin("Notices");
 
 const text = (before) => (before === 0 ? t("Due today") : t("Due in {count} days", { count: before }));
 
@@ -42,7 +48,16 @@ export function start(store, go) {
   const watchLook = new MutationObserver(bars);
   watchLook.observe(root, { attributeFilter: ["data-look"] });
   bars();
+  const caught = createCaught({ store, phone: Notices, loadAi, keep, kept, onAdded: ({ stored }) => {
+    const undo = async () => { for (const { table, id } of stored) await store.actions.remove(table, { id }); };
+    toast(t("Added from notifications: {count}", { count: stored.length }), { undo: () => undo().catch((error) => toast(say(error))) });
+  } });
+  putCaught(caught);
+  const stopCatching = caught.start();
+  const back = () => { if (!document.hidden) caught.look(); };
+  document.addEventListener("visibilitychange", back);
   const handles = [
+    Notices.addListener("caught", caught.look),
     App.addListener("backButton", ({ canGoBack }) => {
       const dialog = [...document.querySelectorAll("dialog[open]")].at(-1);
       if (dialog) dialog.dispatchEvent(new Event("cancel", { cancelable: true }));
@@ -52,5 +67,5 @@ export function start(store, go) {
     Shared.addListener("shared", ({ text }) => openAdd("talk", text)),
     LocalNotifications.addListener("localNotificationActionPerformed", ({ notification }) => { if (notification.extra?.to) go(notification.extra.to); }),
   ];
-  return () => { stopLooking(); clearTimeout(timer); watchLook.disconnect(); for (const h of handles) h.then((x) => x.remove()); };
+  return () => { stopLooking(); stopCatching(); document.removeEventListener("visibilitychange", back); clearTimeout(timer); watchLook.disconnect(); for (const h of handles) h.then((x) => x.remove()); };
 }

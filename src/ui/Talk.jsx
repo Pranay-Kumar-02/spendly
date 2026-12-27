@@ -27,7 +27,7 @@ const NO_ENTRY = {
   due: m("This payment is still to come. You can add it under Bills."), other: m("No finished payment was found in this message. You can type it instead, like “chai 20”."),
 };
 
-function Line({ entry, change }) {
+export function Line({ entry, change }) {
   const t = useT();
   const day = today();
   const name = entry.description || t(entry.label.replace("+", ""));
@@ -36,7 +36,7 @@ function Line({ entry, change }) {
     <li className={entry.off ? "off" : ""}>
       <div className="row">
         <Tile of={entry.label.replace("+", "")} />
-        <div className="what"><strong>{name}</strong>{entry.known && <small>{t("Already recorded")}</small>}</div>
+        <div className="what"><strong>{name}</strong>{entry.known ? <small>{t("Already recorded")}</small> : entry.moved && <small>{t("Money moved, not spent")}</small>}</div>
         <span className={`amount num ${entry.label.startsWith("+") ? "in" : "out"}`}>{entry.label.startsWith("+") ? "+" : "−"}{rupees(entry.amount)}</span>
         <span className="tools"><button type="button" className="icon-button" aria-label={entry.off ? t("Put back {name}", { name }) : t("Leave out {name}", { name })} onClick={() => change({ off: !entry.off })}><Icon name={entry.off ? "plus" : "close"} /></button></span>
       </div>

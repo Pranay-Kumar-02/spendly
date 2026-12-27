@@ -4,6 +4,7 @@ import { sound, wordsOf } from "./features.js";
 import { EMPTY, UNITS } from "./words.js";
 
 const DULL = new Set([...EMPTY, ...UNITS].map(sound));
+DULL.delete(sound("tea")); // sounds like "thi", which means "was"
 /** The words that carry meaning: "Ramesh ko diya" and "to ramesh" are both "ramesh". */
 export const keyWords = (text) => wordsOf(text).filter((w) => !DULL.has(w) && !/^\d+$/.test(w));
 
@@ -33,12 +34,11 @@ export function learn({ expenses = [], income = [] }) {
   return { whole, single };
 }
 
-/** Puts what was learned in front of what the model thinks. Same shape as the model's answer. */
-export function withLesson(chances, words, { whole, single }, sort) {
-  const income = chances.reduce((sum, c) => sum + (c.label.startsWith("+") ? c.chance : 0), 0) > 0.5;
+/** Puts what was learned in front of what the model thinks. Same shape as the model's answer. A bank message knows whether it is `income`. */
+export function withLesson(chances, words, { whole, single }, sort, income = chances.reduce((sum, c) => sum + (c.label.startsWith("+") ? c.chance : 0), 0) > 0.5) {
   const sign = income ? "+" : "";
   const keys = keyWords(words);
-  const put = (label, chance) => [{ label, chance, learned: true }, ...chances.filter((c) => c.label !== label).map((c) => ({ ...c, chance: c.chance * (1 - chance) }))];
+  const put = (label, chance, partly = false) => [{ label, chance, learned: true, partly }, ...chances.filter((c) => c.label !== label).map((c) => ({ ...c, chance: c.chance * (1 - chance) }))];
   const same = whole.get(sign + keys.join(" "));
   if (keys.length && same) return put(same.label, 0.99);
   if (chances[0].chance >= 0.8 && !/Other$/.test(chances[0].label)) return chances;
@@ -50,7 +50,7 @@ export function withLesson(chances, words, { whole, single }, sort) {
     if (!seen) continue;
     const all = [...seen.values()].reduce((x, y) => x + y, 0);
     const [label, times] = [...seen].sort((x, y) => y[1] - x[1])[0];
-    if (times / all >= 0.75) return put(label, 0.85);
+    if (times / all >= 0.75) return put(label, 0.85, true); // only one word is the same
   }
   return chances;
 }

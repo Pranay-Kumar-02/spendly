@@ -33,7 +33,8 @@ The Android app from the file says when a newer version is ready.
 ## What it does
 
 - **Tell Spendly:** write or say `chai 20, auto 150, kal Swiggy 340` and get three entries to check and save. English, Hindi, Telugu and mixed, in both scripts. It runs on the device, also offline, and learns from the entries you save.
-- **Share a bank message:** share, or paste, one SMS and check the entry it becomes. Codes, failed payments and reminders give no entry. Spendly has no permission to read your messages.
+- **Share a bank message:** share, or paste, one SMS and check the entry it becomes. Codes, failed payments and reminders give no entry.
+- **Payments from notifications:** a second edition of the Android app can read the payment notifications of your SMS, bank and UPI apps, if you switch that on. Clear payments are added, the rest waits on Home. The website and the usual app cannot do this. See [Two editions](#two-editions).
 - **Will my money last?** What the month will probably cost, with a low and a high estimate, and the day the budget would run out.
 - **Can I afford it?** Now, from savings, later, or in instalments, worked out from your own entries on the device.
 - **Expenses and income:** add, change, delete and undo, search, filter by month and category.
@@ -60,7 +61,7 @@ Ten colour themes, each in light or dark, and ten 3D Live themes with stars, pet
 ## Your data
 
 - Your entries are stored in the database under your account. Its access rules keep every other user out. The developer runs the database and could technically open it, as with most online services.
-- Sorting what you write, bank messages, the forecast and the advisor run on your device.
+- Sorting what you write, bank messages, payment notifications, the forecast and the advisor run on your device.
 - Speech is written down by your phone or browser, which may send the sound to its maker.
 - You can delete all entries or your whole account in Settings. The website's [privacy page](https://spendly-ai.vercel.app/privacy) says what is kept where.
 - The PIN keeps others out of the open app. It does not encrypt what is stored on the device.
@@ -69,7 +70,7 @@ Ten colour themes, each in light or dark, and ten 3D Live themes with stars, pet
 
 - "Forgot your password" may not reach you: the website has no email sender of its own yet.
 - No fluent reader has checked the 13 translations, and no real bank messages were used for testing.
-- It was tested in Chrome and on virtual Android phones, not yet in Safari or on real phones.
+- It was tested in Chrome, on virtual Android phones and on one real phone, not yet in Safari. Reading payment notifications was not yet tried with real payments.
 
 ## How it is built
 
@@ -111,7 +112,7 @@ To use your own Supabase project, run the files in `supabase/migrations` in its 
 ```
 npm run lint
 npm test              # sums, dates, tax, database rules, offline queue, advice
-npm run check:use     # uses the site in Chrome like a person: 28 tasks from start to end
+npm run check:use     # uses the site in Chrome like a person: 29 tasks from start to end
 npm run check:languages  # every page and form in 13 languages on a very small phone
 npm run check:pages   # opens every page in four sizes and looks for errors and hard to read text
 ```
@@ -132,7 +133,15 @@ The developer wrote both sets by hand, separate from the training words, so real
 
 Measured on 50 new messages, each scored once before anything was fixed for it: 30 of 36 payments were read, 2 were offered with a wrong amount, and 13 of 14 codes, failed payments, reminders and offers gave no entry. So expect about 8 in 10 to be read. The faults found were fixed and the messages are now tests, together with two older sets.
 
-The developer made the messages up after the wording Indian banks commonly use; no real one was used. Every bank words them differently. Nothing is saved before you have checked it, and when a message has several amounts, the app asks you to check the one it took.
+The developer made the messages up after the wording Indian banks commonly use; no real one was used. Every bank words them differently. A shared message is never saved before you have checked it, and when a message has several amounts, the app asks you to check the one it took.
+
+### Payment notifications
+
+Measured once on 50 new made-up notifications: 29 of 30 payments were read, none with a wrong amount, and 19 of 20 others (codes, offers, requests, failed payments) were left alone. 14 were added without asking, all with the right amount and direction. The same person made up the notifications and wrote the rules, so real ones will score lower. `node dev/ai/score-notices.js` shows the numbers after the fixes.
+
+- One payment told by the bank and by Google Pay becomes one entry.
+- Card bills and transfers to an own account are not ticked, because the purchases were counted already.
+- Codes and chats are never kept.
 
 ```
 npm run ai:train      # makes src/ai/model.json from dev/ai/words.txt in a few seconds
@@ -146,6 +155,11 @@ Measured on 400 simulated people, not on real ones: on day 8, 15 and 22 of a mon
 ## Android
 
 `npm run app:sync` puts the site into the Android project (this step needs Node 24). The app runs on Android 8 and newer. The **Android app** workflow on GitHub builds the APK. Every build is opened on two virtual phones.
+
+### Two editions
+
+- **standard** is for everybody.
+- **notices** can also read payment notifications. In India, Google Play Protect may refuse to install such an app from a browser or a chat, [as Google explains](https://developers.google.com/android/play-protect/warning-dev-guidance). It is only built for trying out and is not part of a release.
 
 ### Publish a version
 

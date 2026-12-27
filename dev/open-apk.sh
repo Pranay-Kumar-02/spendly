@@ -60,6 +60,7 @@ release() {
   look
   "$adb" exec-out screencap -p >phone-$api-release.png || true
   grep -q "$wanted" <<<"$page" || { "$adb" logcat -d | tail -60; echo "The release version does not show: $wanted"; exit 1; }
+  ! "$adb" shell dumpsys package io.github.pranaykumar02.spendly | grep -q NoticeService || { echo "The version for everybody must not ask for notifications, Google Play Protect would block it"; exit 1; }
   echo "The release version opens, $("$adb" shell dumpsys package io.github.pranaykumar02.spendly | grep -m1 -o 'versionName=[0-9.]*')"
 }
 # The way a message app hands over a text: once while Spendly is closed, once while it is open. The app must stay open.
@@ -90,3 +91,24 @@ sees() {
 [ "$(sees yes)" = dark ] || { echo "The page does not see that the phone is dark"; exit 1; }
 echo "The page sees whether the phone is light or dark"
 release
+# The edition that reads payment notifications: an SMS from a bank has to be caught, and a code left alone.
+app=io.github.pranaykumar02.spendly
+"$adb" uninstall $app
+"$adb" install out/test-notices.apk
+"$adb" shell am start -W -n $app/.MainActivity >/dev/null
+sleep 5
+"$adb" shell am force-stop $app
+echo '<map><boolean name="on" value="true" /><long name="since" value="0" /></map>' | "$adb" shell "run-as $app sh -c 'mkdir -p shared_prefs && cat > shared_prefs/notices.xml'"
+"$adb" shell cmd notification allow_listener $app/$app.NoticeService
+sleep 3
+"$adb" emu sms send 56161 "482913 is your OTP for a payment of Rs 77 at SWIGGY"
+"$adb" emu sms send 56161 "Rs.340.00 debited from A/c XX1234 to SWIGGY"
+caught=""
+for _ in $(seq 1 15); do
+  sleep 2
+  caught=$("$adb" shell run-as $app cat shared_prefs/notices.xml || true)
+  grep -q "Rs.340.00" <<<"$caught" && break
+done
+grep -q "Rs.340.00" <<<"$caught" || { echo "$caught"; "$adb" shell dumpsys notification --noredact | grep -iE "NoticeService|messaging|android.text" | head -20; echo "The SMS was not caught"; exit 1; }
+! grep -q "482913" <<<"$caught" || { echo "A code was kept"; exit 1; }
+echo "An SMS from a bank is caught, a code is not"

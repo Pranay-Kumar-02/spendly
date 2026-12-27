@@ -1,0 +1,25 @@
+// A pretend Android phone for the browser checks: it runs in the page and answers like the app's own plugins.
+// Usage: await page.addInitScript(phone, { notices: [...], allowed: true })
+export function phone({ notices = [], allowed = true } = {}) {
+  const load = () => JSON.parse(localStorage.getItem("pretend-phone")) || { on: false, notices };
+  const change = (value) => localStorage.setItem("pretend-phone", JSON.stringify({ ...load(), ...value }));
+  const listeners = {};
+  const answers = {
+    Notices: {
+      state: () => ({ available: true, allowed: sessionStorage.getItem("allowed") ? true : allowed, on: load().on }),
+      turn: ({ on }) => change({ on, ...(!on && { notices: [] }) }),
+      open: () => sessionStorage.setItem("allowed", "1"),
+      list: () => ({ items: load().on ? load().notices : [] }),
+      done: ({ ids }) => change({ notices: load().notices.filter((x) => !ids.includes(x.id)) }),
+    },
+    LocalNotifications: { getPending: () => ({ notifications: [] }), checkPermissions: () => ({ display: "denied" }) },
+  };
+  const names = { Notices: ["state", "turn", "open", "list", "done"], LocalNotifications: ["getPending", "checkPermissions", "schedule", "cancel"], App: ["exitApp"], Shared: [], SystemBars: ["setStyle"], Speech: ["listen"] };
+  window.androidBridge = {};
+  window.Capacitor = {
+    PluginHeaders: Object.entries(names).map(([name, list]) => ({ name, methods: [...list.map((x) => ({ name: x, rtype: "promise" })), { name: "addListener", rtype: "callback" }, { name: "removeListener" }] })),
+    nativePromise: async (plugin, method, options) => answers[plugin]?.[method]?.(options || {}) ?? {},
+    nativeCallback: (plugin, _method, { eventName }, run) => { listeners[`${plugin}.${eventName}`] = run; return "1"; },
+  };
+  window.pretendNotice = (one) => { change({ notices: [...load().notices, one] }); listeners["Notices.caught"]?.({}); };
+}
