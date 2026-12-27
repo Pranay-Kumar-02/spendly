@@ -8,8 +8,9 @@ export const LANGUAGES = [
   ["bn", "বাংলা"], ["gu", "ગુજરાતી"], ["pa", "ਪੰਜਾਬੀ"], ["fr", "Français"], ["es", "Español"], ["de", "Deutsch"], ["ar", "العربية"],
 ];
 const TEXTS = import.meta.glob("./texts/*.json", { import: "default" });
+const devanagari = () => Promise.all([import("@fontsource/poppins/devanagari-400.css"), import("@fontsource/poppins/devanagari-500.css"), import("@fontsource/poppins/devanagari-600.css"), import("@fontsource/poppins/devanagari-700.css"), import("@fontsource/poppins/devanagari-800.css")]);
 const FONTS = {
-  hi: () => import("@fontsource-variable/anek-devanagari"), mr: () => import("@fontsource-variable/anek-devanagari"),
+  hi: devanagari, mr: devanagari,
   te: () => import("@fontsource-variable/anek-telugu"), ta: () => import("@fontsource-variable/anek-tamil"), kn: () => import("@fontsource-variable/anek-kannada"),
   ml: () => import("@fontsource-variable/anek-malayalam"), bn: () => import("@fontsource-variable/anek-bangla"), gu: () => import("@fontsource-variable/anek-gujarati"), pa: () => import("@fontsource-variable/anek-gurmukhi"),
 };

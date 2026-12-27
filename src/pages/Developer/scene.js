@@ -78,7 +78,7 @@ function guilloche(c, w, h) {
 
 /** A metal payment card in the accent colour. It has words on it, and no number. */
 function build([first, second]) {
-  const from = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#a99bea";
+  const from = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#7c3aed";
   const [width, height, radius] = [3.37, 2.125, 0.125];
   const card = new THREE.Group();
   const lines = brushed("x");

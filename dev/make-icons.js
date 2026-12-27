@@ -4,6 +4,8 @@ import { chromium } from "playwright-core";
 
 const svg = await readFile("public/icons/icon.svg", "utf8");
 const full = svg.replace(' rx="7"', "");
+const round = svg.replace('rx="7"', 'rx="16"');
+const inner = svg.replace(/<rect[^>]*>/, ""); // only the sign, for the icon that phones cut to their own shape
 const browser = await chromium.launch({ channel: "chrome" });
 const page = await browser.newPage();
 const draw = async (size, mark, scale = 1, ground = "transparent") => {
@@ -13,8 +15,11 @@ const draw = async (size, mark, scale = 1, ground = "transparent") => {
 };
 await writeFile("public/icons/icon-192.png", await draw(192, svg));
 await writeFile("public/icons/icon-512.png", await draw(512, svg));
-await writeFile("public/icons/icon-maskable-512.png", await draw(512, full, 0.8, "#a99bea"));
+await writeFile("public/icons/icon-maskable-512.png", await draw(512, inner, 0.8, "linear-gradient(135deg, #7C3AED, #EC4899)"));
 await writeFile("public/icons/apple-touch-icon.png", await draw(180, full));
+const PHONE = "android/app/src/main/res/mipmap-xxxhdpi"; // Android 7; newer ones use the drawings in res/drawable
+await writeFile(`${PHONE}/ic_launcher.png`, await draw(192, svg));
+await writeFile(`${PHONE}/ic_launcher_round.png`, await draw(192, round));
 const small = await draw(48, svg);
 const head = Buffer.alloc(22); // an .ico file that holds one PNG
 head.writeUInt16LE(1, 2); head.writeUInt16LE(1, 4); head[6] = 48; head[7] = 48; head.writeUInt16LE(1, 10); head.writeUInt16LE(32, 12); head.writeUInt32LE(small.length, 14); head.writeUInt32LE(22, 18);

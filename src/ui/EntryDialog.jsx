@@ -5,8 +5,10 @@ import { rupees } from "../lib/money.js";
 import { CATEGORIES, INCOME_TYPES } from "../lib/summary.js";
 import { m, t as now, useT } from "../i18n/index.js";
 import { Dialog } from "./Dialog.jsx";
+import { Emoji } from "./emoji.jsx";
 import { Form } from "./Form.jsx";
 import { Talk } from "./Talk.jsx";
+import { Segment } from "./Page.jsx";
 import { say } from "./say.js";
 import { toast } from "./toast.jsx";
 
@@ -24,7 +26,7 @@ const fieldsOf = (kind, row) => {
   const options = row?.[name] && !known.includes(row[name]) ? [...known, row[name]] : known;
   return [
     { name: "amount", label: m("Amount"), type: "money", required: true, big: true, focus: true },
-    { name, label, type: "choice", options, start: kind === "expenses" ? "Food" : "Salary" },
+    { name, label, type: "select", icons: true, options, start: kind === "expenses" ? "Food" : "Salary" },
     { name: "description", label: m("Note"), type: "text" },
     { name: "date", label: m("Date"), type: "date", required: true, start: today() },
   ];
@@ -51,15 +53,11 @@ function Entry({ start }) {
     }
     close();
   };
-  const title = kind === "talk" ? t("Tell Spendly") : row ? (kind === "expenses" ? t("Change expense") : t("Change income")) : kind === "expenses" ? t("Add expense") : t("Add income");
+  const title = row ? (kind === "expenses" ? t("Change expense") : t("Change income")) : kind === "expenses" ? t("Add expense") : t("Add income");
   return (
-    <Dialog title={title} onClose={close}>
-      {!row && (
-        <div className="segment" role="tablist" aria-label={t("Kind of entry")} style={{ marginBottom: "1rem" }}>
-          {[["expenses", t("Expense")], ["income", t("Income")], ["talk", t("Several at once")]].map(([id, text]) => <button key={id} type="button" role="tab" aria-selected={kind === id} onClick={() => setKind(id)}>{text}</button>)}
-        </div>
-      )}
-      {kind === "talk" ? <Talk onDone={close} focus start={start.text} /> : <Form key={kind} fields={fieldsOf(kind, row)} start={row || {}} submit={row ? t("Save changes") : title} onSave={save} onClose={close} />}
+    <Dialog title={row ? title : t("Quick Add")} onClose={close} wide={kind === "talk"}>
+      {!row && <Segment className="toggle" label={t("Kind of entry")} value={kind} onChange={setKind} options={[["expenses", <><Emoji>💸</Emoji> {t("Expense")}</>, "out"], ["income", <><Emoji>💰</Emoji> {t("Income")}</>, "in"], ["talk", <><Emoji>✨</Emoji> {t("Several at once")}</>]]} />}
+      {kind === "talk" ? <Talk onDone={close} focus start={start.text} /> : <Form key={kind} fields={fieldsOf(kind, row)} start={row || {}} submit={<><Emoji>💾</Emoji> {row ? t("Save changes") : title}</>} onSave={save} onClose={close} />}
     </Dialog>
   );
 }

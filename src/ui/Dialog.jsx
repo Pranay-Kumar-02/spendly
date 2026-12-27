@@ -1,10 +1,9 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useT } from "../i18n/index.js";
 import { say } from "./say.js";
-import { Icon } from "./icons.jsx";
 import { holdScroll, rise } from "./motion.js";
 
-export function Dialog({ title, onClose, children }) {
+export function Dialog({ title, onClose, wide, children }) {
   const t = useT();
   const node = useRef(null);
   const id = useId();
@@ -17,9 +16,9 @@ export function Dialog({ title, onClose, children }) {
     return () => { holdScroll(false); dialog.close(); from?.focus?.(); };
   }, []);
   return (
-    <dialog ref={node} aria-labelledby={id} data-lenis-prevent onCancel={(e) => { e.preventDefault(); onClose(); }}
+    <dialog ref={node} className={wide ? "wide" : undefined} aria-labelledby={id} data-lenis-prevent onCancel={(e) => { e.preventDefault(); onClose(); }}
       onPointerDown={(e) => { if (e.target === node.current) onClose(); }}>
-      <div className="head"><h2 id={id}>{title}</h2><button type="button" className="icon-button" onClick={onClose} aria-label={t("Close")}><Icon name="close" /></button></div>
+      <div className="head"><h2 id={id}>{title}</h2><button type="button" className="icon-button" onClick={onClose} aria-label={t("Close")}><span aria-hidden="true">✕</span></button></div>
       <div className="body">{children}</div>
     </dialog>
   );

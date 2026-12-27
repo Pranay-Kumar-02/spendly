@@ -1,11 +1,11 @@
 import { m } from "./i18n/index.js";
 
-// path, name, icon, file. Every page is its own file and is loaded when it is opened.
+// What the More page lists: path, name, picture and its colour. Every page is its own file and is loaded when it is opened.
 export const GROUPS = [
-  [null, [["/", m("Home"), "home"], ["/expenses", m("Expenses"), "out"], ["/income", m("Income"), "in"], ["/budget", m("Budget"), "budget"], ["/reports", m("Reports"), "chart"], ["/advisor", m("Advisor"), "talk"]]],
-  [m("Plan"), [["/bills", m("Bills"), "bill"], ["/subscriptions", m("Subscriptions"), "repeat"], ["/goals", m("Goals"), "goal"], ["/emergency", m("Emergency fund"), "shield"], ["/creditcard", m("Credit cards"), "card"], ["/networth", m("Net worth"), "scale"]]],
-  [m("Calculators"), [["/loans", m("Loan and EMI"), "loan"], ["/sip", m("SIP"), "sip"], ["/gst", m("GST"), "percent"], ["/tax", m("Income tax"), "tax"]]],
-  [m("App"), [["/import", m("Import a statement"), "import"], ["/install", m("Phone app"), "phone"], ["/settings", m("Settings"), "settings"], ["/privacy", m("Privacy"), "lock"], ["/developer", m("Developer"), "person"]]],
+  [m("Finance Tools"), [["/sip", m("SIP Calculator"), "📈", "#10B981"], ["/loans", m("Loan and EMI"), "🏠", "#3B82F6"], ["/creditcard", m("Credit cards"), "💳", "#EC4899"], ["/income", m("Income"), "💰", "#F59E0B"], ["/budget", m("Budget"), "🏦", "#7C3AED"], ["/subscriptions", m("Subscriptions"), "🤖", "#8B5CF6"], ["/advisor", m("AI Financial Advisor"), "🧠", "#D946EF"]]],
+  [m("Goals & Planning"), [["/goals", m("Goals"), "🎯", "#8B5CF6"], ["/bills", m("Bills"), "📅", "#EF4444"], ["/emergency", m("Emergency fund"), "🆘", "#F97316"], ["/networth", m("Net worth"), "💎", "#06B6D4"]]],
+  [m("Calculators"), [["/tax", m("Income tax"), "🧾", "#6B7280"], ["/gst", m("GST"), "🧮", "#10B981"]]],
+  [m("Account"), [["/settings", m("Settings"), "⚙️", "#7C3AED"], ["/import", m("Import a statement"), "📥", "#3B82F6"], ["/install", m("Phone app"), "📱", "#EC4899"], ["/privacy", m("Privacy"), "🔒", "#10B981"], ["/developer", m("Developer"), "👤", "#3B82F6"]]],
 ];
 export const PAGES = {
   "/": () => import("./pages/Home.jsx"), "/expenses": () => import("./pages/Entries.jsx"), "/income": () => import("./pages/Entries.jsx"),

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ground">#17151F</color>
+    <color name="ground">#FFFFFF</color>
     <style name="AppTheme" parent="Theme.AppCompat.NoActionBar">
         <item name="colorPrimary">@color/ground</item>
         <item name="colorAccent">@color/ic_launcher_background</item>

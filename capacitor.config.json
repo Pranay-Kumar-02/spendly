@@ -2,11 +2,11 @@
   "appId": "io.github.pranaykumar02.spendly",
   "appName": "Spendly",
   "webDir": "dist",
-  "backgroundColor": "#17151f",
+  "backgroundColor": "#ffffff",
   "server": { "errorPath": "update.html" },
   "plugins": {
-    "SystemBars": { "insetsHandling": "native", "initialViewportFitValueHint": "cover", "style": "DARK" },
-    "LocalNotifications": { "smallIcon": "ic_reminder", "iconColor": "#A99BEA" }
+    "SystemBars": { "insetsHandling": "native", "initialViewportFitValueHint": "cover", "style": "LIGHT" },
+    "LocalNotifications": { "smallIcon": "ic_reminder", "iconColor": "#7C3AED" }
   },
   "android": { "minWebViewVersion": 111, "allowMixedContent": false, "webContentsDebuggingEnabled": false }
 }

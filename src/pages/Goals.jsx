@@ -4,9 +4,9 @@ import { daysBetween, showDay, today } from "../lib/dates.js";
 import { add, percent, rupees } from "../lib/money.js";
 import { m, useT } from "../i18n/index.js";
 import { removeRow } from "../ui/EntryDialog.jsx";
+import { Emoji } from "../ui/emoji.jsx";
 import { FormDialog } from "../ui/Form.jsx";
-import { Icon } from "../ui/icons.jsx";
-import { Empty, Meter, Page } from "../ui/Page.jsx";
+import { Empty, Meter, Page, Tools } from "../ui/Page.jsx";
 import { toast } from "../ui/toast.jsx";
 
 const FIELDS = [
@@ -29,17 +29,17 @@ export default function Goals() {
   const [money, setMoney] = useState(null);
   const day = today();
   return (
-    <Page title={t("Goals")} actions={<button type="button" className="button main-action" onClick={() => setForm({ start: {}, id: null })}><Icon name="plus" />{t("Add goal")}</button>}>
-      {!goals.length ? <Empty title={t("No goals yet")}>{t("Name something you are saving for. With a date, Spendly works out how much to put away each month.")}</Empty> : (
-        <ul className="lines">{goals.map((g) => {
+    <Page title={t("Goals")} actions={<button type="button" className="button main-action" onClick={() => setForm({ start: {}, id: null })}><Emoji>🎯</Emoji>{t("Add goal")}</button>}>
+      {!goals.length ? <Empty icon="🎯" title={t("No goals yet")}>{t("Name something you are saving for. With a date, Spendly works out how much to put away each month.")}</Empty> : (
+        <ul className="cards">{goals.map((g) => {
           const [done, monthly] = [g.saved >= g.target, perMonth(g, day)];
           return (
-            <li key={g.id} style={{ padding: "0.875rem 0 1rem" }}>
-              <div className="row"><div className="what"><strong>{g.name}</strong><small className={!done && g.deadline && g.deadline < day ? "bad" : ""}>{done ? t("Reached") : monthly ? t("{amount} a month until {date}", { amount: rupees(monthly), date: showDay(g.deadline, t.locale) }) : g.deadline ? showDay(g.deadline, t.locale) : t("No date")}</small></div>
-                <span className="amount num">{rupees(g.saved)} <span className="soft">{t("of {amount}", { amount: rupees(g.target) })}</span></span>
-                <span className="tools"><button type="button" className="icon-button" onClick={() => setForm({ start: g, id: g.id })} aria-label={t("Change {name}", { name: g.name })}><Icon name="edit" /></button><button type="button" className="icon-button" onClick={() => removeRow("goals", g)} aria-label={t("Delete {name}", { name: g.name })}><Icon name="trash" /></button></span></div>
-              <Meter plain value={percent(g.saved, g.target)} label={g.name} />
-              {!done && <div className="row-actions"><button type="button" className="button" onClick={() => setMoney(g)}><Icon name="plus" />{t("Add money")}</button></div>}
+            <li key={g.id}>
+              <div className="row"><div className="what"><strong>{g.name}</strong><small className={!done && g.deadline && g.deadline < day ? "bad" : ""}><Emoji>{done ? "🎉" : "📅"} </Emoji>{done ? t("Reached") : monthly ? t("{amount} a month until {date}", { amount: rupees(monthly), date: showDay(g.deadline, t.locale) }) : g.deadline ? showDay(g.deadline, t.locale) : t("No date")}</small></div>
+                <Tools name={g.name} onEdit={() => setForm({ start: g, id: g.id })} onDelete={() => removeRow("goals", g)} /></div>
+              <div style={{ marginTop: 12 }}><Meter plain value={percent(g.saved, g.target)} label={g.name} /></div>
+              <div className="ends-of"><strong className="num">{t("{amount} saved", { amount: rupees(g.saved) })}</strong><strong className="num">{Math.round(percent(g.saved, g.target))}% {t("of {amount}", { amount: rupees(g.target) })}</strong></div>
+              {!done && <div className="row-actions"><button type="button" className="button mint" onClick={() => setMoney(g)}><Emoji>➕</Emoji>{t("Add money")}</button></div>}
             </li>
           );
         })}</ul>

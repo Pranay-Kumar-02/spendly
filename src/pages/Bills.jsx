@@ -6,9 +6,9 @@ import { CATEGORIES } from "../lib/summary.js";
 import { m, useT } from "../i18n/index.js";
 import { dueText } from "../ui/Alerts.jsx";
 import { removeRow } from "../ui/EntryDialog.jsx";
+import { Emoji, Tile } from "../ui/emoji.jsx";
 import { FormDialog } from "../ui/Form.jsx";
-import { Icon } from "../ui/icons.jsx";
-import { Empty, Figures, Page, Section } from "../ui/Page.jsx";
+import { Empty, Hero, Page, Tools } from "../ui/Page.jsx";
 import { say } from "../ui/say.js";
 import { toast } from "../ui/toast.jsx";
 
@@ -17,7 +17,7 @@ const FIELDS = [
   { name: "name", label: m("Name"), type: "text", required: true, focus: true, max: 80 },
   { name: "amount", label: m("Amount"), type: "money", required: true },
   { name: "due_date", label: m("Due date"), type: "date", required: true },
-  { name: "category", label: m("Category"), type: "choice", options: BILL_TYPES },
+  { name: "category", label: m("Category"), type: "select", icons: true, options: BILL_TYPES },
 ];
 
 export default function Bills() {
@@ -41,24 +41,27 @@ export default function Bills() {
     } catch (error) { toast(say(error)); }
   };
   const again = (bill) => setForm({ start: { ...bill, due_date: bill.due_date ? nextDue(bill.due_date, "Monthly") : "" }, id: null });
-  const tools = (bill) => (
-    <span className="tools">
-      <button type="button" className="icon-button" onClick={() => setForm({ start: bill, id: bill.id })} aria-label={t("Change {name}", { name: bill.name })}><Icon name="edit" /></button>
-      <button type="button" className="icon-button" onClick={() => removeRow("bills", bill)} aria-label={t("Delete {name}", { name: bill.name })}><Icon name="trash" /></button>
-    </span>
-  );
+  const tools = (bill) => <Tools name={bill.name} onEdit={() => setForm({ start: bill, id: bill.id })} onDelete={() => removeRow("bills", bill)} />;
+  const late = open.filter((b) => b.due_date && b.due_date < day);
   return (
-    <Page title={t("Bills")} actions={<button type="button" className="button main-action" onClick={() => setForm({ start: { due_date: day }, id: null })}><Icon name="plus" />{t("Add bill")}</button>}>
-      {!bills.length ? <Empty title={t("No bills yet")} action={<button type="button" className="button" onClick={() => setForm({ start: { due_date: day }, id: null })}>{t("Add bill")}</button>}>{t("Add a bill with its due date. It shows in Alerts three days before, and Home sets the money aside.")}</Empty> : (
+    <Page title={t("Bills")} hero={bills.length > 0 && <Hero label={t("To pay")} value={rupees(total(open))}><p>{late.length ? <>{t("Late")}: <span className="num">{rupees(total(late))}</span></> : t("Unpaid bills: {count}", { count: open.length })}</p></Hero>}
+      actions={<button type="button" className="button main-action" onClick={() => setForm({ start: { due_date: day }, id: null })}><Emoji>➕</Emoji>{t("Add bill")}</button>}>
+      {!bills.length ? <Empty icon="📅" title={t("No bills yet")}>{t("Add a bill with its due date. It shows in Alerts three days before, and Home sets the money aside.")}</Empty> : (
         <>
-          <Figures items={[[t("To pay"), rupees(total(open))], [t("Late"), rupees(total(open.filter((b) => b.due_date && b.due_date < day))), open.some((b) => b.due_date && b.due_date < day) && "bad"]]} />
-          <Section title={t("To pay")}>
-            {open.length ? <ul className="lines">{open.map((b) => {
-              const days = b.due_date ? daysBetween(day, b.due_date) : null;
-              return <li key={b.id}><div className="row"><div className="what"><strong>{b.name}</strong><small className={days < 0 ? "bad" : days <= 3 && days !== null ? "warn" : ""}>{days === null ? t("No date") : days > 30 ? showDay(b.due_date, t.locale) : dueText(t, days)}</small></div><span className="amount num">{rupees(b.amount)}</span>{tools(b)}</div><div className="row-actions"><button type="button" className="button" onClick={() => pay(b)}><Icon name="check" />{t("Mark as paid")}</button></div></li>;
-            })}</ul> : <p className="soft">{t("Everything is paid.")}</p>}
-          </Section>
-          {paid.length > 0 && <Section title={t("Paid")}><ul className="lines">{paid.map((b) => <li key={b.id}><div className="row"><div className="what"><strong>{b.name}</strong><small>{showDay(b.due_date, t.locale) || t("No date")}</small></div><span className="amount num">{rupees(b.amount)}</span>{tools(b)}</div><div className="row-actions"><button type="button" className="button quiet" onClick={() => record(b)}>{t("Add to expenses")}</button><button type="button" className="button quiet" onClick={() => again(b)}>{t("Repeat next month")}</button></div></li>)}</ul></Section>}
+          <h2 className="heading">{t("To pay")}</h2>
+          {open.length ? <ul className="cards">{open.map((b) => {
+            const days = b.due_date ? daysBetween(day, b.due_date) : null;
+            const soon = days !== null && days <= 3;
+            return (
+              <li key={b.id} className={soon ? "urgent" : ""}><div className="row">
+                <button type="button" className="tick" onClick={() => pay(b)} aria-label={t("Mark as paid")}><i>✓</i></button>
+                <div className="what"><strong>{b.name}</strong><small>{t(b.category || "Other")} • <span className={days < 0 ? "bad" : soon ? "warn" : ""}>{days === null ? t("No date") : days > 30 ? showDay(b.due_date, t.locale) : dueText(t, days)}{soon && <Emoji> ⚠️</Emoji>}</span></small></div>
+                <span className="amount num out">{rupees(b.amount)}</span>{tools(b)}</div></li>
+            );
+          })}</ul> : <p className="note">{t("Everything is paid.")}</p>}
+          {paid.length > 0 && <><h2 className="heading" style={{ marginTop: 20 }}>{t("Paid")}</h2><ul className="cards">{paid.map((b) => (
+            <li key={b.id} className="done"><div className="row"><Tile>✅</Tile><div className="what"><strong>{b.name}</strong><small>{t(b.category || "Other")} • {showDay(b.due_date, t.locale) || t("No date")}</small></div><span className="amount num in">{rupees(b.amount)}</span>{tools(b)}</div>
+              <div className="row-actions"><button type="button" className="button" onClick={() => record(b)}>{t("Add to expenses")}</button><button type="button" className="button" onClick={() => again(b)}>{t("Repeat next month")}</button></div></li>))}</ul></>}
         </>
       )}
       {form && <FormDialog title={form.id ? t("Change bill") : t("Add bill")} submit={form.id ? t("Save changes") : t("Add bill")} fields={FIELDS} start={form.start} onClose={() => setForm(null)} onSave={(v) => actions.save("bills", form.id, form.id ? v : { ...v, is_paid: false })} />}

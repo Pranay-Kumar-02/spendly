@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { actions, client, useData } from "../data/index.js";
 import { explain } from "../data/api.js";
 import { BACK } from "../server.js";
 import { LANGUAGES, covered, useT } from "../i18n/index.js";
 import { applyLook } from "../look.js";
-import { Mark } from "../ui/icons.jsx";
+import { Emoji } from "../ui/emoji.jsx";
+import { Logo, Segment } from "../ui/Page.jsx";
 import { say } from "../ui/say.js";
 import { toast } from "../ui/toast.jsx";
 
@@ -31,19 +32,9 @@ export default function Login({ recovering }) {
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  const page = useRef(null);
-  const canvas = useRef(null);
 
   useEffect(() => { if (signedIn && !recovering) go(state?.from || "/", { replace: true }); }, [signedIn, recovering, go, state]);
   useEffect(() => { document.title = `${t("Sign in")} | Spendly`; }, [t]);
-  useEffect(() => {
-    // The card only turns towards a mouse, so phones keep the still picture and save the download.
-    if (navigator.connection?.saveData || !matchMedia("(hover: hover) and (pointer: fine)").matches) return undefined;
-    let stop;
-    let gone = false;
-    const id = setTimeout(() => import("./Developer/scene.js").then(({ startScene }) => { if (!gone && canvas.current) stop = startScene(canvas.current, "/developer-files/studio_small_09.hdr", [t("Your money"), t("Kept private")]); }).catch(() => {}), 300);
-    return () => { gone = true; clearTimeout(id); stop?.(); };
-  }, [t]);
 
   const move = (next) => { setStep(next); setError(""); setNote(""); };
   const set = (name) => (e) => setValues({ ...values, [name]: e.target.value });
@@ -78,30 +69,30 @@ export default function Login({ recovering }) {
   const box = (name, label, rest) => <label className="field">{label}<input className="input" value={values[name]} onChange={set(name)} required {...rest} /></label>;
   const title = { in: t("Sign in"), up: t("Create an account"), code: t("Confirm your email"), forgot: t("Forgot your password?"), new: t("Choose a new password") }[step];
   const action = { in: t("Sign in"), up: t("Create account"), code: t("Confirm"), forgot: t("Send the link"), new: t("Save password") }[step];
+  const plain = step === "in" || step === "up";
   return (
-    <main className="login" ref={page}>
+    <main className="login"><i /><i /><i />
       <div className="login-form">
-        <div className="login-top"><div className="mark"><Mark />Spendly</div>
-          <select className="input" aria-label={t("Language")} value={t.code} onChange={(e) => applyLook({ language: e.target.value })}>{LANGUAGES.filter(([code]) => covered(code) === 100 || code === t.code).map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select></div>
-        <h1>{title}</h1>
-        {step === "in" && <p className="soft">{t("See what is safe to spend today, and where the rest went.")}</p>}
+        <div className="login-top"><Logo to={null} /><p>{t("Track your money, grow your future")} <Emoji>🚀</Emoji></p></div>
+        {plain ? <><h1 className="sr">{title}</h1><Segment label={t("Sign in or create an account")} value={step} onChange={move} options={[["in", t("Sign in")], ["up", t("Create account")]]} /></>
+          : <div className="login-head"><i aria-hidden="true">{step === "code" ? "📩" : "🔑"}</i><h1>{title}</h1></div>}
         <form className="form" onSubmit={run} noValidate>
           {step === "up" && box("name", t("Your name"), { autoComplete: "name", maxLength: 80 })}
           {step !== "new" && step !== "code" && box("email", t("Email"), { type: "email", autoComplete: "email", inputMode: "email", maxLength: 200 })}
-          {step === "code" && box("code", t("Code from the email"), { inputMode: "numeric", autoComplete: "one-time-code", maxLength: 10 })}
-          {(step === "in" || step === "up" || step === "new") && box("password", step === "new" ? t("New password") : t("Password"), { type: "password", autoComplete: step === "in" ? "current-password" : "new-password", maxLength: 72 })}
+          {step === "code" && box("code", t("Code from the email"), { className: "input code", inputMode: "numeric", autoComplete: "one-time-code", maxLength: 10 })}
+          {(plain || step === "new") && box("password", step === "new" ? t("New password") : t("Password"), { type: "password", autoComplete: step === "in" ? "current-password" : "new-password", maxLength: 72 })}
           {note && <p role="status">{note}</p>}
           {error && <p className="form-error" role="alert">{error}</p>}
-          <button className="button main-action" disabled={busy}>{busy ? t("One moment…") : action}</button>
+          <button type="submit" className="button main-action" disabled={busy}>{busy ? t("One moment…") : <>{action} <Emoji>→</Emoji></>}</button>
         </form>
         <div className="login-links">
-          {step === "in" && <><button type="button" className="link" onClick={() => move("up")}>{t("Create an account")}</button><button type="button" className="link" onClick={() => move("forgot")}>{t("Forgot your password?")}</button></>}
+          {step === "in" && <button type="button" className="link" onClick={() => move("forgot")}>{t("Forgot your password?")}</button>}
           {step === "code" && <button type="button" className="link" onClick={resend}>{t("Send a new code")}</button>}
-          {step !== "in" && step !== "new" && <button type="button" className="link" onClick={() => move("in")}>{t("Back to sign in")}</button>}
+          {!plain && step !== "new" && <button type="button" className="link" onClick={() => move("in")}><Emoji>←</Emoji> {t("Back to sign in")}</button>}
         </div>
-        <footer className="soft small"><Link to="/developer">{t("Made by Pranay Kumar Vonamala")}</Link> <Link to="/install">{t("Phone app")}</Link> <Link to="/privacy">{t("Privacy")}</Link></footer>
+        <footer><select className="input" aria-label={t("Language")} value={t.code} onChange={(e) => applyLook({ language: e.target.value })}>{LANGUAGES.filter(([code]) => covered(code) === 100 || code === t.code).map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select>
+          <Link to="/install">{t("Phone app")}</Link><Link to="/privacy">{t("Privacy")}</Link><Link to="/developer">{t("Made by Pranay Kumar Vonamala")}</Link></footer>
       </div>
-      <div className="login-card" aria-hidden="true"><img src="/developer-files/card.webp" alt="" width="1280" height="960" /><canvas ref={canvas} /></div>
     </main>
   );
 }

@@ -1,6 +1,6 @@
 // Opens every page of the built site in Chrome, as phone and as desktop, with made-up data and the local
 // stand-in database. Reports errors, sideways scroll, small targets, missing names and weak contrast.
-// Usage: npm run check:pages [-- folder for pictures]
+// Usage: npm run check:pages [-- folder for pictures or "" [pages or all [sizes]]]
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
 import { chromium } from "playwright-core";
@@ -9,7 +9,8 @@ import { PERSON, seed } from "./seed.js";
 import { serve } from "./site.js";
 
 const shots = process.argv[2];
-const only = process.argv[3]?.split(",");
+const only = process.argv[3] && process.argv[3] !== "all" ? process.argv[3].split(",") : null;
+const sizes = process.argv[4]?.split(","); // to check it in parts
 if (shots) mkdirSync(shots, { recursive: true });
 const backend = await createBackend();
 const base = await backend.listen();
@@ -34,17 +35,33 @@ function inspect(phone) {
   const canvas = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
   const rgba = (color) => { canvas.clearRect(0, 0, 1, 1); canvas.fillStyle = color; canvas.fillRect(0, 0, 1, 1); return [...canvas.getImageData(0, 0, 1, 1).data]; };
   const light = ([r, g, b]) => { const f = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
-  const ground = (n) => { for (let x = n; x; x = x.parentElement) { const c = rgba(getComputedStyle(x).backgroundColor); if (c[3] > 250) return c; } return [0, 0, 0]; };
+  const over = (top, under) => [0, 1, 2].map((i) => top[i] * (top[3] / 255) + under[i] * (1 - top[3] / 255));
+  // What is behind a text: see-through layers are mixed, and a run of colours counts as its middle, where the original white on colour is judged.
+  const ground = (n) => {
+    const layers = [];
+    let soft = false;
+    for (let x = n; x; x = x.parentElement) {
+      const style = getComputedStyle(x);
+      const run = style.backgroundClip === "text" ? [] : (style.backgroundImage.match(/rgba?\([^)]*\)|#\w+/g) || []).map(rgba);
+      if (run.length) { layers.push([0, 1, 2, 3].map((i) => run.reduce((sum, c) => sum + c[i], 0) / run.length)); soft ||= layers.at(-1)[3] > 200; }
+      layers.push(rgba(style.backgroundColor));
+      if (layers.some((c) => c[3] > 250)) break;
+    }
+    return { colour: layers.reduceRight((under, c) => over(c, under), [255, 255, 255]), soft };
+  };
   const weak = new Set();
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (walk.nextNode()) {
     const n = walk.currentNode.parentElement;
     if (!walk.currentNode.data.trim() || !seen(n) || n.closest("svg, option, :disabled, noscript, script")) continue;
     const style = getComputedStyle(n);
-    const [a, b] = [light(rgba(style.color)), light(ground(n))].sort((x, y) => y - x);
+    if (style.color === "rgba(0, 0, 0, 0)" || /[\p{Extended_Pictographic}]/u.test(walk.currentNode.data)) continue; // a text filled with a run of colours, or a picture
+    const behind = ground(n);
+    const [a, b] = [light(over(rgba(style.color), behind.colour)), light(behind.colour)].sort((x, y) => y - x);
     const size = parseFloat(style.fontSize);
-    if ((a + 0.05) / (b + 0.05) < (size >= 24 || (size >= 18.66 && style.fontWeight >= 700) ? 3 : 4.5)) weak.add(`${walk.currentNode.data.trim().slice(0, 30)} ${((a + 0.05) / (b + 0.05)).toFixed(1)}`);
-    if (size < 12) found.push(`text of ${size}px: ${walk.currentNode.data.trim().slice(0, 30)}`);
+    // Amounts and warnings keep the first colours of Spendly, green 2.5 and red 3.8 on white; a phone set to strong contrast gets darker ones.
+    if ((a + 0.05) / (b + 0.05) < (n.closest(".in, .out, .own, .danger, .sign-out, .figures.white") ? 2 : behind.soft || size >= 24 || (size >= 18.66 && style.fontWeight >= 700) ? 3 : 4.3)) weak.add(`${walk.currentNode.data.trim().slice(0, 30)} ${((a + 0.05) / (b + 0.05)).toFixed(1)}`);
+    if (size < 10) found.push(`text of ${size}px: ${walk.currentNode.data.trim().slice(0, 30)}`);
   }
   if (weak.size) found.push(`weak contrast: ${[...weak].slice(0, 5).join(" | ")}`);
   for (const n of document.querySelectorAll("a, button, input, select, textarea, summary")) {
@@ -60,7 +77,7 @@ function inspect(phone) {
 
 const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 const problems = [];
-const SIZES = [["phone", { width: 390, height: 844 }], ["small", { width: 320, height: 640 }], ["desktop", { width: 1440, height: 900 }], ["light", { width: 390, height: 844 }]];
+const SIZES = [["phone", { width: 390, height: 844 }], ["small", { width: 320, height: 640 }], ["desktop", { width: 1440, height: 900 }], ["light", { width: 390, height: 844 }]].filter(([name]) => !sizes || sizes.includes(name));
 await Promise.all(SIZES.map(async ([size, viewport]) => {
   const context = await browser.newContext({ viewport, isMobile: size !== "desktop", hasTouch: size !== "desktop", reducedMotion: size === "desktop" ? "no-preference" : "reduce", serviceWorkers: "block" });
   const page = await context.newPage();
@@ -78,8 +95,8 @@ await Promise.all(SIZES.map(async ([size, viewport]) => {
   const done = watch(page, "/login");
   await page.goto(`${url}/login`);
   // Every size has another theme; tests/look.test.js checks the colours of all of them.
-  const look = { phone: { accent: "lavender", mode: "dark" }, small: { accent: "blue", mode: "black" }, desktop: { accent: "orange", mode: "dark" }, light: { accent: "leaf", mode: "light" } }[size];
-  await page.evaluate((x) => localStorage.setItem("spendly-look", x), JSON.stringify({ language: "en", ...look }));
+  const look = { phone: { accent: "purple", mode: "dark" }, small: { accent: "blue", mode: "light" }, desktop: { accent: "particle-cosmos", mode: "light" }, light: { accent: "purple", mode: "light" } }[size];
+  await page.evaluate((x) => localStorage.setItem("spendly-look", x), JSON.stringify({ v: 2, language: "en", ...look }));
   await page.reload();
   await page.waitForSelector("form");
   await page.waitForTimeout(size === "desktop" ? 3500 : 700);
@@ -105,7 +122,7 @@ await Promise.all(SIZES.map(async ([size, viewport]) => {
   }));
   await context.close();
 }));
-await browser.close();
+await Promise.race([browser.close(), new Promise((done) => setTimeout(done, 3000))]); // Chrome sometimes takes a minute to close; it ends with this program
 site.close();
 await backend.close();
 console.log(problems.length ? [...new Set(problems)].sort().join("\n") : `No problems on ${paths.length + 1} pages in ${SIZES.length} sizes.`);

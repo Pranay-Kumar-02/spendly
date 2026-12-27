@@ -6,6 +6,7 @@ import { rupees, total } from "../lib/money.js";
 import { CATEGORIES, INCOME_TYPES } from "../lib/summary.js";
 import { readStatement } from "../lib/statement.js";
 import { useT } from "../i18n/index.js";
+import { emojiOf } from "../ui/emoji.jsx";
 import { Page, Section } from "../ui/Page.jsx";
 import { say } from "../ui/say.js";
 import { toast } from "../ui/toast.jsx";
@@ -58,15 +59,15 @@ export default function Import() {
   };
   return (
     <Page title={t("Import a statement")} note={t("Choose a CSV statement from your bank. It is read on your device; only the entries you tick are saved.")}>
-      <label className="button main-action file">{list ? t("Choose another file") : t("Choose a CSV file")}<input type="file" className="sr" accept=".csv,.txt,text/csv,text/plain" onChange={open} /></label>
+      <label className="button main-action file" style={{ width: "100%", marginBottom: 16 }}><span aria-hidden="true">📥</span>{list ? t("Choose another file") : t("Choose a CSV file")}<input type="file" className="sr" accept=".csv,.txt,text/csv,text/plain" onChange={open} /></label>
       {problem && <p className="form-error" role="alert" style={{ marginTop: "1rem" }}>{problem}</p>}
-      {!list && <p className="soft" style={{ marginTop: "1rem", maxWidth: "56ch" }}>{t("Most banks offer CSV next to PDF when you download a statement. Dates like 05/12/2026 are read as 5 December.")}</p>}
+      {!list && <p className="card soft small">{t("Most banks offer CSV next to PDF when you download a statement. Dates like 05/12/2026 are read as 5 December.")}</p>}
       {list && <Section title={info.name} side={<span className="soft small">{[info.double > 0 && t("Already recorded, not ticked: {count}", { count: info.double }), info.skipped > 0 && t("Lines that are not payments: {count}", { count: info.skipped })].filter(Boolean).join(". ")}</span>}>
         <div className="table-wrap"><table className="import"><thead><tr><th><input type="checkbox" aria-label={t("Tick all")} checked={chosen.length === list.length} onChange={(e) => setList(list.map((x) => ({ ...x, on: e.target.checked })))} /></th><th>{t("Date")}</th><th>{t("Note")}</th><th>{t("Category")}</th><th className="num">{t("Amount")}</th></tr></thead>
           <tbody>{list.slice(0, shown).map((e) => <tr key={e.id} className={e.on ? "" : "off"}>
             <td><input type="checkbox" checked={e.on} aria-label={`${e.description || t("Entry")} ${rupees(e.amount)}`} onChange={(x) => change(e.id, { on: x.target.checked })} /></td>
             <td className="num" style={{ textAlign: "start" }}>{showDay(e.date, t.locale)}</td><td className="note">{e.description}{e.duplicate && <small className="warn"> {t("Already recorded")}</small>}</td>
-            <td><select className="input" aria-label={t("Category")} value={e.category || e.type} onChange={(x) => change(e.id, { [e.kind === "expenses" ? "category" : "type"]: x.target.value })}>{(e.kind === "expenses" ? CATEGORIES : INCOME_TYPES).map((c) => <option key={c} value={c}>{t(c)}</option>)}</select></td>
+            <td><select className="input" aria-label={t("Category")} value={e.category || e.type} onChange={(x) => change(e.id, { [e.kind === "expenses" ? "category" : "type"]: x.target.value })}>{(e.kind === "expenses" ? CATEGORIES : INCOME_TYPES).map((c) => <option key={c} value={c}>{emojiOf(c)} {t(c)}</option>)}</select></td>
             <td className={`num ${e.kind === "income" ? "good" : ""}`}>{e.kind === "income" ? "+" : "−"}{rupees(e.amount)}</td></tr>)}</tbody></table></div>
         {list.length > shown && <p style={{ marginTop: "1rem" }}><button type="button" className="button" onClick={() => setShown(shown + STEP)}>{t("Show {count} more", { count: Math.min(STEP, list.length - shown) })}</button></p>}
         <div className="save-bar" style={{ alignItems: "center", flexWrap: "wrap" }}><button type="button" className="button main-action" disabled={busy || !chosen.length} onClick={save}>{busy ? t("Saving…") : t("Add {count} entries", { count: chosen.length })}</button><span className="soft num">{t("Money in")} {rupees(total(chosen.filter((e) => e.kind === "income")))}{t.comma}{t("Money out")} {rupees(total(chosen.filter((e) => e.kind === "expenses")))}</span></div>

@@ -18,7 +18,7 @@ const PATHS = {
 };
 export const Icon = ({ name }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={PATHS[name]} /></svg>;
 
-/** Two ledger lines and the stroke of a rupee sign. */
+/** The app icon: a rupee sign on purple to pink. */
 export const Mark = () => (
-  <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="currentColor" /><path d="M9 9h14M9 14.5h14M9 9h4.5a5.5 5.5 0 0 1 0 11H9l9 6" fill="none" stroke="var(--on-accent)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+  <svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="mark" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#7C3AED" /><stop offset="1" stopColor="#EC4899" /></linearGradient></defs><rect width="32" height="32" rx="7" fill="url(#mark)" /><path d="M9 9h14M9 14.5h14M9 9h4.5a5.5 5.5 0 0 1 0 11H9l9 6" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
 );

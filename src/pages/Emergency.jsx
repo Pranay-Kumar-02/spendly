@@ -2,9 +2,9 @@ import { useState } from "react";
 import { actions, useRows } from "../data/index.js";
 import { add, percent, rupees } from "../lib/money.js";
 import { m, useT } from "../i18n/index.js";
+import { Emoji } from "../ui/emoji.jsx";
 import { FormDialog } from "../ui/Form.jsx";
-import { Icon } from "../ui/icons.jsx";
-import { Empty, Figures, Meter, Page } from "../ui/Page.jsx";
+import { Empty, Figures, Hero, Meter, Page, Section } from "../ui/Page.jsx";
 import { toast } from "../ui/toast.jsx";
 
 const FIELDS = [
@@ -24,13 +24,17 @@ export default function Emergency() {
   };
   const months = fund?.monthly_expense > 0 ? fund.saved / fund.monthly_expense : null;
   return (
-    <Page narrow title={t("Emergency fund")} note={t("Money kept aside for a lost job, a hospital bill or a repair.")} actions={fund && <button type="button" className="button" onClick={() => setForm("setup")}>{t("Change")}</button>}>
-      {!fund ? <Empty title={t("No fund yet")} action={<button type="button" className="button main-action" onClick={() => setForm("setup")}>{t("Set up the fund")}</button>}>{t("Say what one month costs and how much you want to reach.")}</Empty> : (
+    <Page title={t("Emergency fund")} note={t("Money kept aside for a lost job, a hospital bill or a repair.")}
+      hero={fund && <Hero className="fire" label={t("Emergency fund")} value={rupees(fund.saved)}><p>{t("of {amount}", { amount: rupees(fund.target) })}</p></Hero>}>
+      {!fund ? <Empty icon="🆘" title={t("No fund yet")} action={<button type="button" className="button main-action" onClick={() => setForm("setup")}>{t("Set up the fund")}</button>}>{t("Say what one month costs and how much you want to reach.")}</Empty> : (
         <>
-          <div className="today"><h2>{t("Covers")}</h2><span className="big num">{months === null ? "—" : months.toFixed(1)}</span><p className="soft">{months === null ? t("Add what one month costs to see this.") : t("months of expenses")}</p></div>
-          <div style={{ margin: "1.5rem 0 1.25rem" }}><Meter plain value={percent(fund.saved, fund.target)} label={t("Progress")} /></div>
-          <Figures items={[[t("Saved"), rupees(fund.saved)], [t("Goal"), rupees(fund.target)], [t("Still needed"), rupees(Math.max(add(fund.target, -fund.saved), 0))]]} />
-          <div className="row-actions" style={{ marginTop: "1.5rem" }}><button type="button" className="button main-action" onClick={() => setForm("add")}><Icon name="plus" />{t("Add money")}</button><button type="button" className="button" onClick={() => setForm("take")}>{t("Take money out")}</button></div>
+          <Section title={t("Progress")} side={<span className="badge">{Math.round(percent(fund.saved, fund.target))}%</span>}>
+            <div className="fire-bar"><Meter plain value={percent(fund.saved, fund.target)} label={t("Progress")} /></div>
+            <div className="ends-of"><span className="num">{t("{amount} saved", { amount: rupees(fund.saved) })}</span><span>{t("Still needed")} <span className="num">{rupees(Math.max(add(fund.target, -fund.saved), 0))}</span></span></div>
+          </Section>
+          <Figures items={[[t("Covers"), months === null ? "—" : t("{months} months", { months: months.toFixed(1) }), "amber"], [t("What you need for one month"), rupees(fund.monthly_expense), "red"]]} />
+          <div className="actions"><button type="button" className="button main-action" onClick={() => setForm("add")}><Emoji>➕</Emoji>{t("Add money")}</button><button type="button" className="button" onClick={() => setForm("take")}>{t("Take money out")}</button></div>
+          <button type="button" className="button" style={{ width: "100%" }} onClick={() => setForm("setup")}><Emoji>✏️</Emoji>{t("Change")}</button>
         </>
       )}
       {form === "setup" && <FormDialog title={t("Emergency fund")} submit={t("Save fund")} fields={FIELDS} start={fund} onClose={() => setForm(null)} onSave={(v) => actions.save("emergency", fund?.id, { ...v, updated_at: new Date().toISOString() })} />}
