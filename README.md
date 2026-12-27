@@ -4,7 +4,7 @@ Spendly keeps track of spending, budgets, bills and savings goals in rupees. Its
 
 Write or say `chai 20, auto 150, kal Swiggy 340` in English, Hindi, Telugu or a mix, and it becomes three entries to check. A small model made for Spendly finds the categories on your own device: no online AI service and no AI key.
 
-**Website:** https://spendly-eosin.vercel.app
+**Website:** https://spendly-ai.vercel.app
 
 What each version brings is in [CHANGELOG.md](CHANGELOG.md).
 
@@ -22,7 +22,7 @@ All pictures show made-up data.
 
 | On | How |
 | --- | --- |
-| Any browser | Open the [website](https://spendly-eosin.vercel.app) and make an account |
+| Any browser | Open the [website](https://spendly-ai.vercel.app) and make an account |
 | Android | Open the website in Chrome, tap the three dots, then **Add to home screen** and **Install** |
 | Android, as a file | Appears under **Phone app** on the website and in [Releases](https://github.com/Pranay-Kumar-02/spendly/releases) once the first version, 2.0.0, is published. For Android 8 and newer |
 | iPhone, iPad | Open the website in Safari, tap **Share**, then **Add to Home Screen** |
@@ -62,7 +62,7 @@ Each theme takes its colour from a banknote and its line drawing from the back o
 - Your entries are stored in the database under your account. Its access rules keep every other user out. The developer runs the database and could technically open it, as with most online services.
 - Sorting what you write, bank messages, the forecast and the advisor run on your device.
 - Speech is written down by your phone or browser, which may send the sound to its maker.
-- You can delete all entries or your whole account in Settings. The website's [privacy page](https://spendly-eosin.vercel.app/privacy) says what is kept where.
+- You can delete all entries or your whole account in Settings. The website's [privacy page](https://spendly-ai.vercel.app/privacy) says what is kept where.
 - The PIN keeps others out of the open app. It does not encrypt what is stored on the device.
 
 ## Not ready yet
