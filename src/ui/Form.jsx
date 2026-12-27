@@ -85,7 +85,7 @@ export function Form({ fields, start = {}, submit, danger, intro, onSave, onClos
     <form className="form" ref={form} onSubmit={save} noValidate>
       {intro && <p>{intro}</p>}
       {fields.map((f) => <Field key={f.name} field={f} value={values[f.name]} error={errors[f.name]} onChange={(v) => { setValues({ ...values, [f.name]: v }); if (errors[f.name]) setErrors({ ...errors, [f.name]: undefined }); }} />)}
-      {children}
+      {typeof children === "function" ? children(values) : children}
       {problem && <p className="form-error" role="alert">{problem}</p>}
       <div className="ends">
         {onClose && <button type="button" className="button quiet" onClick={onClose}>{t("Cancel")}</button>}

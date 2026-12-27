@@ -81,6 +81,17 @@ describe("payments from notifications", () => {
     expect(add).toMatchObject([{ amount: 640, label: "Transport" }]);
     expect(ask.map((x) => [x.amount, Boolean(x.off), Boolean(x.moved)])).toEqual([[5000, false, false], [340, false, false]]);
   });
+  it("offers to settle a shared bill when a friend pays back, instead of counting it as income", () => {
+    const rows = { ...NOTHING.rows, shares: [{ id: "s", person: "Ravi", amount: 300, owed_to_me: true, settled: false }] };
+    expect(run([gpay("Ravi Kumar paid you ₹300")], START, { rows })).toMatchObject({ add: [], ask: [{ back: ["s"], amount: 300 }] });
+    expect(run([gpay("Ravi Kumar paid you ₹310")], START, { rows }).ask[0].back).toBeUndefined();
+    const twice = run([gpay("Ravi Kumar paid you ₹300"), gpay("Ravi Kumar paid you ₹300", { at: at + 3600000 })], START, { rows });
+    expect(twice.ask.map((x) => x.back)).toEqual([["s"], undefined]); // one share is settled once
+  });
+  it("knows a subscription that is booked already, also when the bank is two days late", () => {
+    const rows = { income: [], expenses: [{ date: "2026-12-22", amount: 649, subscription_id: "x" }] };
+    expect(run([sms(debit(649, "NETFLIX", 635912345678))], START, { rows })).toMatchObject({ add: [], ask: [{ known: true, off: true }] });
+  });
   it("does nothing the second time it sees the same notification", () => {
     const item = sms(debit(340, "SWIGGY", 635912345678));
     expect(all(run([item], run([item], START)))).toHaveLength(0);
@@ -88,15 +99,15 @@ describe("payments from notifications", () => {
 });
 
 describe("the list on the phone", () => {
-  const make = (items, { fail, on = true } = {}) => {
+  const make = (items, { fail, on = true, shares = [] } = {}) => {
     const disk = new Map();
-    const box = { items: [...items], on };
+    const box = { items: [...items], on, settled: [] };
     const sent = [];
     let hear;
-    let state = { status: "ready", user: { id: "u" }, rows: { expenses: [], income: [] } };
+    let state = { status: "ready", user: { id: "u" }, rows: { expenses: [], income: [], shares } };
     const store = {
       get: () => state, listen: (f) => { hear = f; return () => {}; },
-      actions: { addTogether: async (list) => { if (fail?.()) throw new Error("server"); sent.push(...list); return { stored: list.map(({ table, id }) => ({ table, id })), failed: [], waiting: 0 }; } },
+      actions: { settle: async (ids) => { box.settled.push(...ids); }, addTogether: async (list) => { if (fail?.()) throw new Error("server"); sent.push(...list); return { stored: list.map(({ table, id }) => ({ table, id })), failed: [], waiting: 0 }; } },
     };
     const phone = { state: async () => ({ available: true, allowed: true, on: box.on }), list: async () => ({ items: box.items }), done: async ({ ids }) => { box.items = box.items.filter((x) => !ids.includes(x.id)); }, turn: async ({ on: next }) => { box.on = next; if (!next) box.items = []; }, open: vi.fn() };
     const open = () => createCaught({ store, phone, loadAi: async () => ai, keep: async (k, v) => { disk.set(k, structuredClone(v)); }, kept: async (k) => structuredClone(disk.get(k)), newId });
@@ -130,6 +141,22 @@ describe("the list on the phone", () => {
     await list.save();
     expect(it.sent).toMatchObject([{ table: "expenses", values: { amount: 2000, category: "Rent", description: "Meena Devi" } }]);
     expect(list.get().ask).toEqual([]);
+  });
+  it("settles a shared bill, unless a category was chosen by hand", async () => {
+    const shares = [{ id: "s", person: "Ravi", amount: 500, owed_to_me: true, settled: false }];
+    const it = make([gpay("Ravi Kumar paid you ₹500")], { shares });
+    const list = it.open();
+    list.start();
+    await list.settled();
+    expect(await list.save()).toMatchObject({ settled: 1 });
+    expect([it.box.settled, it.sent]).toEqual([["s"], []]);
+    const other = make([gpay("Ravi Kumar paid you ₹500")], { shares });
+    const second = other.open();
+    second.start();
+    await second.settled();
+    await second.change(second.get().ask[0].id, { label: "+Freelance", sure: true });
+    await second.save();
+    expect([other.box.settled, other.sent.length]).toEqual([[], 1]);
   });
   it("catches nothing while it is off, and signing out switches it off", async () => {
     const off = make([sms(debit(340, "SWIGGY", 635912345678))], { on: false });

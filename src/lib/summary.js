@@ -119,9 +119,10 @@ export function health({ income, expenses, budget, emergency, cards = [], today 
 }
 
 /** What the bell shows. Nothing here is stored; it is worked out from the data each time. */
-export function alerts({ expenses, budget, limits = {}, bills, subscriptions, cards, today, prefs = {} }) {
+export function alerts({ expenses, budget, limits = {}, bills, subscriptions, cards, today, prefs = {}, ahead = null }) {
   const list = [];
   const month = inMonth(expenses, monthOf(today));
+  if (ahead && prefs.budget_alerts !== false) list.push({ ...ahead, id: "ahead", kind: "ahead", limit: ahead.kind, to: "/advisor" });
   if (prefs.budget_alerts !== false) {
     const used = percent(total(month), budget);
     if (budget > 0 && used >= 80) list.push({ id: "budget", kind: used > 100 ? "over" : "near", used, to: "/budget" });

@@ -3,7 +3,7 @@ import { m } from "./i18n/index.js";
 // What the More page lists: path, name, picture and its colour. Every page is its own file and is loaded when it is opened.
 export const GROUPS = [
   [m("Finance Tools"), [["/sip", m("SIP Calculator"), "📈", "#10B981"], ["/loans", m("Loan and EMI"), "🏠", "#3B82F6"], ["/creditcard", m("Credit cards"), "💳", "#EC4899"], ["/income", m("Income"), "💰", "#F59E0B"], ["/budget", m("Budget"), "🏦", "#7C3AED"], ["/subscriptions", m("Subscriptions"), "🤖", "#8B5CF6"], ["/advisor", m("AI Financial Advisor"), "🧠", "#D946EF"]]],
-  [m("Goals & Planning"), [["/goals", m("Goals"), "🎯", "#8B5CF6"], ["/bills", m("Bills"), "📅", "#EF4444"], ["/emergency", m("Emergency fund"), "🆘", "#F97316"], ["/networth", m("Net worth"), "💎", "#06B6D4"]]],
+  [m("Goals & Planning"), [["/goals", m("Goals"), "🎯", "#8B5CF6"], ["/bills", m("Bills"), "📅", "#EF4444"], ["/split", m("Split bills"), "👥", "#10B981"], ["/emergency", m("Emergency fund"), "🆘", "#F97316"], ["/networth", m("Net worth"), "💎", "#06B6D4"]]],
   [m("Calculators"), [["/tax", m("Income tax"), "🧾", "#6B7280"], ["/gst", m("GST"), "🧮", "#10B981"]]],
   [m("Account"), [["/settings", m("Settings"), "⚙️", "#7C3AED"], ["/import", m("Import a statement"), "📥", "#3B82F6"], ["/install", m("Phone app"), "📱", "#EC4899"], ["/privacy", m("Privacy"), "🔒", "#10B981"], ["/developer", m("Developer"), "👤", "#3B82F6"]]],
 ];
@@ -15,7 +15,7 @@ export const PAGES = {
   "/networth": () => import("./pages/NetWorth.jsx"), "/loans": () => import("./pages/Loans.jsx"), "/sip": () => import("./pages/Sip.jsx"),
   "/gst": () => import("./pages/Gst.jsx"), "/tax": () => import("./pages/Tax.jsx"), "/import": () => import("./pages/Import.jsx"),
   "/install": () => import("./pages/Install.jsx"), "/settings": () => import("./pages/Settings.jsx"), "/developer": () => import("./pages/Developer.jsx"),
-  "/privacy": () => import("./pages/Privacy.jsx"),
+  "/split": () => import("./pages/Split.jsx"), "/privacy": () => import("./pages/Privacy.jsx"),
 };
 /** These work without an account. */
 export const OPEN = ["/developer", "/install", "/privacy"];

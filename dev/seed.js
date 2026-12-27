@@ -32,6 +32,7 @@ export async function seed(backend, url, { full = true } = {}) {
     post("/rest/v1/subscriptions", [own({ name: "Music", amount: 119, category: "Entertainment", cycle: "Monthly", next_date: addDays(day, 5), billing_day: +addDays(day, 5).slice(8) }), own({ name: "Gym", amount: 9000, category: "Health", cycle: "Yearly", next_date: addDays(day, 90), billing_day: +addDays(day, 90).slice(8) })], token),
     post("/rest/v1/goals", [own({ name: "Trip to Ladakh", target: 60000, saved: 21500, deadline: addDays(day, 160) }), own({ name: "New laptop", target: 70000, saved: 70000 })], token),
     post("/rest/v1/creditcards", [own({ card_name: "Everyday card", bank: "Example Bank", limit: 100000, used: 34000, due_amount: 12400, due_date: addDays(day, 9) })], token),
+    post("/rest/v1/shares", [["Ravi", 450, "Dinner out", -4], ["Ravi", 120, "Cinema", -2], ["Meena", 300, "Groceries", -6, false], ["Ravi", 200, "Lunch", -30, true, true]].map(([person, amount, note, back, owed_to_me = true, settled = false]) => own({ person, amount, note, date: addDays(day, back), owed_to_me, settled })), token),
     post("/rest/v1/emergency", own({ target: 180000, saved: 74000, monthly_expense: 30000 }), token),
     post("/rest/v1/networth", own({ assets: { cash: 84000, stocks: 120000, gold: 60000, pf: 95000 }, liabilities: { education_loan: 150000, credit_card: 34000 }, updated_at: new Date().toISOString() }), token),
   ]);

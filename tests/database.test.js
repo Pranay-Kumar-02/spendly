@@ -4,14 +4,15 @@ import { createBackend } from "../dev/backend/server.js";
 
 const A = "11111111-1111-4111-8111-111111111111";
 const B = "22222222-2222-4222-8222-222222222222";
-const files = ["../supabase/migrations/20261225120000_spendly.sql", "../supabase/migrations/20261226150000_delete_account.sql", "./data/first-version.sql", "./data/live-version.sql"];
+const files = ["../supabase/migrations/20261225120000_spendly.sql", "../supabase/migrations/20261226150000_delete_account.sql", "../supabase/migrations/20261227180000_shares.sql", "./data/first-version.sql", "./data/live-version.sql"];
 let migration;
+let shares;
 let first;
 let live;
 beforeAll(async () => {
-  let added;
-  [migration, added, first, live] = await Promise.all(files.map((f) => readFile(new URL(f, import.meta.url), "utf8")));
-  migration += added;
+  let more;
+  [migration, more, shares, first, live] = await Promise.all(files.map((f) => readFile(new URL(f, import.meta.url), "utf8")));
+  migration += more + shares;
 });
 
 const as = (db, user, work) =>
@@ -71,7 +72,7 @@ ${old}\n${migration}\n${migration}` }); // twice on purpose
       const rows = {
         expenses: "(user_id, amount) values ($1, 5)", income: "(user_id, amount) values ($1, 5)", goals: "(user_id, target) values ($1, 5)",
         bills: "(user_id, amount) values ($1, 5)", creditcards: '(user_id, "limit") values ($1, 5)', emergency: "(user_id, target) values ($1, 5)",
-        subscriptions: "(user_id, amount) values ($1, 5)", networth: "(user_id) values ($1)", settings: "(id) values ($1)", budgets: "(id) values ($1)",
+        subscriptions: "(user_id, amount) values ($1, 5)", networth: "(user_id) values ($1)", shares: "(user_id, person, amount) values ($1, 'Ravi', 5)", settings: "(id) values ($1)", budgets: "(id) values ($1)",
       };
       for (const [table, insert] of Object.entries(rows)) {
         const owner = ["settings", "budgets"].includes(table) ? "id" : "user_id";

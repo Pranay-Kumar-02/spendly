@@ -12,3 +12,4 @@ export async function share(name, blob) {
   const { uri } = await Filesystem.writeFile({ path: name, data: await base64(blob), directory: Directory.Cache });
   try { await Share.share({ title: name, files: [uri] }); } catch (error) { if (!/cancel/i.test(error?.message)) throw error; }
 }
+export const shareText = (text) => Share.share({ text });

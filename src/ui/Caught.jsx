@@ -19,7 +19,8 @@ export function Caught() {
   const save = async () => {
     setBusy(true);
     try {
-      const { stored = [], failed = [], problem } = (await caught().save()) || {};
+      const { stored = [], failed = [], problem, settled = 0 } = (await caught().save()) || {};
+      if (settled) toast(t("Shared bills settled: {count}", { count: settled }));
       const undo = async () => { for (const { table, id } of stored) await actions.remove(table, { id }); };
       if (stored.length) toast(t("Entries added: {count}", { count: stored.length }), { undo: () => undo().catch((error) => toast(say(error))) });
       if (failed.length) toast(say(problem));

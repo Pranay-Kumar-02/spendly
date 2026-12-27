@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { add, parseAmount, percent, rupees, shortRupees, total } from "../src/lib/money.js";
-import { gst, loan, sip } from "../src/lib/calculators.js";
+import { gst, loan, payMore, sip } from "../src/lib/calculators.js";
 import { incomeTax } from "../src/lib/tax.js";
 
 describe("sums", () => {
@@ -70,4 +70,24 @@ describe("income tax", () => {
     }
   });
   it("has no tax without income", () => expect(incomeTax({ income: 0 })).toBeNull());
+});
+
+describe("paying more on a loan", () => {
+  it("agrees with the formula for the number of instalments", () => {
+    const [p, rate, years, extra] = [1000000, 8.5, 20, 2000];
+    const plan = loan(p, rate, years);
+    const i = rate / 1200;
+    const each = (p * i) / (1 - (1 + i) ** -240) + extra;
+    const months = Math.ceil(-Math.log(1 - (p * i) / each) / Math.log(1 + i));
+    const more = payMore(p, rate, years, extra);
+    expect([more.months, more.sooner]).toEqual([months, 240 - months]);
+    expect(more.saved).toBeGreaterThan(0);
+    expect(more.saved).toBeLessThan(plan.interest);
+  });
+  it("works without interest, for a large extra, and gives nothing for no extra", () => {
+    expect(payMore(12000, 0, 1, 1000)).toEqual({ months: 6, sooner: 6, saved: 0 });
+    expect(payMore(12000, 12, 1, 999999)).toMatchObject({ months: 1, sooner: 11 });
+    expect(payMore(12000, 12, 1, 0)).toBeNull();
+    expect(payMore(0, 12, 1, 50)).toBeNull();
+  });
 });

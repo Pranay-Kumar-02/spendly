@@ -25,6 +25,17 @@ export function loan(principal, yearlyRate, years) {
   };
 }
 
+/** What a loan saves when `extra` is paid on top of every instalment. */
+export function payMore(principal, yearlyRate, years, extra) {
+  const plan = loan(principal, yearlyRate, years);
+  if (!plan || !(extra > 0)) return null;
+  const rate = yearlyRate / 1200;
+  const each = (rate === 0 ? principal / plan.months : (principal * rate) / -Math.expm1(-plan.months * Math.log1p(rate))) + extra;
+  let [balance, interest, months] = [principal, 0, 0];
+  while (balance > 0.005) { const due = balance * rate; interest += due; balance += due - each; months++; }
+  return { months, sooner: plan.months - months, saved: round(Math.max(plan.interest - interest, 0)) };
+}
+
 /** Monthly investment, paid at the start of each month, at a steady return. */
 export function sip(monthly, yearlyRate, years) {
   const months = Math.round(years * 12);

@@ -73,14 +73,17 @@ export function createCaught({ store, phone, loadAi, keep, kept, onAdded = () =>
     turn: (on) => inTurn(async () => { await phone.turn({ on }); set({ on }); if (!on) await remember({ ask: [] }); }),
     setAuto: (auto) => inTurn(() => remember({ auto })),
     open: () => phone.open(),
-    change: (id, value) => inTurn(() => remember({ ask: past.ask.map((x) => (x.id === id ? { ...x, ...value, touched: true } : x)) })),
+    change: (id, value) => inTurn(() => remember({ ask: past.ask.map((x) => (x.id === id ? { ...x, ...value, ...(value.label && { back: undefined }), touched: true } : x)) })),
     drop: () => inTurn(() => remember({ ask: [] })),
     /** Stores what is not left out. What is left out is gone from the list too. */
     save: () => inTurn(async () => {
+      // A friend who pays back is no income: it settles the shared bill. A category chosen by hand says otherwise.
+      const back = past.ask.filter((x) => !x.off && x.back);
+      for (const x of back) { await store.actions.settle(x.back); await remember({ ask: past.ask.filter((y) => y.id !== x.id) }); }
       const chosen = past.ask.filter((x) => !x.off);
       const added = new Set(chosen.map((x) => x.notice));
       await remember({ adding: [...past.adding, ...chosen], ask: [], seen: past.seen.map((x) => (added.has(x.id) ? { ...x, added: true } : x)) });
-      return send();
+      return { ...(await send()), settled: back.length };
     }),
   };
 }

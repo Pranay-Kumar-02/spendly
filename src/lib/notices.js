@@ -1,6 +1,7 @@
 // Decides what becomes of the payment notifications that the phone has caught: which are payments, which tell of
 // the same payment, which are clear enough to be added, and which the person has to look at.
-import { dayOf } from "./dates.js";
+import { dayOf, daysBetween } from "./dates.js";
+import { settles } from "./shares.js";
 
 /** A bank and a payment app tell of the same payment within this time. */
 const TOGETHER = 10 * 60000;
@@ -65,11 +66,15 @@ export function sortOut(items, past, { rows, ai, lesson, auto, newId }) {
     // Typed in by hand before: more such rows than the notifications have made themselves
     const byHand = rows[note.income ? "income" : "expenses"].filter((r) => r.date === entry.date && r.amount === entry.amount).length;
     const byNotice = seen.filter((x) => x.added && x.amount === note.amount && x.date === note.date && x.income === note.income).length;
-    const known = byHand > byNotice;
+    // A subscription is booked on its own day, and the bank may take the money a little earlier or later.
+    const booked = !note.income && rows.expenses.some((r) => r.subscription_id && r.date && r.amount === entry.amount && Math.abs(daysBetween(r.date, entry.date)) <= 3);
+    const known = byHand > byNotice || booked;
     seen.push(note);
     const fromBank = !item.sms || FROM_BANK.test(item.title || "");
+    const taken = new Set(ask.flatMap((x) => x.back || []));
+    const back = !known && settles({ description: entry.description, amount: entry.amount, income: note.income }, rows.shares || [], taken);
     const moved = MOVED.test(words) && !CARD_USED.test(words);
-    const next = { ...entry, id: newId(), notice: item.id, app: item.app, fromBank, ...(CASH.test(words) && { cash: true }), ...(moved && { moved: true, off: true }), ...(known && { known: true, off: true }) };
+    const next = { ...entry, id: newId(), notice: item.id, app: item.app, fromBank, ...(CASH.test(words) && { cash: true }), ...(moved && { moved: true, off: true }), ...(back && { back }), ...(known && { known: true, off: true }) };
     ask.push(next);
   }
   if (auto) for (const entry of [...ask]) {
@@ -82,4 +87,4 @@ export function sortOut(items, past, { rows, ai, lesson, auto, newId }) {
   return { seen: seen.slice(-MOST_SEEN), ask, add };
 }
 /** Only what leaves no question is added without asking. "Tea with Ravi" does not make every payment to Ravi food, and cash may be typed in again when it is spent. */
-export const isClear = (e) => Boolean(e.sure && !e.partly && !e.cash && !e.doubt && !e.off && e.fromBank && e.description);
+export const isClear = (e) => Boolean(e.sure && !e.partly && !e.cash && !e.back && !e.doubt && !e.off && e.fromBank && e.description);

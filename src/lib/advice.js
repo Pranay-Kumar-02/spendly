@@ -1,6 +1,7 @@
 // Tips and answers worked out on the device from the person's own figures. No AI and no network.
 import { add, percent, rupees, total } from "./money.js";
 import { addMonths, monthOf } from "./dates.js";
+import { shortage } from "./forecast.js";
 import { byCategory, inMonth, safeToSpend, totals } from "./summary.js";
 
 const PER_MONTH = { Weekly: 52 / 12, Monthly: 1, Quarterly: 1 / 3, Yearly: 1 / 12 };
@@ -23,6 +24,7 @@ export function summarise({ rows, budget, today }) {
   };
 }
 
+export const RUNS_OUT = { budget: "The budget runs out around {day}.", income: "This month's income runs out around {day}." };
 /** Each tip is a text with gaps, so it can be translated, and the values for the gaps. */
 export function tips({ rows, budget, today }) {
   const list = [];
@@ -30,6 +32,8 @@ export function tips({ rows, budget, today }) {
   const put = (id, text, values, to) => list.push({ id, text, values, to });
   if (s.budget && s.spending > s.budget) put("over", "You are {amount} over this month's budget. Pause what can wait until next month.", { amount: rupees(add(s.spending, -s.budget)) }, "/budget");
   if (s.income > 0 && s.spending > s.income) put("more", "This month {amount} more went out than came in.", { amount: rupees(add(s.spending, -s.income)) }, "/reports");
+  const ahead = shortage({ rows, budget: s.budget || 0, today });
+  if (ahead) put("ahead", RUNS_OUT[ahead.kind], { day: ahead.runsOut }, "/advisor");
   const before = byCategory(inMonth(rows.expenses, addMonths(s.month, -1)));
   const jump = s.categories.map((c) => ({ ...c, was: before.find((b) => b.name === c.name)?.amount || 0 })).filter((c) => c.was > 0 && c.amount > c.was * 1.25).sort((a, b) => b.amount - b.was - (a.amount - a.was))[0];
   if (jump) put("jump", "{category} is {amount} higher than in all of last month.", { category: jump.name, amount: rupees(add(jump.amount, -jump.was)) }, "/reports");
