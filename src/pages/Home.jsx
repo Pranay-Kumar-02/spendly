@@ -1,22 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useData } from "../data/index.js";
-import { addDays, daysInMonth, monthOf, showDay, showMonth, today } from "../lib/dates.js";
-import { add, rupees, total } from "../lib/money.js";
+import { addDays, daysBetween, daysInMonth, monthOf, showDay, showMonth, today } from "../lib/dates.js";
+import { add, percent, rupees, total } from "../lib/money.js";
 import { byCategory, inMonth, safeToSpend, totals } from "../lib/summary.js";
 import { tips } from "../lib/advice.js";
 import { m, useT } from "../i18n/index.js";
-import { AlertsButton, dueText } from "../ui/Alerts.jsx";
-import { Bars } from "../ui/charts.jsx";
+import { dueText } from "../ui/Alerts.jsx";
+import { Ring, RingNames } from "../ui/charts.jsx";
+import { Emoji, Tile } from "../ui/emoji.jsx";
 import { openAdd } from "../ui/EntryDialog.jsx";
-import { Icon } from "../ui/icons.jsx";
 import { Ledger } from "../ui/Ledger.jsx";
 import { count, grow } from "../ui/motion.js";
 import { Outlook } from "../ui/Forecast.jsx";
 import { Talk } from "../ui/Talk.jsx";
-import { Engraving } from "../ui/Engraving.jsx";
-import { Empty, Figures, Page, Section } from "../ui/Page.jsx";
-import { daysBetween } from "../lib/dates.js";
+import { Empty, Meter, Page, Section } from "../ui/Page.jsx";
 
 m("{amount} is safe to spend today. {days} days are left this month.");
 
@@ -25,6 +23,56 @@ function Amount({ value }) {
   const last = useRef(value);
   useEffect(() => { const from = last.current; last.current = value; return count(from, value, setShown); }, [value]);
   return <><span className="big num" aria-hidden="true">{rupees(shown)}</span><span className="sr">{rupees(value)}</span></>;
+}
+
+
+function Balance({ all }) {
+  const t = useT();
+  return (
+    <section className="today balance">
+      <h2>{t("Total Balance")}</h2>
+      <Amount value={all.left} />
+      <div className="two"><div><span><Emoji>💰</Emoji> {t("Income")}</span><strong className="num">{rupees(all.earned)}</strong></div><div><span><Emoji>💸</Emoji> {t("Expenses")}</span><strong className="num">{rupees(all.spent)}</strong></div></div>
+    </section>
+  );
+}
+
+/** One tip at a time, from the person's own figures. The round arrow shows the next one. */
+function Tip({ advice }) {
+  const t = useT();
+  const [at, setAt] = useState(0);
+  const general = [{ id: "save", text: m("Try to save at least 20% of your income every month."), values: {}, to: "/goals" }, { id: "track", text: m("Write down what you spend each day. Patterns show after a few weeks."), values: {}, to: "/expenses" }];
+  const list = advice.length > 1 ? advice : [...advice, ...general];
+  const a = list[at % list.length];
+  return (
+    <section className="tip-card">
+      <Emoji>🤖</Emoji>
+      <div aria-live="polite"><h2><Emoji>✨</Emoji> {t("Tip of the day")}</h2><p><Link to={a.to}><Emoji>💡</Emoji> {t(a.text, { ...a.values, ...(a.values.category && { category: t(a.values.category) }) })}</Link></p></div>
+      <button type="button" onClick={() => setAt(at + 1)} aria-label={t("Next tip")}><Emoji>🔄</Emoji></button>
+    </section>
+  );
+}
+
+/** The month's budget, and what of it is safe to spend today. */
+function MonthlyBudget({ day }) {
+  const t = useT();
+  const rows = useData((s) => s.rows);
+  const budget = useData((s) => s.budget.total);
+  const spent = total(inMonth(rows.expenses, monthOf(day)));
+  const safe = safeToSpend({ budget, expenses: rows.expenses, bills: rows.bills, subscriptions: rows.subscriptions, today: day });
+  if (!safe) {
+    return <Section title={t("Monthly budget")} side={<Link to="/budget">{t("Set a budget")}</Link>}><p className="soft">{t("Set a monthly budget to see how much is safe to spend each day.")}</p></Section>;
+  }
+  const used = percent(spent, budget);
+  return (
+    <Section title={t("Monthly budget")} side={<span className={`badge ${used > 80 ? "bad" : ""}`}>{t("{percent}% used", { percent: Math.round(used) })}</span>}>
+      <Meter value={used} label={t("Monthly budget")} />
+      <div className="ends-of"><span className="num">{t("{amount} spent", { amount: rupees(spent) })}</span><span className="num">{t("of {amount}", { amount: rupees(budget) })}</span></div>
+      <div className="row" style={{ paddingBottom: 0 }}><Tile>{safe.today < 0 ? "⚠️" : "✅"}</Tile><div className="what"><strong>{safe.today < 0 ? t("Over today's share by") : t("Safe to spend today")}</strong>
+        <small>{safe.over ? t("This month's budget is used up.") : t("{left} of {budget} is left for {days} days.", { left: rupees(safe.left), budget: rupees(safe.budget), days: safe.daysLeft })}{safe.due > 0 && ` ${t("{amount} is set aside for bills and subscriptions.", { amount: rupees(safe.due) })}`}</small></div>
+        <span className={`amount num ${safe.today < 0 ? "out" : "in"}`}>{rupees(Math.abs(safe.today))}</span></div>
+    </Section>
+  );
 }
 
 /** The month as a ruler: one mark per day, as tall as that day's spending. */
@@ -38,7 +86,7 @@ function Ruler({ expenses, day, perDay }) {
     for (const row of inMonth(expenses, month)) list[+row.date.slice(8) - 1] = add(list[+row.date.slice(8) - 1], row.amount);
     return list;
   }, [expenses, month, days]);
-  // Rent would flatten every other day, so a day far above the rest is cut off and marked.
+  // Rent would flatten every other day, so a day far above the rest is cut off at the top.
   const most = Math.max(...spent);
   const usual = [...spent].filter(Boolean).sort((a, b) => a - b);
   const top = Math.max(Math.min(most, Math.max(perDay, usual[Math.floor(usual.length * 0.8)] || 0) * 2), 1);
@@ -47,39 +95,11 @@ function Ruler({ expenses, day, perDay }) {
   return (
     <div role="img" aria-label={most > 0 ? t("Spending per day in {month}. The most in one day was {amount}.", { month: showMonth(month, t.locale), amount: rupees(most) }) : t("Nothing spent yet in {month}", { month: showMonth(month, t.locale) })}>
       <div className="ruler" ref={node} style={{ "--days": days }}>
-        {spent.map((v, i) => <i key={i} title={`${showDay(`${month}-${String(i + 1).padStart(2, "0")}`, t.locale, { day: "numeric", month: "short" })}: ${rupees(v)}`} className={`${i + 1 === now ? "now" : perDay > 0 && v > perDay ? "high" : ""} ${v > top ? "cut" : ""}`} style={{ "--h": `${Math.min(v / top, 1) * 100}%`, "--min": v > 0 ? "3px" : 0, transformOrigin: "bottom" }} />)}
+        {spent.map((v, i) => <i key={i} title={`${showDay(`${month}-${String(i + 1).padStart(2, "0")}`, t.locale, { day: "numeric", month: "short" })}: ${rupees(v)}`} className={`${i + 1 === now ? "now" : ""} ${perDay > 0 && v > perDay ? "high" : v > 0 ? "some" : ""}`} style={{ "--h": `${Math.min(v / top, 1) * 100}%`, transformOrigin: "bottom" }} />)}
       </div>
       {perDay > 0 && <p className="sr">{t("Orange days are above an even share of the budget.")}</p>}
       <div className="ruler-ends"><span>{showDay(`${month}-01`, t.locale, { day: "numeric", month: "short" })}</span><span>{showDay(`${month}-${days}`, t.locale, { day: "numeric", month: "short" })}</span></div>
     </div>
-  );
-}
-
-function Today({ day }) {
-  const t = useT();
-  const rows = useData((s) => s.rows);
-  const budget = useData((s) => s.budget.total);
-  const safe = safeToSpend({ budget, expenses: rows.expenses, bills: rows.bills, subscriptions: rows.subscriptions, today: day });
-  if (!safe) {
-    const spent = total(inMonth(rows.expenses, monthOf(day)));
-    return (
-      <section className="today"><Engraving /><h2>{t("Spent this month")}</h2><Amount value={spent} />
-        <p className="soft">{t("Set a monthly budget to see how much is safe to spend each day.")} <Link to="/budget">{t("Set a budget")}</Link></p>
-        <Ruler expenses={rows.expenses} day={day} perDay={0} /></section>
-    );
-  }
-  const passed = safe.today < 0;
-  return (
-    <section className="today">
-      <Engraving />
-      <h2>{passed ? t("Over today's share by") : t("Safe to spend today")}</h2>
-      <Amount value={Math.abs(safe.today)} />
-      <p className="soft">
-        {safe.over ? t("This month's budget is used up.") : t("{left} of {budget} is left for {days} days.", { left: rupees(safe.left), budget: rupees(safe.budget), days: safe.daysLeft })}
-        {safe.due > 0 && ` ${t("{amount} is set aside for bills and subscriptions.", { amount: rupees(safe.due) })}`}
-      </p>
-      <Ruler expenses={rows.expenses} day={day} perDay={safe.budget / daysInMonth(safe.month)} />
-    </section>
   );
 }
 
@@ -94,8 +114,8 @@ function Upcoming({ day }) {
   ].filter((x) => x.date && x.date <= until).sort((a, b) => (a.date < b.date ? -1 : 1)).slice(0, 6);
   if (!list.length) return null;
   return (
-    <Section title={t("Coming up")}>
-      <ul className="lines">{list.map((x) => <li key={x.id}><Link to={x.to} className="row" style={{ textDecoration: "none" }}><span className="what"><strong>{x.name}</strong><small className={x.date < day ? "bad" : ""}>{dueText(t, daysBetween(day, x.date))}</small></span><span className="amount num">{rupees(x.amount)}</span></Link></li>)}</ul>
+    <Section icon="📅" title={t("Coming up")}>
+      <ul className="lines">{list.map((x) => <li key={x.id}><Link to={x.to} className="row" style={{ textDecoration: "none" }}><Tile>{x.to === "/creditcard" ? "💳" : x.to === "/bills" ? "🧾" : "🔁"}</Tile><span className="what"><strong>{x.name}</strong><small className={x.date < day ? "bad" : ""}>{dueText(t, daysBetween(day, x.date))}</small></span><span className="amount num">{rupees(x.amount)}</span></Link></li>)}</ul>
     </Section>
   );
 }
@@ -109,35 +129,32 @@ export default function Home() {
   const month = monthOf(day);
   const hour = new Date().getHours();
   const hello = hour < 12 ? t("Good Morning") : hour < 17 ? t("Good Afternoon") : t("Good Evening");
-  const sum = useMemo(() => totals(inMonth(rows.income, month), inMonth(rows.expenses, month)), [rows.income, rows.expenses, month]);
   const all = useMemo(() => totals(rows.income, rows.expenses), [rows.income, rows.expenses]);
-  const recent = useMemo(() => [...rows.expenses.slice(0, 8).map((r) => ({ ...r, kind: "expenses" })), ...rows.income.slice(0, 8).map((r) => ({ ...r, kind: "income" }))]
-    .sort((a, b) => (a.date === b.date ? (a.created_at < b.created_at ? 1 : -1) : a.date < b.date ? 1 : -1)).slice(0, 8), [rows.expenses, rows.income]);
-  const categories = useMemo(() => byCategory(inMonth(rows.expenses, month)).slice(0, 6), [rows.expenses, month]);
-  const advice = useMemo(() => tips({ rows, budget, today: day }).slice(0, 3), [rows, budget, day]);
+  const recent = useMemo(() => [...rows.expenses.slice(0, 5).map((r) => ({ ...r, kind: "expenses" })), ...rows.income.slice(0, 5).map((r) => ({ ...r, kind: "income" }))]
+    .sort((a, b) => (a.date === b.date ? (a.created_at < b.created_at ? 1 : -1) : a.date < b.date ? 1 : -1)).slice(0, 5), [rows.expenses, rows.income]);
+  const categories = useMemo(() => {
+    const list = byCategory(inMonth(rows.expenses, month));
+    // Eight colours: the rest shares the last one.
+    return list.length > 8 ? [...list.slice(0, 7), { name: m("All others"), amount: total(list.slice(7)) }] : list;
+  }, [rows.expenses, month]);
+  const advice = useMemo(() => tips({ rows, budget, today: day }), [rows, budget, day]);
   return (
-    <Page back={false} title={name ? `${hello}${t.comma}${name.split(" ")[0]}` : hello}
-      actions={<><span className="only-phone"><AlertsButton /></span><button type="button" className="button not-phone" onClick={() => openAdd("income")}><Icon name="plus" />{t("Income")}</button><button type="button" className="button main-action not-phone" onClick={() => openAdd("expenses")}><Icon name="plus" />{t("Expense")}</button></>}>
-      <Today day={day} />
-      <Section title={t("Tell Spendly")}><Talk /></Section>
-      {rows.expenses.length > 0 && <Section title={t("Will my money last?")} side={<Link to="/advisor">{t("See the forecast")}</Link>}><Outlook /></Section>}
-      <Section title={showMonth(month, t.locale)} side={<Link to="/reports">{t("See reports")}</Link>}>
-        <Figures items={[[t("Money in"), rupees(sum.earned)], [t("Money out"), rupees(sum.spent)], [t("Left over"), rupees(sum.left), sum.left < 0 && "bad"], [t("Balance since you started"), rupees(all.left), all.left < 0 && "bad"]]} />
+    <Page name="">
+      <div className="greeting"><p>{hello} <Emoji>👋</Emoji></p><h1 tabIndex={-1}>{name || "Spendly"}</h1></div>
+      <Balance all={all} />
+      <Tip advice={advice} />
+      <div className="actions"><button type="button" className="button mint" onClick={() => openAdd("expenses")}><Emoji>🛍️</Emoji>{t("Add Transaction")}</button><Link to="/budget" className="button lilac"><Emoji>🏦</Emoji>{t("Set Budget")}</Link></div>
+      <Section icon="🎤" title={t("Tell Spendly")}><Talk /></Section>
+      <MonthlyBudget day={day} />
+      {categories.length > 0 && <Section title={t("Spending by Category")} side={<span className="soft small">{showMonth(month, t.locale)}</span>}><Ring rows={categories} /><RingNames rows={categories} limits={budget.limits} /></Section>}
+      <Section title={t("Recent Transactions")} side={recent.length > 0 && <Link to="/expenses">{t("All expenses")}</Link>}>
+        {recent.length ? <Ledger rows={recent} tools={false} /> : <Empty icon="😊" title={t("Nothing recorded yet")} action={<button type="button" className="button main-action" onClick={() => openAdd()}>{t("Add the first expense")}</button>}>{t("Add what you spend and earn, or bring in a bank statement.")} <Link to="/import">{t("Import a statement")}</Link></Empty>}
       </Section>
-      <div className="split">
-        <div>
-          <Section title={t("Latest entries")} side={recent.length > 0 && <Link to="/expenses">{t("All expenses")}</Link>}>
-            {recent.length ? <Ledger rows={recent} /> : <Empty title={t("Nothing recorded yet")} action={<button type="button" className="button" onClick={() => openAdd()}>{t("Add the first expense")}</button>}>{t("Add what you spend and earn, or bring in a bank statement.")} <Link to="/import">{t("Import a statement")}</Link></Empty>}
-          </Section>
-        </div>
-        <div>
-          <Upcoming day={day} />
-          {categories.length > 0 && <Section title={t("Where it went this month")} side={<Link to="/budget">{t("Set limits")}</Link>}><Bars rows={categories} limits={budget.limits} /></Section>}
-          {advice.length > 0 && <Section title={t("Worth a look")} side={<Link to="/advisor">{t("Ask the advisor")}</Link>}>
-            <ul className="lines">{advice.map((a) => <li key={a.id}><Link to={a.to} className="row" style={{ textDecoration: "none" }}><span className="what">{t(a.text, { ...a.values, ...(a.values.category && { category: t(a.values.category) }) })}</span></Link></li>)}</ul>
-          </Section>}
-        </div>
-      </div>
+      <Upcoming day={day} />
+      {rows.expenses.length > 0 && <>
+        <Section icon="🔮" title={t("Will my money last?")} side={<Link to="/advisor">{t("See the forecast")}</Link>}><Outlook /></Section>
+        <Section title={t("Spent this month")} side={<strong className="num">{rupees(total(inMonth(rows.expenses, month)))}</strong>}><Ruler expenses={rows.expenses} day={day} perDay={budget.total > 0 ? budget.total / daysInMonth(month) : 0} /></Section>
+      </>}
     </Page>
   );
 }

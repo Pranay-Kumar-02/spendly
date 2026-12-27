@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { useT } from "../i18n/index.js";
 import { calm } from "../ui/motion.js";
+import { Navbar } from "../ui/Page.jsx";
 import "./Developer/developer.css";
 
 const FILES = "/developer-files";
@@ -59,6 +61,7 @@ const LINKS = [
 
 /** The developer of Spendly: work, other projects and ways to get in touch. */
 const Developer = () => {
+  const t = useT();
   const canvas = useRef(null);
   const contact = useRef(null);
   const [opened, setOpened] = useState(false);
@@ -93,6 +96,8 @@ const Developer = () => {
   };
 
   return (
+      <>
+        <Navbar title={t("Developer")} as="p" />
         <div className="dev" lang="en">
           <section className="dev-top">
             <div className="dev-words">
@@ -252,6 +257,7 @@ const Developer = () => {
             </a>
           </p>
         </div>
+      </>
   );
 };
 

@@ -6,7 +6,7 @@ import { rupees } from "../lib/money.js";
 import { alerts } from "../lib/summary.js";
 import { useT } from "../i18n/index.js";
 import { Dialog } from "./Dialog.jsx";
-import { Icon } from "./icons.jsx";
+import { Emoji } from "./emoji.jsx";
 
 export const dueText = (t, days) => (days < -1 ? t("{count} days late", { count: -days }) : days === -1 ? t("1 day late") : days === 0 ? t("Due today") : days === 1 ? t("Due tomorrow") : t("Due in {count} days", { count: days }));
 
@@ -29,7 +29,7 @@ export function AlertsButton() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className="icon-button" onClick={() => setOpen(true)} aria-label={list.length ? t("Alerts: {count}", { count: list.length }) : t("Alerts")}><Icon name="bell" />{list.length > 0 && <span className="count" aria-hidden="true">{list.length}</span>}</button>
+      <button type="button" className="round" onClick={() => setOpen(true)} aria-label={list.length ? t("Alerts: {count}", { count: list.length }) : t("Alerts")}><Emoji>🔔</Emoji>{list.length > 0 && <span className="dot" />}</button>
       {open && <Dialog title={t("Alerts")} onClose={() => setOpen(false)}>
         {list.length ? <ul className="lines">{list.map((a) => <li key={a.id}><Link to={a.to} onClick={() => setOpen(false)} className="row" style={{ textDecoration: "none" }}><span className="what"><AlertText a={a} /></span></Link></li>)}</ul>
           : <p className="soft">{t("Nothing needs your attention. Bills show here three days before they are due, and budgets at 80%.")}</p>}

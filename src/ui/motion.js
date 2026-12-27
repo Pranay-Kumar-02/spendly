@@ -18,6 +18,13 @@ export function startMotion() {
     if (document.querySelector("dialog[open]")) lenis.stop();
   }).catch(() => {}));
 }
+/** Runs on every frame of the shared clock, with 1 for one sixtieth of a second. It rests while the tab is hidden. */
+export function onFrame(run) {
+  let step;
+  let gone = false;
+  startMotion().then(() => { if (gone || !gsap) return; step = () => run(Math.min(gsap.ticker.deltaRatio(60), 3)); gsap.ticker.add(step); });
+  return () => { gone = true; if (step) gsap.ticker.remove(step); };
+}
 export const holdScroll = (hold) => { document.documentElement.style.overflow = hold ? "hidden" : ""; if (hold) lenis?.stop(); else lenis?.start(); };
 export const toTop = () => { if (lenis) lenis.scrollTo(0, { immediate: true, force: true }); else window.scrollTo(0, 0); };
 
@@ -47,4 +54,4 @@ export function count(from, to, show) {
   return () => { move.kill(); show(to); };
 }
 /** The row that was just added is marked for a moment. */
-export const flash = (node) => { if (gsap && node) gsap.from(node, { backgroundColor: getComputedStyle(node).getPropertyValue("--raised"), y: -8, duration: 0.9, ease: "power2.out", clearProps: "all" }); };
+export const flash = (node) => { if (gsap && node) gsap.from(node, { backgroundColor: getComputedStyle(node).getPropertyValue("--lilac"), y: -8, duration: 0.9, ease: "power2.out", clearProps: "all" }); };

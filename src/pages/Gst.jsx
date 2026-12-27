@@ -3,7 +3,7 @@ import { gst } from "../lib/calculators.js";
 import { rupees } from "../lib/money.js";
 import { useT } from "../i18n/index.js";
 import { NumberField, useInputs } from "../ui/Calculator.jsx";
-import { Figures, Page } from "../ui/Page.jsx";
+import { Figures, Hero, Page } from "../ui/Page.jsx";
 
 export default function Gst() {
   const t = useT();
@@ -20,7 +20,7 @@ export default function Gst() {
           <NumberField inputs={inputs} name="rate" label={t("GST rate")} unit="%" bad={rate === null && t("Enter a rate from 0 to 100")} />
           <div className="choices">{[5, 18, 40].map((r) => <button key={r} type="button" className="button" onClick={() => inputs.set("rate", String(r))}>{r}%</button>)}</div>
         </div>
-        <div aria-live="polite">{result ? <><div className="today"><h2>{included ? t("Price without GST") : t("Price with GST")}</h2><span className="big num">{rupees(included ? result.net : result.gross)}</span></div><div style={{ marginTop: "1.25rem" }}><Figures items={[[t("GST"), rupees(result.tax)], ["CGST", rupees(result.cgst)], ["SGST", rupees(result.sgst)]]} /></div><p className="soft small" style={{ marginTop: "1rem" }}>{t("Between two states the whole amount is IGST.")}</p></> : <p className="soft">{t("Correct the marked value to see the result.")}</p>}</div>
+        <div aria-live="polite">{result ? <><Hero label={included ? t("Price without GST") : t("Price with GST")} value={rupees(included ? result.net : result.gross)}></Hero><Figures items={[[t("GST"), rupees(result.tax)], ["CGST", rupees(result.cgst)], ["SGST", rupees(result.sgst)]]} /><p className="soft small" style={{ marginTop: "1rem" }}>{t("Between two states the whole amount is IGST.")}</p></> : <p className="soft">{t("Correct the marked value to see the result.")}</p>}</div>
       </div>
     </Page>
   );

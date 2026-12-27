@@ -4,6 +4,7 @@ import { useId, useRef, useState } from "react";
 import { parseAmount } from "../lib/money.js";
 import { useT } from "../i18n/index.js";
 import { Dialog } from "./Dialog.jsx";
+import { emojiOf } from "./emoji.jsx";
 import { say } from "./say.js";
 
 export function readField(field, raw) {
@@ -40,7 +41,7 @@ export function Field({ field, value, error, onChange }) {
       {field.type === "money" ? (
         <div className="with-unit"><span aria-hidden="true">₹</span><input {...shared} className={`input num ${field.big ? "amount" : ""}`} inputMode="decimal" autoComplete="off" autoFocus={field.focus} maxLength={20} /></div>
       ) : field.type === "select" ? (
-        <select {...shared} className="input">{field.options.map((o) => <option key={o} value={o}>{t(o)}</option>)}</select>
+        <select {...shared} className="input">{field.options.map((o) => <option key={o} value={o}>{field.icons && `${emojiOf(o)} `}{t(o)}</option>)}</select>
       ) : field.type === "date" ? (
         <input {...shared} type="date" className="input" min="1970-01-01" max="2099-12-31" />
       ) : field.type === "secret" ? (

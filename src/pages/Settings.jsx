@@ -3,18 +3,18 @@ import { flushSync } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
 import { actions, client, useData } from "../data/index.js";
 import { hasPin, removePin, setPin } from "../lib/pin.js";
-import { MODES, THEMES, applyLook, savedLook, shade, useLook } from "../look.js";
+import { THEMES, applyLook, isLive, savedLook, useLook } from "../look.js";
 import { LANGUAGES, covered, m, nameOf, useT } from "../i18n/index.js";
 import { API, BACK } from "../server.js";
 import { Confirm } from "../ui/Dialog.jsx";
-import { Engraving } from "../ui/Engraving.jsx";
+import { Emoji, Tile } from "../ui/emoji.jsx";
 import { FormDialog } from "../ui/Form.jsx";
-import { Icon } from "../ui/icons.jsx";
-import { Page, Section } from "../ui/Page.jsx";
+import { Figures, Page, Section } from "../ui/Page.jsx";
 import { reveal } from "../ui/motion.js";
 import { say } from "../ui/say.js";
 import { toast } from "../ui/toast.jsx";
 import { authText } from "./Login.jsx";
+import { Face, SignOut } from "./More.jsx";
 
 /** Makes the photo small enough to load with the settings: a square of 192 pixels. */
 async function smallPhoto(file) {
@@ -25,7 +25,31 @@ async function smallPhoto(file) {
   picture.close();
   return canvas.toDataURL("image/jpeg", 0.85);
 }
-const Switch = ({ label, hint, on, onChange }) => <label className="switch"><span>{label}{hint && <small className="soft" style={{ display: "block" }}>{hint}</small>}</span><input type="checkbox" role="switch" checked={on} onChange={(e) => onChange(e.target.checked)} /></label>;
+const Switch = ({ icon, label, hint, on, off, onChange }) => <label className="switch"><Tile>{icon}</Tile><span>{label}{hint && <small>{hint}</small>}</span><input type="checkbox" role="switch" checked={on} disabled={off} onChange={(e) => onChange(e)} /></label>;
+const FLAGS = { en: "🇬🇧", bn: "🇧🇩", fr: "🇫🇷", es: "🇪🇸", de: "🇩🇪", ar: "🇸🇦" };
+
+/** The ten colours and the ten moving themes, as round samples. */
+function Themes({ wear }) {
+  const t = useT();
+  const { accent } = useLook();
+  const [open, setOpen] = useState(false);
+  const [, name, emoji, about, c1, c2] = THEMES.find(([id]) => id === accent);
+  const orbs = (title, live) => (
+    <fieldset className="orbs"><legend>{title}</legend>{THEMES.filter(([id]) => isLive(id) === live).map(([id, label, icon, , a, b]) => (
+      <label key={id}><input type="radio" name="accent" checked={accent === id} onChange={wear({ accent: id })} /><span className="orb" style={{ "--c1": a, "--c2": b }} aria-hidden="true">{icon}{live && <b>3D</b>}</span>{t(label)}</label>))}</fieldset>
+  );
+  return (
+    <section className="section">
+      <button type="button" className="theme-now" aria-expanded={open} onClick={() => setOpen(!open)}><Tile>{emoji}</Tile><span><Emoji>🎨</Emoji> {t("App Theme")}<small>{t(name)}{isLive(accent) && " • 3D Live"} • {t("tap to change")}</small></span><span className="round" aria-hidden="true">▼</span></button>
+      {open && <>
+        <div className="preview" style={{ "--c1": c1, "--c2": c2 }}><Emoji>{emoji}</Emoji><strong>{t(name)}</strong><small>{t(about)}</small></div>
+        {orbs(<><Emoji>🎨</Emoji> {t("Color Themes")}</>, false)}
+        {orbs(<><Emoji>✨</Emoji> {t("3D Live Themes")}</>, true)}
+        <p className="hint-box"><Emoji>💡</Emoji><span>{t("3D Live themes move behind every page. They are always dark.")}</span></p>
+      </>}
+    </section>
+  );
+}
 
 function Status() {
   const t = useT();
@@ -45,7 +69,10 @@ export default function Settings() {
   const settings = useData((s) => s.settings);
   const user = useData((s) => s.user);
   const look = useLook();
+  const rows = useData((x) => x.rows);
+  const counts = { expenses: rows.expenses.length, income: rows.income.length, bills: rows.bills.length };
   const [open, setOpen] = useState(null);
+  const theme = THEMES.find(([id]) => id === look.accent);
   const [locked, setLocked] = useState(hasPin);
   const name = settings.display_name || user?.user_metadata?.display_name || "";
   const save = async (change, text) => { try { await actions.saveSettings(change); if (text) toast(text); } catch (error) { toast(say(error)); } };
@@ -72,35 +99,37 @@ export default function Settings() {
   const change = async (values, text) => { const { error } = await client.auth.updateUser(values, { emailRedirectTo: `${BACK()}/settings` }); if (error) throw Object.assign(new Error("change"), { shown: authText(t, error) }); toast(text); };
 
   return (
-    <Page narrow title={t("Settings")}>
-      <Section title={t("Profile")}>
-        <div className="profile">
-          {settings.profile_pic ? <img src={settings.profile_pic} alt="" width="72" height="72" /> : <span aria-hidden="true">{(name || user?.email || "?")[0].toUpperCase()}</span>}
-          <div><strong>{name || t("No name")}</strong><p className="soft">{user?.email}</p></div>
-        </div>
-        <div className="row-actions"><button type="button" className="button" onClick={() => setOpen("name")}>{t("Change name")}</button><label className="button file">{t("Choose a photo")}<input type="file" className="sr" accept="image/*" onChange={photo} /></label>{settings.profile_pic && <button type="button" className="button quiet" onClick={() => save({ profile_pic: null }, t("Photo removed"))}>{t("Remove photo")}</button>}<button type="button" className="button" onClick={() => setOpen("email")}>{t("Change email")}</button><button type="button" className="button" onClick={() => setOpen("password")}>{t("Change password")}</button></div>
+    <Page title={t("Settings")}>
+      <Section icon="👤" title={t("Profile")}>
+        <div className="profile"><Face large /><div><strong>{name || t("No name")}</strong><p>{user?.email}</p><div className="badges"><span className="badge theme"><Emoji>{theme[2]}</Emoji> {t(theme[1])}</span><span className="badge plain"><Emoji>🌐</Emoji> {nameOf(look.language)}</span></div></div></div>
+        <div className="photo"><label className="button file"><Emoji>📷</Emoji>{t("Choose a photo")}<input type="file" className="sr" accept="image/*" onChange={photo} /></label>{settings.profile_pic && <button type="button" className="button danger" onClick={() => save({ profile_pic: null }, t("Photo removed"))}><Emoji>🗑️</Emoji>{t("Remove photo")}</button>}</div>
+        <div className="setting"><div>{t("Your name")}<small>{name || t("No name")}</small></div><button type="button" className="button" onClick={() => setOpen("name")} aria-label={t("Change name")}><Emoji>✏️</Emoji>{t("Edit")}</button></div>
+        <div className="setting"><div>{t("Email")}<small>{user?.email}</small></div><button type="button" className="button" onClick={() => setOpen("email")} aria-label={t("Change email")}><Emoji>✏️</Emoji>{t("Edit")}</button></div>
       </Section>
-      <Section title={t("Look")}>
-        <fieldset className="choices"><legend>{t("Background")}</legend>{MODES.map(([id, name]) => <label key={id}><input type="radio" name="mode" checked={look.mode === id} onChange={wear({ mode: id })} />{t(name)}</label>)}</fieldset>
-        <fieldset className="notes"><legend>{t("Theme, from a banknote")}</legend>{THEMES.map(([id, note, place]) => <label key={id}><input type="radio" name="accent" checked={look.accent === id} onChange={wear({ accent: id })} /><i data-accent={id} data-look={shade(look.mode)}><Engraving theme={id} /></i><span>{t(place)} <small className="soft num">{note}</small></span></label>)}</fieldset>
+      <Themes wear={wear} />
+      <Section icon="⚙️" title={t("Appearance")}>
+        <Switch icon={look.mode === "dark" ? "🌙" : "☀️"} label={t("Dark mode")} hint={isLive(look.accent) ? t("3D Live themes move behind every page. They are always dark.") : look.mode === "dark" ? t("Dark theme is active") : t("Light theme is active")} on={look.mode === "dark" || isLive(look.accent)} off={isLive(look.accent)} onChange={(e) => wear({ mode: e.target.checked ? "dark" : "light" })(e)} />
       </Section>
-      <Section title={t("Language")}>
-        <select className="input" aria-label={t("Language")} value={look.language} onChange={(e) => { applyLook({ language: e.target.value }); save({ language: e.target.value }); }}>{LANGUAGES.map(([code, label]) => <option key={code} value={code}>{label}{covered(code) < 100 ? ` (${covered(code)}%)` : ""}</option>)}</select>
+      <Section icon="🌐" title={t("Language")}>
+        <div className="tongues" role="group" aria-label={t("Language")}>{LANGUAGES.map(([code, label]) => <button key={code} type="button" lang={code} aria-pressed={look.language === code} onClick={() => { applyLook({ language: code }); save({ language: code }); }}><Emoji>{FLAGS[code] || "🇮🇳"}</Emoji><span>{label}{covered(code) < 100 ? ` (${covered(code)}%)` : ""}</span>{look.language === code && <Emoji>✓</Emoji>}</button>)}</div>
         {covered(look.language) < 100 && <p className="soft small" style={{ marginTop: "0.5rem" }}>{t("{percent}% of the app is translated into {language}. The rest is in English.", { percent: covered(look.language), language: nameOf(look.language) })}</p>}
       </Section>
-      <Section title={t("Alerts")}>
-        <Switch label={t("Budget")} hint={t("At 80% of the budget or of a category limit")} on={settings.budget_alerts !== false} onChange={(on) => save({ budget_alerts: on })} />
-        <Switch label={t("Bills, cards and subscriptions")} hint={t("Three days before they are due")} on={settings.bill_reminders !== false} onChange={(on) => save({ bill_reminders: on })} />
+      <Section icon="🔔" title={t("Alerts")}>
+        <Switch icon="💰" label={t("Budget")} hint={t("At 80% of the budget or of a category limit")} on={settings.budget_alerts !== false} onChange={(e) => save({ budget_alerts: e.target.checked })} />
+        <Switch icon="📅" label={t("Bills, cards and subscriptions")} hint={t("Three days before they are due")} on={settings.bill_reminders !== false} onChange={(e) => save({ bill_reminders: e.target.checked })} />
       </Section>
-      <Section title={t("Privacy")}>
-        <Switch label={t("PIN lock")} hint={t("Asks for a PIN on this device when Spendly opens, and after a minute away. It does not encrypt your data.")} on={locked} onChange={(on) => { if (on) setOpen("pin"); else { removePin(); setLocked(false); toast(t("PIN removed")); } }} />
-        <p style={{ marginTop: "0.75rem" }}><Link to="/privacy">{t("What Spendly knows about you")}</Link></p>
+      <Section icon="🔑" title={t("Security & Privacy")}>
+        <Switch icon={locked ? "🔒" : "🔓"} label={t("PIN lock")} hint={t("Asks for a PIN on this device when Spendly opens, and after a minute away. It does not encrypt your data.")} on={locked} onChange={(e) => { if (e.target.checked) setOpen("pin"); else { removePin(); setLocked(false); toast(t("PIN removed")); } }} />
+        <div className="setting" style={{ marginTop: 16 }}><div>{t("Password")}<small>••••••••</small></div><button type="button" className="button" onClick={() => setOpen("password")}>{t("Change password")}</button></div>
+        <div className="setting"><Link className="link" to="/privacy">{t("What Spendly knows about you")}</Link></div>
       </Section>
-      <Section title={t("Your data")}>
-        <div className="row-actions"><Link className="button" to="/import">{t("Import a statement")}</Link><Link className="button" to="/reports">{t("Export from Reports")}</Link><button type="button" className="button danger" onClick={() => setOpen("clear")}>{t("Delete all entries")}</button><button type="button" className="button danger" onClick={() => setOpen("gone")}>{t("Delete account")}</button></div>
+      <Section icon="💾" title={t("Your data")}>
+        <Figures items={[[t("Expenses"), String(counts.expenses), "red"], [t("Income"), String(counts.income), "green"], [t("Bills"), String(counts.bills), "purple"]]} />
+        <Link className="button" to="/reports"><Emoji>📤</Emoji>{t("Export from Reports")}</Link><Link className="button" to="/import"><Emoji>📥</Emoji>{t("Import a statement")}</Link>
+        <button type="button" className="button danger" onClick={() => setOpen("clear")}><Emoji>🗑️</Emoji>{t("Delete all entries")}</button><button type="button" className="button danger" onClick={() => setOpen("gone")}>{t("Delete account")}</button>
       </Section>
-      <Section title={t("About")}><Status /><p style={{ marginTop: "0.75rem" }}><Link to="/developer">{t("About the developer")}</Link></p></Section>
-      <p style={{ marginTop: "2rem" }}><button type="button" className="button" onClick={() => setOpen("leave")}><Icon name="exit" />{t("Sign out")}</button></p>
+      <Section icon="ℹ️" title={t("About")}><Status /><p style={{ marginTop: "0.75rem" }}><Link to="/developer">{t("About the developer")}</Link></p></Section>
+      <button type="button" className="sign-out" onClick={() => setOpen("leave")}><Emoji>🚪</Emoji> {t("Sign out")}</button>
 
       {open === "name" && <FormDialog title={t("Change name")} submit={t("Save changes")} start={{ name }} fields={[{ name: "name", label: m("Your name"), type: "text", required: true, focus: true, max: 80 }]} onClose={close} onSave={(v) => actions.saveSettings({ display_name: v.name })} />}
       {open === "email" && <SecretDialog title={t("Change email")} fields={[["email", t("New email"), "email"], ["now", t("Current password"), "current-password"]]} onClose={close} onSave={async (v) => { if (!/^\S+@\S+\.\S+$/.test(v.email)) throw Object.assign(new Error("email"), { shown: t("Check the email address.") }); await confirmPassword(v.now); await change({ email: v.email.trim() }, t("Open the link in the email to finish the change.")); }} />}
@@ -108,7 +137,7 @@ export default function Settings() {
       {open === "pin" && <SecretDialog title={t("Set a PIN")} fields={[["pin", t("PIN, 4 to 8 digits"), "off", "numeric"], ["again", t("The same PIN again"), "off", "numeric"]]} onClose={close} onSave={async (v) => { if (!/^\d{4,8}$/.test(v.pin)) throw Object.assign(new Error("pin"), { shown: t("Use 4 to 8 digits.") }); if (v.pin !== v.again) throw Object.assign(new Error("pin"), { shown: t("The two PINs are not the same.") }); await setPin(v.pin); setLocked(true); toast(t("PIN set")); }} />}
       {open === "clear" && <Confirm title={t("Delete all entries")} text={t("This deletes all expenses, income, bills, goals, cards, subscriptions, the budget, the emergency fund and net worth from the server. It cannot be undone. Export them first if you may need them.")} action={t("Delete everything")} word="DELETE" onClose={close} onConfirm={async () => { await actions.clearData(); toast(t("All entries are deleted")); }} />}
       {open === "gone" && <SecretDialog danger title={t("Delete account")} submit={t("Delete account")} text={t("This deletes your account, your photo and everything you entered, from the server and from this device. It cannot be undone. Export your entries first if you may need them.")} fields={[["now", t("Current password"), "current-password"]]} onClose={close} onSave={async (v) => { await confirmPassword(v.now); await actions.deleteAccount(); removePin(); toast(t("Your account is deleted")); go("/login", { replace: true }); }} />}
-      {open === "leave" && <Confirm title={t("Sign out")} text={t("The copy of your data on this device is removed. Everything stays on the server.")} action={t("Sign out")} onClose={close} onConfirm={async () => { await actions.signOut(); removePin(); go("/login", { replace: true }); }} />}
+      {open === "leave" && <SignOut onClose={close} />}
     </Page>
   );
 }

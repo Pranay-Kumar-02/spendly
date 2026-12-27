@@ -46,7 +46,7 @@ const go = async (page, path) => { await page.goto(url + path); await page.waitF
 const add = async (page, amount, { category, date } = {}) => {
   await page.getByRole("button", { name: "Add expense or income" }).click();
   await page.getByLabel("Amount").fill(amount);
-  if (category) await page.getByText(category, { exact: true }).last().click();
+  if (category) await page.locator("dialog").getByLabel("Category").selectOption(category);
   if (date) await page.getByLabel("Date").fill(date);
   await page.locator("dialog button[type=submit]").click();
 };
@@ -60,6 +60,7 @@ const parts = {
     await add(page, "1,250.50", { category: "Groceries" });
     await see(page, "₹1,250.50 saved");
     assert.deepEqual(await sql("select amount::float a, category, date::date::text d from expenses where user_id = $1"), [{ a: 1250.5, category: "Groceries", d: today }]);
+    await go(page, "/expenses");
     await page.getByRole("button", { name: "Change Groceries" }).click();
     await page.getByLabel("Amount").fill("900");
     await page.locator("dialog button[type=submit]").click();
@@ -164,25 +165,34 @@ const parts = {
   },
   "a theme changes the whole page, and comes along to another device": async () => {
     const { page, context, email, sql } = await open();
-    const ground = (p) => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    await page.emulateMedia({ reducedMotion: "no-preference", colorScheme: "light" });
+    const ground = (p) => p.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+    const saved = async () => (await sql("select theme, dark_mode from settings where id = $1"))[0];
+    const wear = async (name, id) => {
+      await page.getByRole("radio", { name, exact: true }).click();
+      await page.waitForFunction((x) => document.documentElement.dataset.accent === x, id); // the new colours open in a circle
+      await page.waitForLoadState("networkidle");
+    };
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     await go(page, "/settings");
+    assert.deepEqual(await page.evaluate(() => ({ ...document.documentElement.dataset })), { look: "light", accent: "purple" });
     const before = await ground(page);
-    await page.getByRole("radio", { name: "Hampi" }).click();
-    await page.waitForFunction((x) => getComputedStyle(document.body).backgroundColor !== x, before);
-    await page.waitForFunction(() => !document.documentElement.classList.contains("turning"));
-    await page.getByRole("radio", { name: "Automatic" }).click();
-    await page.waitForFunction(() => document.documentElement.dataset.look === "light" && !document.documentElement.classList.contains("turning"));
-    const bright = await ground(page);
-    assert.equal(await page.evaluate(() => document.querySelector('meta[name="theme-color"]').content), bright);
-    await page.emulateMedia({ colorScheme: "dark" }); // the phone turns dark in the evening
-    await page.waitForFunction(() => document.documentElement.dataset.look === "dark");
+    await page.getByRole("button", { name: /App Theme/ }).click();
+    assert.equal(await page.getByRole("radio").count(), 20);
+    await wear("Pink", "pink");
+    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--from").trim().toUpperCase()), "#E11D48");
+    await page.getByRole("switch", { name: /Dark mode/ }).click();
+    await page.waitForFunction((x) => document.documentElement.dataset.look === "dark" && getComputedStyle(document.documentElement).backgroundColor !== x, before);
     await page.waitForLoadState("networkidle");
-    assert.equal((await sql("select theme from settings where id = $1"))[0].theme, "blue/auto");
+    assert.deepEqual(await saved(), { theme: "pink", dark_mode: true });
+    assert.equal(await page.locator(".live canvas").count(), 0);
+    await wear("Sakura", "particle-sakura");
+    await page.locator(".live canvas").waitFor({ state: "attached" });
+    assert.equal((await saved()).theme, "particle-sakura");
+    await wear("Blue", "blue");
     const other = await open({ email, make: false });
     await other.page.waitForFunction(() => document.documentElement.dataset.accent === "blue");
     await other.page.reload();
-    await other.page.waitForSelector(".today .engraving");
+    await other.page.waitForSelector(".today");
     assert.equal(await other.page.evaluate(() => document.documentElement.dataset.accent), "blue");
     await other.context.close();
     return [page, context];
@@ -254,10 +264,14 @@ const parts = {
     const { page, sql, context, id } = await open();
     await sql("insert into expenses (user_id, amount, category, date) values ($1, 180000, 'Rent', $2), ($1, 2000, 'Food', $3)", [id, `${addMonths(monthOf(today), -2)}-10`, today]);
     await go(page, "/budget");
-    await page.getByLabel("Monthly budget").fill("50000");
-    await page.getByLabel("Limit for Food").fill("1500");
-    await page.getByRole("button", { name: "Save budget" }).click();
+    for (const [line, field, amount] of [["Change Monthly budget", "Monthly budget", "50000"], ["Change Food", "Limit for Food", "1500"]]) {
+      await page.getByRole("button", { name: line }).click();
+      await page.getByRole("textbox", { name: field }).fill(amount);
+      await page.getByRole("button", { name: "Save budget" }).click();
+      await page.getByRole("textbox", { name: field }).waitFor({ state: "detached" });
+    }
     await see(page, "Budget saved");
+    assert.deepEqual((await sql("select total_budget::int t from budgets where id = $1"))[0], { t: 50000 }); // the second line keeps the first
     await see(page, "4%");
     await go(page, "/");
     await see(page, "₹48,000 of ₹50,000 is left");
@@ -458,7 +472,7 @@ const parts = {
       assert.ok(bytes.toString("utf8").startsWith(start), name);
       assert.ok(bytes.length > 3000, name);
     }
-    for (const tab of ["Week", "Year", "Dates", "Balance", "Health"]) { await page.getByRole("tab", { name: tab }).click(); await page.waitForSelector(".figures, .today"); }
+    for (const tab of ["Weekly", "Yearly", "Dates", "Balance", "Health"]) { await page.getByRole("tab", { name: tab }).click(); await page.waitForSelector(".figures, .today, .score"); }
     return [page, context];
   },
   "a person can sign up, and set a new password from the link in the email": async () => {
@@ -468,7 +482,7 @@ const parts = {
     page.failures = [];
     page.on("pageerror", (e) => page.failures.push(e.message));
     await page.goto(`${url}/login`);
-    await page.getByRole("button", { name: "Create an account" }).click();
+    await page.getByRole("tab", { name: "Create account" }).click();
     await page.getByLabel("Your name").fill("New Person");
     await page.getByLabel("Email").fill("new@example.test");
     await page.getByLabel("Password").fill("short");
@@ -499,7 +513,7 @@ const parts = {
     const { errors } = await chrome.send("Page.getAppManifest");
     assert.deepEqual(errors, []);
     await page.goto(`${url}/?add=income`);
-    await page.getByRole("heading", { name: "Add income" }).waitFor();
+    await page.locator("dialog").getByRole("tab", { name: "Income", selected: true }).waitFor();
     return [page, context];
   },
   "signing out removes the copy on the device, and the next person sees nothing of it": async () => {

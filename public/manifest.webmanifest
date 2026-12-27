@@ -1,7 +1,7 @@
 {
   "id": "/", "name": "Spendly", "short_name": "Spendly",
   "description": "Track spending, budgets, bills and goals in rupees, and see how much is safe to spend today.",
-  "start_url": "/", "scope": "/", "display": "standalone", "background_color": "#17151f", "theme_color": "#17151f",
+  "start_url": "/", "scope": "/", "display": "standalone", "background_color": "#ffffff", "theme_color": "#7c3aed",
   "lang": "en-IN", "categories": ["finance"],
   "icons": [
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },

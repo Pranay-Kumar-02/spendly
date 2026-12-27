@@ -8,6 +8,7 @@ import { rupees, total } from "../lib/money.js";
 import { SPOKEN, canListen, keepSpoken, listen, spokenFor } from "../lib/speech.js";
 import { CATEGORIES, INCOME_TYPES } from "../lib/summary.js";
 import { m, useT } from "../i18n/index.js";
+import { Emoji, Tile, emojiOf } from "./emoji.jsx";
 import { Icon } from "./icons.jsx";
 import { say } from "./say.js";
 import { toast } from "./toast.jsx";
@@ -34,14 +35,15 @@ function Line({ entry, change }) {
   return (
     <li className={entry.off ? "off" : ""}>
       <div className="row">
+        <Tile of={entry.label.replace("+", "")} />
         <div className="what"><strong>{name}</strong>{entry.known && <small>{t("Already recorded")}</small>}</div>
-        <span className={`amount num ${entry.label.startsWith("+") ? "in" : ""}`}>{entry.label.startsWith("+") && "+"}{rupees(entry.amount)}</span>
+        <span className={`amount num ${entry.label.startsWith("+") ? "in" : "out"}`}>{entry.label.startsWith("+") ? "+" : "−"}{rupees(entry.amount)}</span>
         <span className="tools"><button type="button" className="icon-button" aria-label={entry.off ? t("Put back {name}", { name }) : t("Leave out {name}", { name })} onClick={() => change({ off: !entry.off })}><Icon name={entry.off ? "plus" : "close"} /></button></span>
       </div>
       {!entry.off && <div className="told-more">
         <select className="input" aria-label={t("Category of {name}", { name })} value={entry.label} onChange={(e) => choose(e.target.value)}>
-          <optgroup label={t("Expense")}>{withOwn(CATEGORIES, entry.label, false).map((c) => <option key={c} value={c}>{t(c)}</option>)}</optgroup>
-          <optgroup label={t("Income")}>{withOwn(INCOME_TYPES, entry.label, true).map((c) => <option key={c} value={`+${c}`}>{t(c)}</option>)}</optgroup>
+          <optgroup label={t("Expense")}>{withOwn(CATEGORIES, entry.label, false).map((c) => <option key={c} value={c}>{emojiOf(c)} {t(c)}</option>)}</optgroup>
+          <optgroup label={t("Income")}>{withOwn(INCOME_TYPES, entry.label, true).map((c) => <option key={c} value={`+${c}`}>{emojiOf(c)} {t(c)}</option>)}</optgroup>
         </select>
         <label className="told-day"><span aria-hidden="true">{entry.date === day ? t("Today") : entry.date === addDays(day, -1) ? t("Yesterday") : showDay(entry.date, t.locale, { day: "numeric", month: "short", ...(entry.date.slice(0, 4) !== day.slice(0, 4) && { year: "numeric" }) })}</span><input type="date" aria-label={t("Date of {name}", { name })} value={entry.date} min="1970-01-01" max="2099-12-31" onChange={(e) => e.target.value && change({ date: e.target.value })} onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch { /* the field itself still works */ } }} /></label>
       </div>}
@@ -132,7 +134,7 @@ export function Talk({ onDone, focus = false, start = "" }) {
       <div className="told-field">
         <textarea id={id} ref={field} className="input" rows={1} value={text} maxLength={4000} autoComplete="off" enterKeyHint="done" placeholder={ear ? t("Listening…") : t("chai 20, auto 150, kal Swiggy 340")} aria-describedby={`${id}-h`}
           onFocus={wake} onChange={(e) => { setText(e.target.value); wake(); }} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) save(e); }} />
-        {canListen() && <button type="button" className={`icon-button ${ear ? "on" : ""}`} aria-pressed={Boolean(ear)} aria-label={ear ? t("Stop listening") : t("Speak")} onClick={hear}><Icon name="mic" /></button>}
+        {canListen() && <button type="button" className={`icon-button ${ear ? "on" : ""}`} aria-pressed={Boolean(ear)} aria-label={ear ? t("Stop listening") : t("Speak")} onClick={hear}><Emoji>🎤</Emoji></button>}
       </div>
       <div className="told-help" id={`${id}-h`}>
         <p className="soft small">{t("English, Hindi, Telugu or mixed, or paste a bank message. Sorted on your device.")}{canListen() && ` ${t("Speech is written down by your phone or browser, which may send the sound to its maker.")}`}</p>

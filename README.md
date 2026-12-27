@@ -13,8 +13,8 @@ What each version brings is in [CHANGELOG.md](CHANGELOG.md).
 | Home | Tell Spendly | Will my money last? | Reports |
 | --- | --- | --- | --- |
 | ![Home on a phone](screenshots/phone-home.webp) | ![One line became three entries to check](screenshots/phone-tell.webp) | ![The forecast of the month](screenshots/phone-advisor.webp) | ![Reports on a phone](screenshots/phone-reports.webp) |
-| **Bills** | **Hindi** | **Telugu** | **Light** |
-| ![Bills on a phone](screenshots/phone-bills.webp) | ![Home in Hindi](screenshots/phone-hindi.webp) | ![Home in Telugu](screenshots/phone-telugu.webp) | ![Light background](screenshots/phone-light.webp) |
+| **Bills** | **Hindi** | **Telugu** | **Dark** |
+| ![Bills on a phone](screenshots/phone-bills.webp) | ![Home in Hindi](screenshots/phone-hindi.webp) | ![Home in Telugu](screenshots/phone-telugu.webp) | ![Dark mode](screenshots/phone-dark.webp) |
 
 All pictures show made-up data.
 
@@ -46,16 +46,16 @@ The Android app from the file says when a newer version is ready.
 - **Advisor:** tips and answers worked out from your own figures on the device.
 - **Works without a connection:** what was loaded stays readable, and new entries are sent later, once.
 - **PIN lock** on each device.
-- **Eight themes** from Indian banknotes, shown below.
+- **20 themes:** ten colours and ten that move behind the page, shown below.
 - **Languages:** 14 on every page: English, Hindi, Telugu, Tamil, Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi, French, Spanish, German and Arabic, which reads from right to left. Spendly starts in the language of your phone. No fluent reader has checked the translations yet. Tell Spendly understands English, Hindi and Telugu, and the page about the developer is in English.
 
 The tax page is for people under 60 who live in India and have ordinary income. It is a guide, not tax advice.
 
 ## Themes
 
-Each theme takes its colour from a banknote and its line drawing from the back of that note: Rani ki Vav (₹100), Hampi (₹50), Sanchi (₹200), the Red Fort (₹500), Ellora (₹20), Konark (₹10), Mangalyaan (₹2,000) and farmland (₹5). Every theme works on dark, black or light, or follows your phone.
+Ten colour themes, each in light or dark, and ten 3D Live themes with stars, petals, snow, sparks or falling signs behind every page. The Live themes are always dark, and stand still if your phone is set to less motion.
 
-![The eight themes on dark, black and light backgrounds](screenshots/themes.webp)
+![The 20 themes](screenshots/themes.webp)
 
 ## Your data
 

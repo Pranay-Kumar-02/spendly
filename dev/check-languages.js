@@ -32,7 +32,7 @@ const ENTERED = [...readFileSync("dev/seed.js", "utf8").matchAll(/"([A-Z][A-Za-z
 function look() {
   const texts = [document.title], turned = [];
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  while (walk.nextNode()) if (!walk.currentNode.parentElement.closest("script, style, noscript")) texts.push(walk.currentNode.data.trim());
+  while (walk.nextNode()) if (!walk.currentNode.parentElement.closest("script, style, noscript, .logo")) texts.push(walk.currentNode.data.trim());
   // In a text from right to left the start of a number stays left of its end.
   if (document.documentElement.dir === "rtl") {
     const all = document.createTreeWalker(document.querySelector("main") || document.body, NodeFilter.SHOW_TEXT);

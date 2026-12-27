@@ -1,14 +1,16 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
-import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { actions, useData } from "./data/index.js";
 import { hasPin, watchAway } from "./lib/pin.js";
 import { applyLook, lookFrom } from "./look.js";
 import { codeOf, useT } from "./i18n/index.js";
-import { GROUPS, OPEN, PAGES } from "./routes.jsx";
-import { AlertsButton } from "./ui/Alerts.jsx";
+import { OPEN, PAGES } from "./routes.jsx";
+import { Background } from "./ui/Background.jsx";
+import { Emoji } from "./ui/emoji.jsx";
 import { EntryDialog, openAdd } from "./ui/EntryDialog.jsx";
-import { Icon, Mark } from "./ui/icons.jsx";
+import { Mark } from "./ui/icons.jsx";
 import { NewVersion } from "./ui/NewVersion.jsx";
+import { Empty, Navbar } from "./ui/Page.jsx";
 import { startNative } from "./native.js";
 import { say } from "./ui/say.js";
 import { Toasts, toast } from "./ui/toast.jsx";
@@ -27,34 +29,30 @@ const NotFound = page(() => import("./pages/NotFound.jsx"));
 function PageFailed({ error }) {
   const t = useT();
   useEffect(() => console.warn(error), [error]);
-  return <div className="page empty"><strong>{t("This page is not on your device yet")}</strong>{t("Connect to the internet and open it again.")}<div><button className="button" onClick={() => location.reload()}>{t("Try again")}</button></div></div>;
+  return <><Navbar /><div className="page"><Empty icon="📡" title={t("This page is not on your device yet")} action={<button className="button" onClick={() => location.reload()}>{t("Try again")}</button>}>{t("Connect to the internet and open it again.")}</Empty></div></>;
 }
 
-function Rail() {
-  const t = useT();
-  return (
-    <div className="rail">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <Link to="/" className="mark"><Mark />Spendly</Link><AlertsButton />
-      </div>
-      <nav aria-label={t("Main")}>
-        {GROUPS.map(([name, links]) => <ul key={name || "main"} aria-label={name ? t(name) : undefined}>{links.map(([to, text, icon]) => <li key={to}><NavLink to={to} end={to === "/"}><Icon name={icon} />{t(text)}</NavLink></li>)}</ul>)}
-      </nav>
-    </div>
-  );
-}
+/** The bar at the bottom of a phone, and the sidebar of a wide screen. */
 function Tabs() {
   const t = useT();
   const { pathname } = useLocation();
   const main = ["/", "/expenses", "/reports"];
-  const tab = (to, text, icon, on = pathname === to) => <Link to={to} aria-current={on ? "page" : undefined}><Icon name={icon} />{t(text)}</Link>;
+  const tab = (to, text, icon, on = pathname === to) => <Link to={to} aria-current={on ? "page" : undefined}><Emoji>{icon}</Emoji>{t(text)}</Link>;
   return (
     <nav className="tabs" aria-label={t("Main")}>
-      {tab("/", "Home", "home")}{tab("/expenses", "Expenses", "out")}
-      <button type="button" className="plus" onClick={() => openAdd("expenses")} aria-label={t("Add expense or income")}><span><Icon name="plus" /></span></button>
-      {tab("/reports", "Reports", "chart")}{tab("/more", "More", "more", !main.includes(pathname))}
+      {tab("/", "Home", "📊")}{tab("/expenses", "Expenses", "💸")}
+      <button type="button" className="quick-add" onClick={() => openAdd("expenses")} aria-label={t("Add expense or income")}><Emoji>➕</Emoji><b>{t("Quick Add")}</b></button>
+      {tab("/reports", "Reports", "📉")}{tab("/more", "More", "☰", !main.includes(pathname))}
     </nav>
   );
+}
+function Adviser() {
+  const t = useT();
+  const { pathname } = useLocation();
+  const [seen, setSeen] = useState(false); // on a phone the words would cover the page, so they leave after a moment
+  useEffect(() => { const id = setTimeout(() => setSeen(true), 6000); return () => clearTimeout(id); }, []);
+  if (pathname === "/advisor") return null;
+  return <Link to="/advisor" className={`adviser ${seen ? "seen" : ""}`}><b>{t("AI Financial Advisor")}</b><Emoji>🤖</Emoji></Link>;
 }
 function Notice() {
   const t = useT();
@@ -74,12 +72,10 @@ function Failed() {
   const problem = useData((s) => s.problem);
   const busy = useData((s) => s.refreshing);
   return (
-    <div className="page empty"><strong>{t("Your data could not be loaded")}</strong>{problem && say(problem)}
-      <div style={{ display: "flex", gap: "0.625rem" }}><button className="button main-action" disabled={busy} onClick={actions.refresh}>{t("Try again")}</button><button className="button" onClick={() => actions.signOut().catch((e) => toast(say(e)))}>{t("Sign out")}</button></div>
-    </div>
+    <><Navbar /><div className="page"><Empty icon="📡" title={t("Your data could not be loaded")} action={<div className="save-bar" style={{ justifyContent: "center" }}><button className="button main-action" disabled={busy} onClick={actions.refresh}>{t("Try again")}</button><button className="button" onClick={() => actions.signOut().catch((e) => toast(say(e)))}>{t("Sign out")}</button></div>}>{problem && say(problem)}</Empty></div></>
   );
 }
-const Waiting = () => { const t = useT(); return <p className="page soft" role="status">{t("Loading…")}</p>; };
+const Waiting = () => { const t = useT(); return <><Navbar /><p className="page soft" role="status">{t("Loading…")}</p></>; };
 
 function Frame() {
   const t = useT();
@@ -95,9 +91,8 @@ function Frame() {
   return (
     <>
       <a className="skip" href="#main">{t("Skip to the page")}</a>
-      <Rail />
       <main className="main" id="main" ref={main} tabIndex={-1} style={{ outline: "none" }}>
-        <div className="page"><Notice /><NewVersion /></div>
+        <Notice /><NewVersion />
         <Suspense fallback={<Waiting />}>
           {status === "failed" && !OPEN.includes(pathname) ? <Failed /> : status === "loading" ? <Waiting /> : (
             <Routes>
@@ -107,9 +102,10 @@ function Frame() {
             </Routes>
           )}
         </Suspense>
-        <footer className="foot"><span>Spendly</span><Link to="/developer">{t("Made by Pranay Kumar Vonamala")}</Link><Link to="/privacy">{t("Privacy")}</Link><a href="https://github.com/Pranay-Kumar-02/spendly" target="_blank" rel="noopener noreferrer">{t("Source code")}</a></footer>
+        <footer className="foot"><Link to="/developer">{t("Made by Pranay Kumar Vonamala")}</Link><Link to="/privacy">{t("Privacy")}</Link><a href="https://github.com/Pranay-Kumar-02/spendly" target="_blank" rel="noopener noreferrer">{t("Source code")}</a></footer>
       </main>
       <Tabs />
+      {status === "ready" && <Adviser />}
       {status === "ready" && <EntryDialog />}
     </>
   );
@@ -139,12 +135,12 @@ export function App() {
     actions.seenBooked();
   }, [booked, t]);
 
-  if (status === "starting") return <div style={{ display: "grid", placeItems: "center", minHeight: "100dvh", color: "var(--accent)" }}><div style={{ width: "3.5rem" }}><Mark /></div></div>;
+  if (status === "starting") return <div style={{ display: "grid", placeItems: "center", minHeight: "100dvh", color: "var(--accent)" }}><div style={{ width: "4rem" }}><Mark /></div></div>;
   let view;
   if (status === "signedOut" || recovering) {
     const Open = OPEN.includes(pathname) && VIEWS[pathname];
-    if (Open) view = <main className="main" style={{ marginInlineStart: 0, paddingBottom: "2rem" }}><div style={{ maxWidth: "68rem", margin: "0 auto" }}><p style={{ marginBottom: "1.25rem" }}><Link to="/login" className="mark" style={{ padding: 0 }}><Mark />Spendly</Link></p><Open /></div></main>;
+    if (Open) view = <main className="main open"><Open /><p style={{ marginTop: "2rem", textAlign: "center" }}><Link to="/login" className="button">{t("Back to sign in")}</Link></p></main>;
     else view = pathname === "/login" || recovering ? <Login recovering={recovering} /> : <Navigate to="/login" replace state={{ from: pathname }} />;
   } else view = locked ? <Lock onOpen={() => setLocked(false)} /> : <Frame />;
-  return <>{<Suspense fallback={<Waiting />}>{view}</Suspense>}<Toasts /></>;
+  return <><Background />{<Suspense fallback={<Waiting />}>{view}</Suspense>}<Toasts /></>;
 }

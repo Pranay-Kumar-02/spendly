@@ -5,9 +5,9 @@ import { add, percent, rupees, total } from "../lib/money.js";
 import { m, useT } from "../i18n/index.js";
 import { dueText } from "../ui/Alerts.jsx";
 import { removeRow } from "../ui/EntryDialog.jsx";
+import { Emoji } from "../ui/emoji.jsx";
 import { FormDialog } from "../ui/Form.jsx";
-import { Icon } from "../ui/icons.jsx";
-import { Empty, Figures, Meter, Page, Section } from "../ui/Page.jsx";
+import { Empty, Figures, Meter, Page, Tools } from "../ui/Page.jsx";
 
 const FIELDS = [
   { name: "card_name", label: m("Card name"), type: "text", required: true, focus: true, max: 60, hint: m("Any name you like. Never enter the card number.") },
@@ -18,6 +18,8 @@ const FIELDS = [
   { name: "due_date", label: m("Due date"), type: "date" },
 ];
 
+const COLOURS = [["#7C3AED", "#5B21B6"], ["#BE185D", "#9D174D"], ["#047857", "#065F46"], ["#2563EB", "#1E40AF"], ["#B45309", "#92400E"]];
+
 export default function Cards() {
   const t = useT();
   const cards = useRows("creditcards");
@@ -25,24 +27,26 @@ export default function Cards() {
   const day = today();
   const [limit, used] = [total(cards, "limit"), total(cards, "used")];
   return (
-    <Page title={t("Credit cards")} actions={<button type="button" className="button main-action" onClick={() => setForm({ start: {}, id: null })}><Icon name="plus" />{t("Add card")}</button>}>
-      {!cards.length ? <Empty title={t("No cards yet")}>{t("Add a card's limit and what is due. Payments show in Alerts three days before. Card numbers are never asked for.")}</Empty> : (
+    <Page title={t("Credit cards")} hero={cards.length > 0 && <Figures items={[[t("Credit limit"), rupees(limit), "purple"], [t("Used"), rupees(used), "red"], [t("Due"), rupees(total(cards, "due_amount")), "amber"]]} />}
+      actions={<button type="button" className="button main-action" onClick={() => setForm({ start: {}, id: null })}><Emoji>💳</Emoji>{t("Add card")}</button>}>
+      {!cards.length ? <Empty icon="💳" title={t("No cards yet")}>{t("Add a card's limit and what is due. Payments show in Alerts three days before. Card numbers are never asked for.")}</Empty> : (
         <>
-          <Figures items={[[t("Due"), rupees(total(cards, "due_amount"))], [t("Used"), rupees(used)], [t("Available"), rupees(Math.max(add(limit, -used), 0))], [t("Share used"), `${Math.round(percent(used, limit))}%`, percent(used, limit) > 90 ? "bad" : percent(used, limit) > 30 && "warn"]]} />
-          <p className="soft small" style={{ marginTop: "0.75rem" }}>{t("Banks like to see less than 30% of the limit used.")}</p>
-          <Section title={t("Your cards")}>
-            <ul className="lines">{cards.map((c) => {
-              const share = percent(c.used, c.limit);
-              const days = c.due_amount > 0 && c.due_date ? daysBetween(day, c.due_date) : null;
-              return (
-                <li key={c.id} style={{ padding: "0.625rem 0 1rem" }}>
-                  <div className="row"><div className="what"><strong>{c.card_name}</strong><small>{c.bank}{c.bank && days !== null && t.comma}{days !== null && <span className={days < 0 ? "bad" : days <= 3 ? "warn" : ""}>{dueText(t, days)}</span>}</small></div><span className="amount num">{rupees(c.due_amount)}</span>
-                    <span className="tools"><button type="button" className="icon-button" onClick={() => setForm({ start: c, id: c.id })} aria-label={t("Change {name}", { name: c.card_name })}><Icon name="edit" /></button><button type="button" className="icon-button" onClick={() => removeRow("creditcards", c)} aria-label={t("Delete {name}", { name: c.card_name })}><Icon name="trash" /></button></span></div>
-                  <Meter value={share} label={t("Share used")} /><p className="soft small num" style={{ marginTop: "0.375rem" }}>{t("{used} of {limit} used", { used: rupees(c.used), limit: rupees(c.limit) })} ({Math.round(share)}%){share > 100 && <span className="bad"> {t("Over the limit")}</span>}</p>
-                </li>
-              );
-            })}</ul>
-          </Section>
+          <p className="note">{t("Share used")}: {Math.round(percent(used, limit))}%. {t("Banks like to see less than 30% of the limit used.")}</p>
+          <ul className="cards">{cards.map((c, i) => {
+            const share = percent(c.used, c.limit);
+            const days = c.due_amount > 0 && c.due_date ? daysBetween(day, c.due_date) : null;
+            const [c1, c2] = COLOURS[i % COLOURS.length];
+            return (
+              <li key={c.id} className="has-bank">
+                <div className="bank" style={{ "--c1": c1, "--c2": c2 }}><small>{c.bank || t("Credit card")}</small><strong>{c.card_name}</strong>
+                  <dl><div><dt>{t("Credit limit")}</dt><dd className="num">{rupees(c.limit)}</dd></div><div><dt>{t("Available")}</dt><dd className="num">{rupees(Math.max(add(c.limit, -c.used), 0))}</dd></div><div><dt>{t("Due")}</dt><dd className="num">{rupees(c.due_amount)}</dd></div></dl></div>
+                <div className="ends-of"><span className="num">{t("{used} of {limit} used", { used: rupees(c.used), limit: rupees(c.limit) })}</span><strong className={share > 70 ? "bad" : "good"}>{Math.round(share)}%</strong></div>
+                <Meter value={share} label={t("Share used")} />
+                <div className="row"><div className="what"><small><Emoji>📅 </Emoji>{days === null ? t("Nothing due") : <span className={days < 0 ? "bad" : days <= 3 ? "warn" : ""}>{dueText(t, days)}</span>}{share > 100 && <span className="bad"> • {t("Over the limit")}</span>}</small></div>
+                  <Tools name={c.card_name} onEdit={() => setForm({ start: c, id: c.id })} onDelete={() => removeRow("creditcards", c)} /></div>
+              </li>
+            );
+          })}</ul>
         </>
       )}
       {form && <FormDialog title={form.id ? t("Change card") : t("Add card")} submit={form.id ? t("Save changes") : t("Add card")} fields={FIELDS} start={form.start} onClose={() => setForm(null)} onSave={(v) => actions.save("creditcards", form.id, v)} />}
