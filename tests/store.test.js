@@ -4,6 +4,7 @@ import { createBackend } from "../dev/backend/server.js";
 import { makeClient } from "../src/data/client.js";
 import { createStore } from "../src/data/store.js";
 import { forgetAll, kept } from "../src/data/device.js";
+import { overview } from "../src/lib/accounts.js";
 import { today, addDays } from "../src/lib/dates.js";
 
 let backend;
@@ -150,6 +151,91 @@ describe("loading", () => {
       expect(store.get().rows.expenses).toEqual([]);
     } finally { await backend.db.query("alter table later rename to shares"); }
   });
+  it("works with a database that does not know accounts yet, and sends the entries without them", async () => {
+    const { store, id, add } = await person();
+    await backend.db.exec("alter table accounts rename to later; alter table expenses rename account_id to later_id");
+    backend.forget();
+    try {
+      await add.refresh();
+      expect(store.get()).toMatchObject({ status: "ready", stale: false, rows: { accounts: [] } });
+      await add.addEntry("expenses", { ...food(7), account_id: crypto.randomUUID() });
+      await add.addTogether([{ table: "expenses", values: { ...food(8), account_id: crypto.randomUUID() } }]);
+      expect((await backend.db.query("select amount::int a from expenses where user_id = $1 order by 1", [id])).rows).toEqual([{ a: 7 }, { a: 8 }]);
+    } finally { await backend.db.exec("alter table later rename to accounts; alter table expenses rename later_id to account_id"); backend.forget(); }
+  });
+  it("works with a database that knows accounts but no trips and no trials yet", async () => {
+    const { store, id, add } = await person();
+    await backend.db.exec("alter table trips rename to later; alter table expenses rename trip_id to later_id; alter table subscriptions rename trial_ends to later_on");
+    backend.forget();
+    try {
+      await add.refresh();
+      expect(store.get()).toMatchObject({ status: "ready", stale: false, rows: { trips: [] } });
+      const account = crypto.randomUUID();
+      await add.addEntry("expenses", { ...food(7), account_id: account, trip_id: crypto.randomUUID() });
+      expect((await backend.db.query("select account_id from expenses where user_id = $1", [id])).rows).toEqual([{ account_id: account }]);
+      await add.save("subscriptions", null, { name: "Films", amount: 299, cycle: "Monthly", category: "Other", next_date: "2099-01-01", billing_day: 1, trial_ends: "2099-01-01" });
+      expect(store.get().rows.subscriptions).toHaveLength(1);
+    } finally { await backend.db.exec("alter table later rename to trips; alter table expenses rename later_id to trip_id; alter table subscriptions rename later_on to trial_ends"); backend.forget(); }
+  });
+  it("works with a database that does not know helpers, vehicles and renewals yet", async () => {
+    const { store, id, add } = await person();
+    const rename = (from, to) => backend.db.exec(["helpers", "vehicles", "renewals"].map((x) => `alter table ${from}${x} rename to ${to}${x}`).join(";"));
+    await rename("", "later_");
+    await backend.db.exec("alter table expenses rename odometer to later_odometer; alter table expenses rename vehicle_id to later_vehicle");
+    backend.forget();
+    try {
+      await add.refresh();
+      expect(store.get()).toMatchObject({ status: "ready", stale: false, rows: { helpers: [], vehicles: [], renewals: [] } });
+      const trip = crypto.randomUUID();
+      await add.addEntry("expenses", { ...food(500), trip_id: trip, vehicle_id: crypto.randomUUID(), odometer: 1000, litres: 5, full_tank: true });
+      expect((await backend.db.query("select amount::int a, trip_id from expenses where user_id = $1", [id])).rows).toEqual([{ a: 500, trip_id: trip }]);
+    } finally {
+      await rename("later_", "");
+      await backend.db.exec("alter table expenses rename later_odometer to odometer; alter table expenses rename later_vehicle to vehicle_id");
+      backend.forget();
+    }
+  });
+  it("keeps the days of a helper and the litres of a fill, also after loading again", async () => {
+    const { store, add } = await person();
+    const milk = await add.save("helpers", null, { name: "Milk", kind: "Milk", monthly: false, amount: 62, usual: 1.5, start_date: "2026-11-01" });
+    await add.save("helpers", milk.id, { days: { "2026-12-05": 0 }, paid: { "2026-11": 2790 } });
+    const car = await add.save("vehicles", null, { name: "Car", kind: "Car", fuel: "Petrol", service_every: 10000, service_at: 0 });
+    await add.addEntry("expenses", { ...food(3000), vehicle_id: car.id, odometer: 20500, litres: 30.25, full_tank: true });
+    await add.refresh();
+    const { helpers, expenses } = store.get().rows;
+    expect(helpers[0]).toMatchObject({ usual: 1.5, amount: 62, free_days: 0, days: { "2026-12-05": 0 }, paid: { "2026-11": 2790 } });
+    expect(expenses[0]).toMatchObject({ vehicle_id: car.id, odometer: 20500, litres: 30.25, full_tank: true });
+  });
+  it("puts many expenses into a trip and takes them out again", async () => {
+    const { store, id, add } = await person();
+    const trip = await add.save("trips", null, { name: "Goa", budget: 0, start_date: "2026-12-01", end_date: "2026-12-05" });
+    await add.addTogether(Array.from({ length: 120 }, (_, i) => ({ table: "expenses", values: food(i + 1) })));
+    const ids = store.get().rows.expenses.map((r) => r.id);
+    await add.pack(trip.id, ids);
+    expect(store.get().rows.expenses.every((r) => r.trip_id === trip.id)).toBe(true);
+    await add.pack(trip.id, [], ids.slice(0, 20));
+    expect((await backend.db.query("select count(*)::int n from expenses where user_id = $1 and trip_id = $2", [id, trip.id])).rows).toEqual([{ n: 100 }]);
+    expect(store.get().rows.expenses.filter((r) => r.trip_id === trip.id)).toHaveLength(100);
+  });
+  it("keeps the balance of an account through adding, changing, deleting, splitting and moving", async () => {
+    const { store, add } = await person();
+    const make = (name, balance) => add.save("accounts", null, { name, kind: "Bank", balance, balance_at: new Date(Date.now() - 1000).toISOString() });
+    const [bank, cash] = [await make("Bank", 1000), await make("Purse", 50)];
+    const now = async () => { await add.refresh(); const { list } = overview(store.get().rows, today()); return [bank, cash].map((x) => list.find((a) => a.id === x.id)?.now); };
+    const { row } = await add.addEntry("expenses", { ...food(300), account_id: bank.id });
+    await add.addTogether([{ table: "income", values: { amount: 20, type: "Other", date: today(), account_id: cash.id } }, { table: "expenses", values: food(5) }]);
+    expect(await now()).toEqual([700, 70]);
+    await add.save("expenses", row.id, { amount: 400 });
+    expect(await now()).toEqual([600, 70]);
+    await add.split({ row: { ...row, amount: 400 }, expense: { ...food(100) }, others: [{ person: "Ravi", amount: 300 }] });
+    expect(await now()).toEqual([600, 70]); // the whole dinner was paid from it
+    await add.move(bank.id, cash.id, 150.5);
+    expect(await now()).toEqual([449.5, 220.5]);
+    await (await add.remove("accounts", bank))(); // deleted and put back
+    expect(await now()).toEqual([449.5, 220.5]);
+    await add.remove("expenses", store.get().rows.expenses.find((r) => r.id === row.id));
+    expect((await now())[0]).toBe(549.5);
+  });
   it("does not undo a change made while it was loading", async () => {
     const { store, add } = await person();
     const slow = add.refresh();
@@ -161,7 +247,7 @@ describe("loading", () => {
     const { add } = await person();
     backend.log.length = 0;
     await add.refresh();
-    expect(backend.log.length).toBeLessThanOrEqual(12);
+    expect(backend.log.length).toBeLessThanOrEqual(17);
   });
 });
 

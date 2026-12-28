@@ -2,6 +2,8 @@
 // Changes go to the server first and show here only after the server has accepted them. The one
 // exception is a new expense or income without a connection: it waits on the device, marked as waiting.
 import { today, monthOf } from "../lib/dates.js";
+import { counts } from "../lib/accounts.js";
+import { add } from "../lib/money.js";
 import { DataError, TABLES, explain, makeApi } from "./api.js";
 import { forgetAll, keep, kept } from "./device.js";
 
@@ -153,14 +155,15 @@ export function createStore(client, { storedUser = () => null } = {}) {
     async addEntry(table, values) {
       const calls = need();
       const mine = visit;
-      const row = { ...values, client_id: crypto.randomUUID() };
+      // An account counts what was entered after its balance was set, so both moments come from the same clock.
+      const row = { ...values, ...(values.account_id && { created_at: new Date().toISOString() }), client_id: crypto.randomUUID() };
       try {
         const [saved] = await calls.insertOnce(table, [row]);
         if (mine === visit) setRows(table, (rows) => [saved, ...rows.filter((r) => r.client_id !== saved.client_id)]);
         return { waiting: false, row: saved };
       } catch (error) {
         if (explain(error).kind !== "offline" || mine !== visit) throw error;
-        const waiting = { ...row, created_at: new Date().toISOString() };
+        const waiting = { created_at: new Date().toISOString(), ...row };
         await keep(queueKey(), [...((await kept(queueKey())) || []), { table, row }]);
         setRows(table, (rows) => [{ ...waiting, id: row.client_id, waiting: true }, ...rows]);
         set({ stale: true });
@@ -172,10 +175,11 @@ export function createStore(client, { storedUser = () => null } = {}) {
       const calls = need();
       const mine = visit;
       const result = { stored: [], waiting: 0, failed: [], problem: null };
+      const now = new Date().toISOString();
       for (const table of ["expenses", "income"]) {
         const part = list.map((x, at) => ({ ...x, at })).filter((x) => x.table === table);
         if (!part.length) continue;
-        const rows = part.map(({ values, id }) => ({ ...values, client_id: id || crypto.randomUUID() }));
+        const rows = part.map(({ values, id }) => ({ created_at: now, ...values, client_id: id || crypto.randomUUID() }));
         const wanted = new Set(rows.map((r) => r.client_id));
         const put = (added) => setRows(table, (old) => [...added, ...old.filter((r) => !wanted.has(r.client_id))]);
         try {
@@ -187,7 +191,7 @@ export function createStore(client, { storedUser = () => null } = {}) {
           if (mine !== visit) throw error;
           if (explain(error).kind !== "offline") { result.failed.push(...part.map((x) => x.at)); result.problem = error; continue; }
           await keep(queueKey(), [...((await kept(queueKey())) || []), ...rows.map((row) => ({ table, row }))]);
-          put(rows.map((row) => ({ ...row, id: row.client_id, created_at: new Date().toISOString(), waiting: true })));
+          put(rows.map((row) => ({ ...row, id: row.client_id, waiting: true })));
           set({ stale: true });
           result.stored.push(...rows.map((row) => ({ table, id: row.client_id })));
           result.waiting += rows.length;
@@ -214,6 +218,24 @@ export function createStore(client, { storedUser = () => null } = {}) {
       if (mine !== visit) return;
       setRows("shares", (rows) => [...shares, ...rows]);
       setRows("expenses", (rows) => [saved, ...rows.filter((r) => r.id !== saved.id)]);
+      // The whole bill left the account, although only a part of it is an own expense.
+      const account = row && toMe && state.rows.accounts.find((a) => counts(a, row));
+      if (account) await actions.save("accounts", account.id, { balance: add(account.balance, saved.amount, -row.amount) });
+    },
+    /** Moves money between two accounts. It is neither spent nor earned. */
+    async move(fromId, toId, amount) {
+      const change = async (id, by) => actions.save("accounts", id, { balance: add(state.rows.accounts.find((a) => a.id === id).balance, by) });
+      await change(fromId, -amount);
+      try { await change(toId, amount); } catch (error) { await change(fromId, amount).catch(() => {}); throw error; }
+    },
+    /** Puts expenses into a trip and takes others out of it. */
+    async pack(tripId, put, take = []) {
+      const calls = need();
+      const mine = visit;
+      const saved = [...(put.length ? await calls.updateMany("expenses", put, { trip_id: tripId }) : []), ...(take.length ? await calls.updateMany("expenses", take, { trip_id: null }) : [])];
+      if (mine !== visit) return;
+      const now = new Map(saved.map((r) => [r.id, r]));
+      setRows("expenses", (rows) => rows.map((r) => now.get(r.id) ?? r));
     },
     async settle(ids, settled = true) {
       for (const id of ids) await actions.save("shares", id, { settled });

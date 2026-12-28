@@ -5,19 +5,25 @@ import { toDay } from "../lib/dates.js";
 const PAGE = 1000; // the most rows Supabase returns at once
 
 export const TABLES = {
-  expenses: { columns: "id,amount,category,description,date,client_id,subscription_id,created_at", order: "date" },
-  income: { columns: "id,amount,type,description,date,client_id,created_at", order: "date" },
+  // `newer` are columns that came later, the last one last; those that came together stand together. While the database does not have them yet, the app works without them.
+  expenses: { columns: "id,amount,category,description,date,client_id,subscription_id,created_at", newer: ["account_id", "trip_id", "vehicle_id,odometer,litres,full_tank"], order: "date" },
+  income: { columns: "id,amount,type,description,date,client_id,created_at", newer: ["account_id"], order: "date" },
   goals: { columns: "id,name,target,saved,deadline,created_at", order: "created_at" },
   bills: { columns: "id,name,amount,due_date,category,is_paid,created_at", order: "created_at" },
   creditcards: { columns: "id,card_name,bank,limit,used,due_date,due_amount,created_at", order: "created_at" },
-  subscriptions: { columns: "id,name,amount,category,cycle,next_date,billing_day,created_at", order: "created_at" },
+  subscriptions: { columns: "id,name,amount,category,cycle,next_date,billing_day,created_at", newer: ["trial_ends"], order: "created_at" },
   emergency: { columns: "id,target,saved,monthly_expense,created_at,updated_at", order: "created_at" },
   networth: { columns: "id,assets,liabilities,updated_at", order: "updated_at" },
   // Newer than the rest: while the database does not have it yet, the app works without it.
   shares: { columns: "id,person,amount,owed_to_me,note,date,settled,client_id,created_at", order: "created_at", late: true },
+  accounts: { columns: "id,name,kind,tail,balance,balance_at,created_at", order: "created_at", late: true },
+  trips: { columns: "id,name,budget,start_date,end_date,created_at", order: "start_date", late: true },
+  helpers: { columns: "id,name,kind,monthly,amount,usual,free_days,start_date,days,paid,created_at", order: "created_at", late: true },
+  vehicles: { columns: "id,name,kind,fuel,service_every,service_at,created_at", order: "created_at", late: true },
+  renewals: { columns: "id,name,kind,end_date,amount,note,created_at", order: "end_date", late: true },
 };
-const DAYS = ["date", "due_date", "next_date", "deadline"];
-const NUMBERS = ["amount", "target", "saved", "limit", "used", "due_amount", "monthly_expense", "total_budget"];
+const DAYS = ["date", "due_date", "next_date", "deadline", "start_date", "end_date", "trial_ends"];
+const NUMBERS = ["amount", "target", "saved", "limit", "used", "due_amount", "monthly_expense", "total_budget", "balance", "budget", "usual", "free_days", "odometer", "litres", "service_every", "service_at"];
 
 export class DataError extends Error {
   constructor(kind, detail) {
@@ -63,39 +69,58 @@ const ask = async (query) => {
 
 export function makeApi(client, userId) {
   const from = (table) => client.from(table);
+  const without = new Map(); // how many of the newer columns of a table this database does not have
+  const newerOf = (table) => (TABLES[table].newer || []).slice(0, (TABLES[table].newer?.length || 0) - (without.get(table) || 0));
+  const columnsOf = (table) => [TABLES[table].columns, ...newerOf(table)].join(",");
+  const fit = (table, row) => { if (!without.has(table)) return row; const has = fields(newerOf(table)); return Object.fromEntries(Object.entries(row).filter(([field]) => !fields(TABLES[table].newer).includes(field) || has.includes(field))); };
+  /** Nothing is stored when a column is missing, so the work can be done again without it. */
+  const either = (table, work) => work().catch((error) => {
+    if (error.kind !== "setup" || !newerOf(table).length) throw error;
+    without.set(table, (without.get(table) || 0) + 1);
+    return either(table, work);
+  });
   async function readAll(table) {
-    const { columns, order } = TABLES[table];
+    const { order } = TABLES[table];
     const rows = [];
     for (;;) {
-      const part = await ask(from(table).select(columns).eq("user_id", userId)
+      const part = await ask(from(table).select(columnsOf(table)).eq("user_id", userId)
         .order(order, { ascending: false }).order("id").range(rows.length, rows.length + PAGE - 1));
       rows.push(...part);
       if (part.length < PAGE) return rows.map(tidy);
     }
   }
   return {
-    list: (table) => orNone(table, readAll(table), []),
+    list: (table) => orNone(table, either(table, () => readAll(table)), []),
     one: async (table, columns) => {
       const row = await ask(from(table).select(columns).eq("id", userId).maybeSingle());
       return row && tidy(row);
     },
-    insert: async (table, row) => tidy(await ask(from(table).insert({ ...row, user_id: userId }).select(TABLES[table].columns).single())),
+    insert: (table, row) => either(table, async () => tidy(await ask(from(table).insert({ ...fit(table, row), user_id: userId }).select(columnsOf(table)).single()))),
     /** Safe to repeat: rows whose client_id is already stored are skipped. */
-    async insertOnce(table, rows) {
-      const own = rows.map((row) => ({ ...row, user_id: userId }));
+    insertOnce: (table, rows) => either(table, async () => {
+      // Rows of one request need the same fields, or the server takes the missing ones as empty.
+      const all = (field) => rows.some((r) => field in r);
+      const base = { ...(all("created_at") && { created_at: new Date().toISOString() }), ...Object.fromEntries(fields(TABLES[table].newer || []).filter(all).map((field) => [field, null])) };
+      const own = rows.map((row) => ({ ...fit(table, { ...base, ...row }), user_id: userId }));
       for (let i = 0; i < own.length; i += 500)
         await ask(from(table).upsert(own.slice(i, i + 500), { onConflict: "user_id,client_id", ignoreDuplicates: true }));
       const ids = new Set(rows.map((r) => r.client_id));
       const found = [];
       for (const part of chunks([...ids], 100))
-        found.push(...(await ask(from(table).select(TABLES[table].columns).eq("user_id", userId).in("client_id", part))));
+        found.push(...(await ask(from(table).select(columnsOf(table)).eq("user_id", userId).in("client_id", part))));
       return found.map(tidy);
-    },
-    async update(table, id, change) {
-      const rows = await ask(from(table).update(change).eq("id", id).eq("user_id", userId).select(TABLES[table].columns));
+    }),
+    update: (table, id, change) => either(table, async () => {
+      const rows = await ask(from(table).update(fit(table, change)).eq("id", id).eq("user_id", userId).select(columnsOf(table)));
       if (!rows.length) throw new DataError("refused", "no such row");
       return tidy(rows[0]);
-    },
+    }),
+    /** The same change for many rows. */
+    updateMany: (table, ids, change) => either(table, async () => {
+      const found = [];
+      for (const part of chunks(ids, 100)) found.push(...(await ask(from(table).update(fit(table, change)).eq("user_id", userId).in("id", part).select(columnsOf(table)))));
+      return found.map(tidy);
+    }),
     remove: (table, id) => ask(from(table).delete().eq("id", id).eq("user_id", userId)),
     saveOwn: (table, change) => ask(from(table).upsert({ id: userId, ...change })),
     clear: async () => {
@@ -106,4 +131,5 @@ export function makeApi(client, userId) {
     postDue: (today) => ask(client.rpc("post_due_subscriptions", { today })),
   };
 }
+const fields = (groups) => groups.flatMap((x) => x.split(","));
 const chunks = (list, size) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));

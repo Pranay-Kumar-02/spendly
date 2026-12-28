@@ -1,19 +1,29 @@
 // The payments that the Android app has caught from notifications. They are read on the phone. Clear ones can
 // be added at once, the others wait here until the person has looked at them.
 import { useSyncExternalStore } from "react";
+import { accountFor, toldBalance } from "../lib/accounts.js";
 import { sortOut } from "../lib/notices.js";
+import { tripFor } from "../lib/trips.js";
 
-const NONE = { available: false, allowed: false, on: false, auto: true, ask: [] };
+const NONE = { available: false, allowed: false, on: false, auto: true, ask: [], told: [] };
+const NEW = { seen: [], ask: [], adding: [], told: [], auto: true };
 
 export function createCaught({ store, phone, loadAi, keep, kept, onAdded = () => {}, newId = () => crypto.randomUUID() }) {
   let state = NONE;
   let user = null;
-  let past = { seen: [], ask: [], adding: [], auto: true };
+  let past = NEW;
   const listeners = new Set();
   const set = (change) => { state = { ...state, ...change }; listeners.forEach((f) => f()); };
   const key = (id) => `caught:${id}`;
-  const remember = async (change) => { past = { ...past, ...change }; await keep(key(user), past); set({ ask: past.ask, auto: past.auto }); };
-  const toRow = ({ id, label, amount, date, description }) => (label.startsWith("+") ? { id, table: "income", values: { amount, date, description, type: label.slice(1) } } : { id, table: "expenses", values: { amount, date, description, category: label } });
+  const remember = async (change) => { past = { ...past, ...change }; await keep(key(user), past); set({ ask: past.ask, auto: past.auto, told: past.told }); };
+  // The moment of the message is kept, so a balance that the bank told later includes this payment.
+  const toRow = ({ id, label, amount, date, description, tails, at }) => {
+    const account = accountFor(store.get().rows.accounts || [], tails);
+    const values = { amount, date, description, ...(at && { created_at: new Date(at).toISOString() }), ...(account && { account_id: account.id }) };
+    const on = !label.startsWith("+") && tripFor(store.get().rows.trips, { date, category: label });
+    const trip = on && { trip_id: on };
+    return label.startsWith("+") ? { id, table: "income", values: { ...values, type: label.slice(1) } } : { id, table: "expenses", values: { ...values, category: label, ...trip } };
+  };
 
   // One thing after the other, so two notifications at once cannot overtake each other.
   let work = Promise.resolve();
@@ -29,13 +39,25 @@ export function createCaught({ store, phone, loadAi, keep, kept, onAdded = () =>
     await remember({ adding: [], ask: [...past.ask, ...result.failed.map((i) => ({ ...list[i], sure: false, ideas: [] }))] });
     return result;
   }
+  /** Balances that the bank told. Those of accounts that Spendly does not know wait for the person. */
+  async function setBalances() {
+    const mine = user;
+    for (const one of past.told) {
+      const { rows } = store.get();
+      const account = accountFor(rows.accounts || [], [one.tail]);
+      if (!account) continue;
+      if (one.at > Date.parse(account.balance_at)) await store.actions.save("accounts", account.id, toldBalance(account, one, rows));
+      if (mine !== user) return;
+      await remember({ told: past.told.filter((x) => x !== one) });
+    }
+  }
   async function look() {
     const now = store.get();
     if (now.status !== "ready" || !now.user) return;
     if (user !== now.user.id) {
       user = now.user.id;
-      past = { seen: [], ask: [], adding: [], auto: true, ...(await kept(key(user))) };
-      set({ ask: past.ask, auto: past.auto });
+      past = { ...NEW, ...(await kept(key(user))) };
+      set({ ask: past.ask, auto: past.auto, told: past.told });
     }
     set(await phone.state());
     if (!state.on) return;
@@ -43,12 +65,13 @@ export function createCaught({ store, phone, loadAi, keep, kept, onAdded = () =>
     if (items.length) {
       const ai = await loadAi();
       const { rows } = store.get();
-      const { seen, ask, add } = sortOut(items, past, { rows, ai, lesson: ai.learn(rows), auto: past.auto, newId });
-      await remember({ seen, ask, adding: [...past.adding, ...add] });
+      const { seen, ask, add, told } = sortOut(items, past, { rows, ai, lesson: ai.learn(rows), auto: past.auto, newId });
+      await remember({ seen, ask, adding: [...past.adding, ...add], told: [...past.told.filter((x) => !told.some((y) => y.tail === x.tail)), ...told] });
       await phone.done({ ids: items.map((x) => x.id) });
     }
     const result = await send();
     if (result?.stored.length) onAdded(result);
+    await setBalances();
   }
   const soon = () => { inTurn(look).catch((error) => console.warn("Payments from notifications are not available", error)); };
 
@@ -65,12 +88,12 @@ export function createCaught({ store, phone, loadAi, keep, kept, onAdded = () =>
         status = now.status;
         if (status === "ready") soon();
         // Another person may sign in on this phone, so it catches nothing more until they allow it.
-        if (status === "signedOut") { user = null; past = { seen: [], ask: [], adding: [], auto: true }; set({ on: false, ask: [] }); inTurn(() => phone.turn({ on: false })).catch(() => {}); }
+        if (status === "signedOut") { user = null; past = NEW; set({ on: false, ask: [], told: [] }); inTurn(() => phone.turn({ on: false })).catch(() => {}); }
       });
       soon();
       return stop;
     },
-    turn: (on) => inTurn(async () => { await phone.turn({ on }); set({ on }); if (!on) await remember({ ask: [] }); }),
+    turn: (on) => inTurn(async () => { await phone.turn({ on }); set({ on }); if (!on) await remember({ ask: [], told: [] }); }),
     setAuto: (auto) => inTurn(() => remember({ auto })),
     open: () => phone.open(),
     change: (id, value) => inTurn(() => remember({ ask: past.ask.map((x) => (x.id === id ? { ...x, ...value, ...(value.label && { back: undefined }), touched: true } : x)) })),
