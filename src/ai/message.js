@@ -61,6 +61,23 @@ function dayIn(text, today) {
   return today;
 }
 
+const ACCOUNT = /\b(?:a\/?c|acct?|account)\b(?:\s*(?:no|number|ending|ends)\b)?[\s.:-]*(?:(?:with|in|no)\s+)?[x*.•]*\s?(\d{3,})\b/gi;
+const BALANCE = /(\S+\s+\S+\s+|\S+\s+)?\bbal(?:ance)?\b\.?((?:(?!\.\s|₹).){0,70}?)(?:(?:rs|inr)\b\.?|₹)\s*:?\s*(-?)\s*([\d,]+(?:\.\d{1,2})?)|\bbal(?:ance)?\b[\s.:-]{1,3}([\d,]+\.\d{2})\b/gi;
+/** A balance that is a rule, a debt or a prize, not what is in the account. */
+const NOT_THERE = /\b(?:min(?:imum)?|average|avg|monthly|maintain|outstanding|loan|due|unpaid|unbilled|reward|points?|low|insufficient|below|limit|yesterday)\b/i;
+
+/** The last digits of the accounts in a message, in the order of the text. Digits of cards are left out. */
+export const tailsIn = (text) => [...new Set([...text.matchAll(ACCOUNT)].map((m) => m[1].slice(-4)))];
+/** What the bank says is in the account now, or null. */
+export function balanceIn(raw) {
+  const text = raw.replace(/\s+/g, " ");
+  const found = [...text.matchAll(BALANCE)].filter((m) => !NOT_THERE.test(`${m[1] || ""} ${m[2] || ""}`));
+  if (found.length !== 1) return null; // none, or it is not clear which one
+  const [, , , minus, one, two] = found[0];
+  const value = Number((one || two).replace(/,/g, "")) * (minus ? -1 : 1);
+  return Number.isFinite(value) && Math.abs(value) <= MAX_AMOUNT ? value : null;
+}
+
 /** Null when the text is not a bank message at all, else { entry } or { skip: why }. `payment` says that it surely is one. */
 export function readMessage(raw, today, payment = false) {
   const text = raw.replace(/\s+/g, " ").trim();
@@ -87,7 +104,7 @@ export function readMessage(raw, today, payment = false) {
   const amount = plus ? Math.round((value(amounts[0]) + value(amounts[1])) * 100) / 100 : value(amounts.reduce((a, b) => (far(b) < far(a) ? b : a)));
   const doubt = new Set(amounts.map(value)).size > 1;
   if (!(amount > 0) || amount > MAX_AMOUNT) return { skip: "other" };
-  return { entry: { amount, doubt, date: dayIn(text, today), description: nameIn(text, spent), income: !spent, refund: !spent && /\b(?:refund|revers|cashback)/i.test(plain) } };
+  return { entry: { tails: tailsIn(text), balance: balanceIn(text), amount, doubt, date: dayIn(text, today), description: nameIn(text, spent), income: !spent, refund: !spent && /\b(?:refund|revers|cashback)/i.test(plain) } };
 }
 
 /** Several messages can be shared together, one on each line or with an empty line between them. */

@@ -1,0 +1,44 @@
+# Messy wordings, as in a chat: short, misspelt, mixed, with ranges. Written after the first two sets passed.
+swiggy november? | sum | 2026-11-01..2026-11-30 | words:swiggy
+hw much i spent on zomato this month | sum | 2026-12-01..2026-12-28 | words:zomato
+how much i have spent till now this month | sum | 2026-12-01..2026-12-28 |
+chai pe kitna udaya is hafte | sum | 2026-12-28..2026-12-28 | words:chai
+total i gave to mom since october | sum | 2026-10-01..2026-12-28 | words:mom
+how much did I spend between 5 and 10 december | sum | 2026-12-05..2026-12-10 |
+spent from 1 dec to 15 dec | sum | 2026-12-01..2026-12-15 |
+how much did I spend from Monday to today | sum | 2026-12-28..2026-12-28 |
+my expenses in the month of september | sum | 2026-09-01..2026-09-30 |
+how much money went to auto and cabs last month | sum | 2026-11-01..2026-11-30 | words:auto cabs
+how much did I spend at Big Bazaar | sum | all | words:big bazaar
+how much did I spend on my birthday party | sum | all | words:birthday party
+what's my total spending for 2026 | sum | 2026-01-01..2026-12-28 |
+how much was the hospital bill last month | sum | 2026-11-01..2026-11-30 | words:hospital
+what is the total of my electricity bills this year | sum | 2026-01-01..2026-12-28 | words:electricity
+how much did I spend on weekends | |  |
+how much salary did I get last month | sum | 2026-11-01..2026-11-30 | income:Salary
+did my salary come this month? | sum | 2026-12-01..2026-12-28 | income:Salary
+how much do I usually spend in a day | average | 2026-12-01..2026-12-28 |
+how much did I spend per month this year | average | 2026-01-01..2026-12-28 |
+is my spending more than my income | saving | 2026-12-01..2026-12-28 |
+how much is left this month | saving | 2026-12-01..2026-12-28 |
+kitna bacha hai is mahine | saving | 2026-12-01..2026-12-28 |
+bhai kitne paise bache hai account mein | balance | |
+kal swiggy pe kitna gaya | sum | 2026-12-27..2026-12-27 | words:swiggy
+ghar ka kiraya kitna diya november mein | sum | 2026-11-01..2026-11-30 | category:Rent
+last month ka total batao | sum | 2026-11-01..2026-11-30 |
+sabse zyada kis cheez pe kharch hua | top | 2026-12-01..2026-12-28 |
+ravi se kitna lena hai | owed | | person:Ravi
+kya main 15000 ka phone kharid sakta hoon | afford | |
+nenu ee nela entha save chesanu | saving | 2026-12-01..2026-12-28 |
+last month petrol ki entha ayindi bro | sum | 2026-11-01..2026-11-30 | words:petrol
+ravi naaku entha ivvali | owed | | person:Ravi
+swiggy ki enni sarlu order chesanu gata nela | count | 2026-11-01..2026-11-30 | words:swiggy
+December lo entha kharchu ayyindi | sum | 2026-12-01..2026-12-28 |
+ఈ నెల ఎంత ఆదా చేశాను | saving | 2026-12-01..2026-12-28 |
+రవి నాకు ఎంత ఇవ్వాలి | owed | | person:రవి
+इस महीने कितनी बचत हुई | saving | 2026-12-01..2026-12-28 |
+राशन पर पिछले महीने कितना गया | sum | 2026-11-01..2026-11-30 | category:Groceries
+who is the prime minister | |  |
+hello | |  |
+what is the weather today | |  |
+tell me a joke | |  |

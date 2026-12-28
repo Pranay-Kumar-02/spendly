@@ -1,4 +1,4 @@
-// Reads a bank statement saved as CSV. Everything happens on the device; the file is not uploaded.
+// Reads a bank statement, from CSV or from the table of a PDF. Everything happens on the device; the file is not uploaded.
 import { MAX_AMOUNT, toPaise } from "./money.js";
 import { daysInMonth } from "./dates.js";
 
@@ -36,6 +36,9 @@ export function parseDate(text) {
   else if ((found = /^(\d{1,2})[-/. ]?([A-Za-z]{3})[A-Za-z]*[-/., ]*(\d{4}|\d{2})(?!\d)/.exec(t))) {
     [, d, m, y] = found;
     m = MONTHS.indexOf(m.toLowerCase()) + 1;
+  } else if ((found = /^([A-Za-z]{3})[a-z]*\.? (\d{1,2}),? (\d{4})/.exec(t))) {
+    [, m, d, y] = found;
+    m = MONTHS.indexOf(m.toLowerCase()) + 1;
   } else return null;
   y = String(y).length === 2 ? 2000 + Number(y) : Number(y);
   m = Number(m);
@@ -46,34 +49,38 @@ export function parseDate(text) {
 }
 
 /** "1,250.00 Dr", "(500)" and "-20" are money out: the sign comes back as -1. */
-function parseMoney(text) {
+export function parseMoney(text) {
   const t = String(text ?? "").trim();
-  const digits = t.replace(/[^\d.]/g, "").replace(/^\.+/, "");
+  const digits = t.replace(/(?:dr|cr|rs|inr)\b\.?/gi, "").replace(/[^\d.]/g, "").replace(/^\.+/, "");
   if (!digits || !/^\d*\.?\d+$|^\d+\.$/.test(digits)) return null;
   const value = Math.round(Number(digits) * 100) / 100;
   if (!value || value > MAX_AMOUNT) return null;
-  const sign = /^\(.*\)$|^[^\d]*[-−]|dr\.?$|debit/i.test(t) ? -1 : /^\+|cr\.?$|credit/i.test(t) ? 1 : 0;
+  const sign = /^\([^a-z]*\)$|^[^\d]*[-−]|\bdr\.?[\s)]*$|\ddr$|debit/i.test(t) ? -1 : /^\+|\bcr\.?[\s)]*$|\dcr$|credit/i.test(t) ? 1 : 0;
   return { value, sign };
 }
 
+const FOREIGN = /intl|foreign|\bfcy\b|usd/i;
 const COLUMNS = {
   date: /^(txn|tran(saction)?|trans|posting|value|post)?[ .]*(date|dt)\b/i,
-  text: /narration|description|particular|remark|details|payee|merchant/i,
+  text: /narration|description|particular|remark|details|payee|merchant|^transactions?$/i,
   out: /withdraw|debit|\bdr\b|paid out|money out/i,
   in: /deposit|credit|\bcr\b|paid in|money in/i,
   amount: /amount|\bamt\b/i,
+  balance: /balance|\bbal\b/i,
   kind: /^(type|dr ?\/ ?cr|cr ?\/ ?dr|debit ?\/ ?credit|txn type|transaction type)$/i,
 };
 
-function findColumns(row) {
+export function findColumns(row) {
   const find = (test, not = []) => row.findIndex((c, i) => test.test(c) && !not.includes(i));
+  const both = row.findIndex((c) => COLUMNS.out.test(c) && COLUMNS.in.test(c)); // "Withdrawal (Dr) / Deposit (Cr)" is one column of amounts
   const kind = find(COLUMNS.kind);
   const date = find(COLUMNS.date);
   const text = find(COLUMNS.text, [date, kind]);
-  const out = find(COLUMNS.out, [kind, text]);
-  const inn = find(COLUMNS.in, [kind, text, out]);
-  const amount = find(COLUMNS.amount, [out, inn]);
-  return date >= 0 && ((out >= 0 && inn >= 0) || amount >= 0) ? { date, text, out, in: inn, amount, kind } : null;
+  const balance = find(COLUMNS.balance, [kind, text]);
+  const out = find(COLUMNS.out, [kind, text, both, balance]);
+  const inn = find(COLUMNS.in, [kind, text, out, both, balance]);
+  const amount = both >= 0 && both !== kind ? both : find(COLUMNS.amount, [out, inn, balance, text, ...row.keys()].filter((i, n) => n < 4 || FOREIGN.test(row[i])));
+  return date >= 0 && ((out >= 0 && inn >= 0) || amount >= 0) ? { date, text, out, in: inn, amount, kind, balance } : null;
 }
 
 const HINTS = [
@@ -90,11 +97,48 @@ const HINTS = [
 export const guessCategory = (text) => HINTS.find(([, test]) => test.test(text))?.[0] || "Other";
 export const guessIncome = (text) => (/salary|payroll/i.test(text) ? "Salary" : /dividend|interest|\bint\b|mutual/i.test(text) ? "Investment" : "Other");
 
+const CODES = /^(?:upi\w*|dr|cr|debit|credit|p2[amv]|pos|ecom|purchase|neft|imps|rtgs|mmt|ach|nach|inb|mob|mbk|ibl?|tpt|ft|ref|no|by|to|from|transfer|trf|tfr|wdl|dep|payment|paid|pay|sent|using|via|bank|india|in|ltd|on|upiintent|collect|na|null|self|merchant|other|others|oth|card|visa|rupay|vps|ybl|axl|ok\w+|limited|yes|ph|phone|phonepe|gpay|google|paytm|ptys|apl|icici?|hdfc|sbin?|utib|yesb|kkbk|punb|barb|cnrb|ubin|idib|fdrl|idfb|ioba|airp|jiop|axis|kotak|canara|[a-z]{4}0\w{3,7})$/i;
+const title = (text) => text.toLowerCase().replace(/(^|[\s&.])(\p{L})/gu, (_, x, y) => x + y.toUpperCase());
+/** "UPI-SWIGGY-swiggy@ybl-YESB0000001-634512345678-PAYMENT" is Swiggy. A text of another kind stays as it is. */
+export function payeeOf(text) {
+  const whole = text.replace(/\s+/g, " ").trim();
+  if (/^(?:atm|nwd|eaw|atw|cash wdl|csh)\b|\batm (?:wdl|cash|withdrawal)/i.test(whole)) return "Cash withdrawal";
+  const app = /^(?:paid|sent|money sent|payment|transferred) to (.+?)(?= transaction id| utr| upi (?:id|ref|transaction)| paid by| on |$)|^(?:received|money received) from (.+?)(?= transaction id| utr| upi (?:id|ref|transaction)| credited to| on |$)/i.exec(whole);
+  if (app) return (app[1] || app[2]).trim().replace(/^[^\p{Ll}]+$/u, title).slice(0, 200);
+  if (!/\b(?:upi\w*|neft|imps|rtgs|pos|mmt|ach|nach)\b/i.test(whole)) return whole.slice(0, 200);
+  const parts = whole.split(/[/|:*]|\s*-\s*|\s{2,}/).map((x) => x.replace(/^(?:(?:upi|neft|imps|rtgs|pos|mmt|by|to|from|transfer|dr|cr|\d[\dx]{5,})\s+)+/i, "").trim());
+  const name = parts.find((x) => /\p{L}{3}/u.test(x) && !/@|\d{4}/.test(x) && !x.split(" ").every((w) => CODES.test(w)));
+  if (!name) return whole.slice(0, 200);
+  const clean = name.replace(/\b\d{5,}\b/g, "").replace(/\s+/g, " ").trim();
+  return (clean === clean.toUpperCase() || clean === clean.toLowerCase() ? title(clean) : clean).slice(0, 200);
+}
+/** Cash taken out, a paid card bill and the own account are no spending. They are shown, but not ticked. */
+const NOT_SPENT = /\b(?:cc|credit card|card) ?(?:bill)? ?(?:payment|pymt|pmt)\b|\bcred(?:\.club)?\b|\bbillpay\b.*\bcard\b|\b(?:self|own) (?:transfer|account|a\/c)\b|\bpayment received\b|\bsweep\b|\bfd (?:booking|through)\b/i;
+
 const keyOf = (kind, row) => `${kind}|${row.date}|${toPaise(row.amount)}`;
+const same = (a, b) => Math.abs(toPaise(a) - toPaise(b)) < 1;
+
+/** Follows the balance from line to line. It shows the direction where the bank does not say it, and finds what was read wrong. */
+function follow(lines) {
+  const known = lines.filter((x) => x.balance !== null).length > lines.length * 0.7 && lines.length > 1;
+  if (!known) return null;
+  const try_ = (step) => lines.map((x, i) => {
+    const before = lines[i + step]?.balance;
+    if (x.balance === null || before === undefined || before === null) return 0;
+    const change = x.balance - before;
+    return same(change, x.amount) ? 1 : same(change, -x.amount) ? -1 : null;
+  });
+  const [down, up] = [try_(-1), try_(1)]; // oldest first, or newest first
+  const right = (list) => list.filter((x) => x).length;
+  const best = right(up) > right(down) ? up : down;
+  return right(best) > lines.length / 2 ? best : null;
+}
 
 /** Returns the entries found, each marked when the same day and amount is already recorded. */
-export function readStatement(text, existing = { expenses: [], income: [] }) {
-  const rows = parseCsv(text);
+export const readStatement = (text, existing) => readRows(parseCsv(text), existing);
+
+/** The same for rows of cells, with the names of the columns somewhere at the top. */
+export function readRows(rows, existing = { expenses: [], income: [] }) {
   const top = rows.findIndex((row) => findColumns(row));
   if (top < 0) return { entries: [], skipped: 0, problem: "columns" };
   const at = findColumns(rows[top]);
@@ -102,31 +146,52 @@ export function readStatement(text, existing = { expenses: [], income: [] }) {
   for (const kind of ["expenses", "income"])
     for (const row of existing[kind]) seen.set(keyOf(kind, row), (seen.get(keyOf(kind, row)) || 0) + 1);
 
-  const entries = [];
   let skipped = 0;
+  const lines = [];
   for (const row of rows.slice(top + 1)) {
     const date = parseDate(row[at.date] ?? "");
     const out = at.out >= 0 ? parseMoney(row[at.out]) : null;
     const inn = at.in >= 0 ? parseMoney(row[at.in]) : null;
-    let kind = out && !inn ? "expenses" : inn && !out ? "income" : null;
-    let amount = (out || inn)?.value;
-    if (!kind && at.amount >= 0) {
+    let sign = out && !inn ? -1 : inn && !out ? 1 : 0;
+    let amount = sign ? (out || inn).value : undefined;
+    if (!sign && at.amount >= 0) {
       const money = parseMoney(row[at.amount]);
       const said = at.kind >= 0 ? row[at.kind] : "";
-      const sign = /^(dr|debit|d|withdrawal)/i.test(said) ? -1 : /^(cr|credit|c|deposit)/i.test(said) ? 1 : money?.sign;
-      if (money && sign) { kind = sign < 0 ? "expenses" : "income"; amount = money.value; }
+      if (money) { amount = money.value; sign = /^(dr|debit|d|withdrawal)/i.test(said) ? -1 : /^(cr|credit|c|deposit)/i.test(said) ? 1 : money.sign; }
     }
-    if (!date || !kind || !amount) { skipped++; continue; }
-    const description = (at.text >= 0 ? row[at.text] : "").replace(/\s+/g, " ").slice(0, 200);
-    const entry = { kind, date, amount, description };
-    if (kind === "expenses") entry.category = guessCategory(description);
-    else entry.type = guessIncome(description);
+    if (!date || !amount) { skipped++; continue; }
+    const words = (at.text >= 0 ? row[at.text] : "").replace(/\s+/g, " ").trim();
+    if (!sign && at.balance < 0) sign = /^(?:paid|sent|money sent|transferred) to\b/i.test(words) ? -1 : /^(?:received|money received) from\b/i.test(words) ? 1 : 0;
+    const left = at.balance >= 0 ? parseMoney(row[at.balance]) : null;
+    const zero = at.balance >= 0 && /^[^\d]*0+(?:\.0+)?[^\d]*$/.test(row[at.balance] ?? "");
+    lines.push({ date, amount, sign, balance: left ? left.value * (left.sign < 0 ? -1 : 1) : zero ? 0 : null, words });
+  }
+  const signs = follow(lines);
+  // The statement of a card marks only what was paid back.
+  const card = !signs && lines.some((x) => x.sign > 0) && !lines.some((x) => x.sign < 0) && lines.some((x) => !x.sign);
+  let odd = 0;
+  const entries = [];
+  lines.forEach((line, i) => {
+    const plain = signs?.[i] || line.sign || (card ? -1 : 0);
+    // Only the oldest line can stay without a direction here. It is shown, but the person has to look at it.
+    const wrong = signs && (signs[i] === null || !plain);
+    if (wrong) odd++;
+    const sign = plain || (signs ? (guessIncome(line.words) === "Other" ? -1 : 1) : 0);
+    if (!sign) { skipped++; return; }
+    const kind = sign < 0 ? "expenses" : "income";
+    const description = payeeOf(line.words);
+    const entry = { kind, date: line.date, amount: line.amount, description };
+    const words = `${description} ${line.words}`;
+    if (kind === "expenses") entry.category = guessCategory(words);
+    else entry.type = guessIncome(words);
     const key = keyOf(kind, entry);
     entry.duplicate = (seen.get(key) || 0) > 0;
     if (entry.duplicate) seen.set(key, seen.get(key) - 1);
+    if ((card && sign > 0) || NOT_SPENT.test(line.words)) entry.moved = true;
+    if (wrong) entry.odd = true;
     entries.push(entry);
-  }
-  return { entries, skipped, problem: entries.length ? null : "empty" };
+  });
+  return { entries, skipped, checked: Boolean(signs), odd, problem: entries.length ? null : "empty" };
 }
 
 /** Text that starts like a formula is quoted, so a spreadsheet does not run it. */

@@ -7,7 +7,7 @@ describe("bank statement", () => {
 05/12/2026,05/12/2026,"UPI-SWIGGY, BANGALORE",123,"1,250.50",,"48,749.50"\n01/12/2026,01/12/2026,SALARY DEC,124,,"50,000.00","50,000.00"\nClosing balance,,,,,,48749.50\n`;
     const { entries, skipped } = readStatement(text);
     expect(entries).toEqual([
-      { kind: "expenses", date: "2026-12-05", amount: 1250.5, description: "UPI-SWIGGY, BANGALORE", category: "Food", duplicate: false },
+      { kind: "expenses", date: "2026-12-05", amount: 1250.5, description: "Swiggy, Bangalore", category: "Food", duplicate: false },
       { kind: "income", date: "2026-12-01", amount: 50000, description: "SALARY DEC", type: "Salary", duplicate: false },
     ]);
     expect(skipped).toBe(1);

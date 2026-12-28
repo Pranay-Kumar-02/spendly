@@ -1,0 +1,46 @@
+# The last set: written after all fixes. Its first run is the score that README gives.
+yo how much did i blow on zomato last week | sum | 2026-12-21..2026-12-27 | words:zomato
+how much do I normally spend on groceries a month | average | 2026-01-01..2026-12-28 | category:Groceries
+did we spend a lot on eating out this month | sum | 2026-12-01..2026-12-28 | category:Food
+how much money left in my wallet | balance | |
+what's my highest electricity payment this year | biggest | 2026-01-01..2026-12-28 | words:electricity
+what did the wedding cost us | sum | all | words:wedding
+how much have I sent to Priya since august | sum | 2026-08-01..2026-12-28 | words:priya
+total amount spent from 20 nov to 5 dec | sum | 2026-11-20..2026-12-05 |
+how much did I spend on 15th november | sum | 2026-11-15..2026-11-15 |
+how much was spent on 25/12 | sum | 2026-12-25..2026-12-25 |
+was last month more expensive than this month | compare | 2026-12-01..2026-12-28 |
+when did I last pay rent | last | | category:Rent
+have I paid the wifi bill this month | sum | 2026-12-01..2026-12-28 | words:wifi
+how many movies did I watch this year | count | 2026-01-01..2026-12-28 | words:movies
+do I spend too much on shopping | sum | 2026-12-01..2026-12-28 | category:Shopping
+what's my average petrol cost per week | average | all | words:petrol
+which bill should I pay next | bills | |
+who do I owe | owed | |
+how much did Kiran pay me back | sum | all | words:kiran
+can I afford to spend 3000 on a jacket | afford | |
+how much did I earn vs spend in october | saving | 2026-10-01..2026-10-31 |
+how much money came in yesterday | sum | 2026-12-27..2026-12-27 | income
+show all my uber trips | sum | all | words:uber
+how much did I spend the day before yesterday | sum | 2026-12-26..2026-12-26 |
+what did I buy on Friday | sum | 2026-12-25..2026-12-25 |
+bhai is mahine kitna uda diya maine | sum | 2026-12-01..2026-12-28 |
+dawai pe kitna kharcha hua november me | sum | 2026-11-01..2026-11-30 | words:dawai
+mummy ko kitne paise bheje is saal | sum | 2026-01-01..2026-12-28 | words:mummy
+ghar kharch kitna hua pichle mahine | sum | 2026-11-01..2026-11-30 |
+roz ka average kharcha kitna hai | average | 2026-12-01..2026-12-28 |
+aaj tak swiggy pe kitna gaya | sum | all | words:swiggy
+sabse bada bill kaunsa tha pichle mahine | biggest | 2026-11-01..2026-11-30 |
+ee nela current bill entha kattanu | sum | 2026-12-01..2026-12-28 | words:current
+maa intiki entha pampanu gata nela | sum | 2026-11-01..2026-11-30 | words:intiki
+naa salary entha vachindi november lo | sum | 2026-11-01..2026-11-30 | income:Salary
+chai kosam ee nela entha karchu ayyindi | sum | 2026-12-01..2026-12-28 | words:chai
+naaku evaru dabbulu ivvali | owed | |
+इस महीने पेट्रोल पर कितना खर्च किया मैंने | sum | 2026-12-01..2026-12-28 | words:पेट्रोल
+मेरे खाते में कितने पैसे हैं | balance | |
+ఈ నెల కూరగాయలకు ఎంత ఖర్చు పెట్టాను | sum | 2026-12-01..2026-12-28 | words:కూరగాయ
+నా జీతం ఎంత వచ్చింది గత నెల | sum | 2026-11-01..2026-11-30 | income:Salary
+how old am I | | |
+play a song | | |
+what time is it | | |
+how tall is mount everest | | |

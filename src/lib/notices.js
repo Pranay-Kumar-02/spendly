@@ -1,5 +1,6 @@
 // Decides what becomes of the payment notifications that the phone has caught: which are payments, which tell of
 // the same payment, which are clear enough to be added, and which the person has to look at.
+import { balanceIn, tailsIn } from "../ai/message.js";
 import { dayOf, daysBetween } from "./dates.js";
 import { settles } from "./shares.js";
 
@@ -38,16 +39,21 @@ const same = (a, b) => a.amount === b.amount && a.income === b.income && !a.apps
 
 /**
  * `items` are new notifications, `past` is what is known from before: { seen, ask }.
- * Gives back { seen, ask, add }. An entry in `ask` or `add` has an id, which keeps it from being stored twice.
+ * Gives back { seen, ask, add, told }, where `told` are balances of accounts, the newest of each. An entry in `ask` or `add` has an id, which keeps it from being stored twice.
  */
 export function sortOut(items, past, { rows, ai, lesson, auto, newId }) {
   const seen = [...past.seen];
   const ask = [...past.ask];
   const add = [];
+  const told = new Map();
   for (const item of [...items].sort((a, b) => a.at - b.at)) {
     if (seen.some((x) => x.id === item.id)) continue;
     const words = wordsOf(item);
     const entry = words && ai.understandNotice(words, { today: dayOf(new Date(item.at)), payment: !item.sms, sort: ai.sort, lesson });
+    // Only the bank itself knows the balance, and it says so in an SMS.
+    const [tail] = item.sms && FROM_BANK.test(item.title || "") ? tailsIn(words) : [];
+    const balance = tail && !/\botp\b/i.test(words) ? balanceIn(words) : null;
+    if (balance !== null) told.set(tail, { tail, balance, at: item.at, ...(entry && { amount: entry.amount, date: entry.date, income: incomeOf(entry) }) });
     if (!entry) { seen.push({ id: item.id }); continue; }
     const note = { id: item.id, at: item.at, app: item.app, apps: [item.app], amount: entry.amount, date: entry.date, income: incomeOf(entry), ref: refOf(words) };
     const twin = seen.find((x) => x.amount && same(x, note));
@@ -74,7 +80,7 @@ export function sortOut(items, past, { rows, ai, lesson, auto, newId }) {
     const taken = new Set(ask.flatMap((x) => x.back || []));
     const back = !known && settles({ description: entry.description, amount: entry.amount, income: note.income }, rows.shares || [], taken);
     const moved = MOVED.test(words) && !CARD_USED.test(words);
-    const next = { ...entry, id: newId(), notice: item.id, app: item.app, fromBank, ...(CASH.test(words) && { cash: true }), ...(moved && { moved: true, off: true }), ...(back && { back }), ...(known && { known: true, off: true }) };
+    const next = { ...entry, id: newId(), notice: item.id, app: item.app, at: item.at, fromBank, ...(CASH.test(words) && { cash: true }), ...(moved && { moved: true, off: true }), ...(back && { back }), ...(known && { known: true, off: true }) };
     ask.push(next);
   }
   if (auto) for (const entry of [...ask]) {
@@ -84,7 +90,7 @@ export function sortOut(items, past, { rows, ai, lesson, auto, newId }) {
     const at = seen.findIndex((x) => x.id === entry.notice);
     if (at >= 0) seen[at] = { ...seen[at], added: true };
   }
-  return { seen: seen.slice(-MOST_SEEN), ask, add };
+  return { seen: seen.slice(-MOST_SEEN), ask, add, told: [...told.values()] };
 }
 /** Only what leaves no question is added without asking. "Tea with Ravi" does not make every payment to Ravi food, and cash may be typed in again when it is spent. */
 export const isClear = (e) => Boolean(e.sure && !e.partly && !e.cash && !e.back && !e.doubt && !e.off && e.fromBank && e.description);

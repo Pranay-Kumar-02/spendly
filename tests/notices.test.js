@@ -99,15 +99,15 @@ describe("payments from notifications", () => {
 });
 
 describe("the list on the phone", () => {
-  const make = (items, { fail, on = true, shares = [] } = {}) => {
+  const make = (items, { fail, on = true, shares = [], accounts = [] } = {}) => {
     const disk = new Map();
     const box = { items: [...items], on, settled: [] };
     const sent = [];
     let hear;
-    let state = { status: "ready", user: { id: "u" }, rows: { expenses: [], income: [], shares } };
+    let state = { status: "ready", user: { id: "u" }, rows: { expenses: [], income: [], shares, accounts } };
     const store = {
       get: () => state, listen: (f) => { hear = f; return () => {}; },
-      actions: { settle: async (ids) => { box.settled.push(...ids); }, addTogether: async (list) => { if (fail?.()) throw new Error("server"); sent.push(...list); return { stored: list.map(({ table, id }) => ({ table, id })), failed: [], waiting: 0 }; } },
+      actions: { save: async (table, id, change) => { Object.assign(accounts.find((a) => a.id === id), change); }, settle: async (ids) => { box.settled.push(...ids); }, addTogether: async (list) => { if (fail?.()) throw new Error("server"); sent.push(...list); return { stored: list.map(({ table, id }) => ({ table, id })), failed: [], waiting: 0 }; } },
     };
     const phone = { state: async () => ({ available: true, allowed: true, on: box.on }), list: async () => ({ items: box.items }), done: async ({ ids }) => { box.items = box.items.filter((x) => !ids.includes(x.id)); }, turn: async ({ on: next }) => { box.on = next; if (!next) box.items = []; }, open: vi.fn() };
     const open = () => createCaught({ store, phone, loadAi: async () => ai, keep: async (k, v) => { disk.set(k, structuredClone(v)); }, kept: async (k) => structuredClone(disk.get(k)), newId });
@@ -157,6 +157,22 @@ describe("the list on the phone", () => {
     await second.change(second.get().ask[0].id, { label: "+Freelance", sure: true });
     await second.save();
     expect([other.box.settled, other.sent.length]).toEqual([[], 1]);
+  });
+  it("puts the balance that the bank told into the account, and keeps an unknown account for the person", async () => {
+    const accounts = [{ id: "a", tail: "1234", balance: 10, balance_at: new Date(at - 1000).toISOString() }];
+    const say = (text, more) => sms(text, { title: "VM-HDFCBK", ...more });
+    const it = make([say("Rs.340.00 debited from A/c XX1234 to SWIGGY via UPI Ref 635912345678. Avl Bal Rs.5,000.00"), say("Rs.60.00 debited from A/c XX7777 to UBER via UPI Ref 635912345679. Avl Bal Rs.70.00", { at: at + 1 })], { accounts });
+    const list = it.open();
+    list.start();
+    await list.settled();
+    const moment = new Date(at).toISOString();
+    expect(accounts[0]).toMatchObject({ balance: 5000, balance_at: moment });
+    expect(it.sent.map((x) => x.values)).toMatchObject([{ amount: 340, account_id: "a", created_at: moment }, { amount: 60 }]);
+    expect(list.get().told).toMatchObject([{ tail: "7777", balance: 70 }]);
+    accounts.push({ id: "b", tail: "7777", balance: 0, balance_at: new Date(at + 5000).toISOString() }); // added by hand, newer
+    list.look();
+    await list.settled();
+    expect([accounts[1].balance, list.get().told]).toEqual([0, []]);
   });
   it("catches nothing while it is off, and signing out switches it off", async () => {
     const off = make([sms(debit(340, "SWIGGY", 635912345678))], { on: false });
