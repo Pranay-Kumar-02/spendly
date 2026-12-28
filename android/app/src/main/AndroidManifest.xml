@@ -47,7 +47,16 @@
         </provider>
     </application>
 
+    <!-- Since Android 11 an app only finds the camera app when it says that it looks for one -->
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
+
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Opens the PIN lock with the fingerprint, when the person switches it on -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 </manifest>

@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SpeechPlugin.class);
         registerPlugin(SharePlugin.class);
         registerPlugin(NoticePlugin.class);
+        registerPlugin(FingerPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

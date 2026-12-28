@@ -17,6 +17,9 @@ async function hash(pin, salt) {
 
 export const hasPin = () => Boolean(read());
 export const removePin = () => write(null);
+/** Kept with the PIN, so a new or a removed PIN switches it off. */
+export const fingerAllowed = () => Boolean(read()?.finger);
+export const allowFinger = (finger) => { const saved = read(); if (saved) write({ ...saved, finger }); };
 export async function setPin(pin) {
   if (!/^\d{4,8}$/.test(pin)) throw new Error("A PIN has 4 to 8 digits");
   const salt = crypto.randomUUID();
