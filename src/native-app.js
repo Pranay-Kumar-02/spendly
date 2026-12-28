@@ -9,7 +9,9 @@ import { t } from "./i18n/index.js";
 import { RUNS_OUT } from "./lib/advice.js";
 import { monthOf, showDay, today } from "./lib/dates.js";
 import { shortage } from "./lib/forecast.js";
+import { withHelpers } from "./lib/helpers.js";
 import { reminders } from "./lib/summary.js";
+import { endText } from "./ui/Alerts.jsx";
 import { openAdd } from "./ui/EntryDialog.jsx";
 import { say } from "./ui/say.js";
 import { toast } from "./ui/toast.jsx";
@@ -17,7 +19,7 @@ import { toast } from "./ui/toast.jsx";
 const Shared = registerPlugin("Shared");
 const Notices = registerPlugin("Notices");
 
-const text = (before) => (before === 0 ? t("Due today") : t("Due in {count} days", { count: before }));
+const text = ({ before, trial, ends }) => (ends ? endText(t, before) : trial ? (before === 1 ? t("The free trial ends tomorrow. Cancel it today if you don't need it.") : t("The free trial ends in {count} days. Cancel it if you don't need it.", { count: before })) : before === 0 ? t("Due today") : t("Due in {count} days", { count: before }));
 
 /** The next morning says once a month that the money is running out, also when nobody opens the app. */
 async function warning({ user, rows, settings, budget }) {
@@ -34,11 +36,12 @@ async function warning({ user, rows, settings, budget }) {
 }
 
 /** Replaces what was planned before. Amounts stay out, because reminders show on a locked screen. */
-async function plan({ user, rows, settings, budget }) {
+async function plan({ user, rows: stored, settings, budget }) {
+  const rows = withHelpers(stored, today());
   const { notifications: old } = await LocalNotifications.getPending();
   if (old.length) await LocalNotifications.cancel({ notifications: old.map(({ id }) => ({ id })) });
-  const due = user ? reminders({ bills: rows.bills, subscriptions: rows.subscriptions, cards: rows.creditcards }, settings, new Date()) : [];
-  const list = [...(await warning({ user, rows, settings, budget })), ...due.map((x) => ({ ...x, title: x.name, body: text(x.before) }))];
+  const due = user ? reminders({ bills: rows.bills, subscriptions: rows.subscriptions, cards: rows.creditcards, renewals: rows.renewals }, settings, new Date()) : [];
+  const list = [...(await warning({ user, rows, settings, budget })), ...due.map((x) => ({ ...x, title: x.name, body: text(x) }))];
   if (!list.length) return;
   let { display } = await LocalNotifications.checkPermissions();
   if (display.startsWith("prompt")) ({ display } = await LocalNotifications.requestPermissions());
@@ -52,7 +55,7 @@ export function start(store, go) {
   let work = Promise.resolve();
   const look = () => {
     const now = store.get();
-    const same = seen && ["bills", "subscriptions", "creditcards", "expenses", "income"].every((k) => seen.rows[k] === now.rows[k]) && seen.budget === now.budget && seen.settings === now.settings && seen.user === now.user;
+    const same = seen && ["bills", "subscriptions", "creditcards", "expenses", "income", "helpers", "renewals"].every((k) => seen.rows[k] === now.rows[k]) && seen.budget === now.budget && seen.settings === now.settings && seen.user === now.user;
     if (same) return;
     seen = now;
     clearTimeout(timer);
@@ -74,6 +77,8 @@ export function start(store, go) {
   const stopCatching = caught.start();
   const back = () => { if (!document.hidden) caught.look(); };
   document.addEventListener("visibilitychange", back);
+  const forget = () => Shared.forgetPhotos().catch(() => {}); // photos of bills are not kept
+  addEventListener("picturedone", forget);
   const handles = [
     Notices.addListener("caught", caught.look),
     App.addListener("backButton", ({ canGoBack }) => {
@@ -85,5 +90,5 @@ export function start(store, go) {
     Shared.addListener("shared", ({ text }) => openAdd("talk", text)),
     LocalNotifications.addListener("localNotificationActionPerformed", ({ notification }) => { if (notification.extra?.to) go(notification.extra.to); }),
   ];
-  return () => { stopLooking(); stopCatching(); document.removeEventListener("visibilitychange", back); clearTimeout(timer); watchLook.disconnect(); for (const h of handles) h.then((x) => x.remove()); };
+  return () => { stopLooking(); stopCatching(); document.removeEventListener("visibilitychange", back); removeEventListener("picturedone", forget); clearTimeout(timer); watchLook.disconnect(); for (const h of handles) h.then((x) => x.remove()); };
 }

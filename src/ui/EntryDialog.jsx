@@ -1,13 +1,16 @@
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { actions, useRows } from "../data/index.js";
+import { keepUsed, lastUsed, pictureOf } from "../lib/accounts.js";
 import { today } from "../lib/dates.js";
 import { doubt, usualEntries } from "../lib/habits.js";
 import { parseAmount, rupees } from "../lib/money.js";
 import { CATEGORIES, INCOME_TYPES } from "../lib/summary.js";
+import { offered, runningTrip, tripFor } from "../lib/trips.js";
 import { m, t as now, useT } from "../i18n/index.js";
 import { Dialog } from "./Dialog.jsx";
 import { Emoji, emojiOf } from "./emoji.jsx";
 import { Form } from "./Form.jsx";
+import { Scan } from "./Scan.jsx";
 import { Talk } from "./Talk.jsx";
 import { Segment } from "./Page.jsx";
 import { say } from "./say.js";
@@ -20,17 +23,19 @@ let open = ["expenses", "income", "talk"].includes(wanted) ? { kind: wanted, row
 if (open) history.replaceState(null, "", location.pathname);
 const listeners = new Set();
 const set = (value) => { open = value; listeners.forEach((f) => f()); };
-export const openAdd = (kind = "expenses", text = "") => set({ kind, row: null, text });
+export const openAdd = (kind = "expenses", text = "", date = null) => set({ kind, row: null, text, date });
 export const openEdit = (kind, row) => set({ kind, row });
 
-const fieldsOf = (kind, row) => {
+const fieldsOf = (kind, row, accounts, trips, t, date) => {
   const [name, label, known] = kind === "expenses" ? ["category", m("Category"), CATEGORIES] : ["type", m("Type"), INCOME_TYPES];
   const options = row?.[name] && !known.includes(row[name]) ? [...known, row[name]] : known;
   return [
     { name: "amount", label: m("Amount"), type: "money", required: true, big: true, focus: true },
     { name, label, type: "select", icons: true, options, start: kind === "expenses" ? "Food" : "Salary" },
     { name: "description", label: m("Note"), type: "text" },
-    { name: "date", label: m("Date"), type: "date", required: true, start: today() },
+    { name: "date", label: m("Date"), type: "date", required: true, start: date },
+    ...(accounts.length ? [{ name: "account_id", label: kind === "expenses" ? m("Paid from") : m("Goes to"), type: "select", optional: false, options: ["", ...accounts.map((a) => a.id)], names: { "": t("No account"), ...Object.fromEntries(accounts.map((a) => [a.id, `${pictureOf(a.kind)} ${a.name}`])) }, start: row ? "" : lastUsed(kind, accounts) }] : []),
+    ...(kind === "expenses" && trips.length ? [{ name: "trip_id", label: m("Trip or event"), type: "select", optional: false, options: ["", ...trips.map((x) => x.id)], names: { "": t("None"), ...Object.fromEntries(trips.map((x) => [x.id, `🧳 ${x.name}`])) }, start: row ? "" : runningTrip(trips, date)?.id ?? "" }] : []),
   ];
 };
 
@@ -46,13 +51,15 @@ export async function removeRow(table, row, text = now("Deleted")) {
 function Usual({ onDone }) {
   const t = useT();
   const expenses = useRows("expenses");
+  const accounts = useRows("accounts");
+  const trips = useRows("trips");
   const [busy, setBusy] = useState(false);
   const [list] = useState(() => usualEntries(expenses, today(), new Date().getHours()));
   if (!list.length) return null;
   const add = async ({ category, description, amount }) => {
     setBusy(true);
     try {
-      const { waiting, row } = await actions.addEntry("expenses", { category, description, amount, date: today() });
+      const { waiting, row } = await actions.addEntry("expenses", { category, description, amount, date: today(), ...(accounts.length && { account_id: lastUsed("expenses", accounts) || null }), ...(trips.length && { trip_id: tripFor(trips, { date: today(), category }) }) });
       if (waiting) toast(t("Saved on this device. It is sent when you're online."));
       else toast(t("{amount} saved", { amount: rupees(amount) }), { undo: () => actions.remove("expenses", row).catch((error) => toast(say(error))) });
       onDone();
@@ -81,8 +88,17 @@ function Entry({ start }) {
   const { row } = start;
   const [kind, setKind] = useState(start.kind);
   const [split, setSplit] = useState(false);
+  const [bill, setBill] = useState(null);
+  const accounts = useRows("accounts");
+  const allTrips = useRows("trips");
+  const trips = useMemo(() => offered(allTrips, today(), row?.trip_id), [allTrips, row]);
   const close = () => set(null);
   const save = async (values) => {
+    if ("account_id" in values) {
+      if (!row) keepUsed(kind, values.account_id);
+      values.account_id ||= null;
+    }
+    if ("trip_id" in values) values.trip_id ||= null;
     if (row) await actions.save(kind, row.id, values);
     else {
       const { waiting } = await actions.addEntry(kind, values);
@@ -95,8 +111,8 @@ function Entry({ start }) {
   return (
     <Dialog title={row ? title : t("Quick Add")} onClose={close} wide={kind === "talk"}>
       {!row && <Segment className="toggle" label={t("Kind of entry")} value={kind} onChange={setKind} options={[["expenses", <><Emoji>💸</Emoji> {t("Expense")}</>, "out"], ["income", <><Emoji>💰</Emoji> {t("Income")}</>, "in"], ["talk", <><Emoji>✨</Emoji> {t("Several at once")}</>]]} />}
-      {!row && kind === "expenses" && <Usual onDone={close} />}
-      {kind === "talk" ? <Talk onDone={close} focus start={start.text} /> : <Form key={kind} fields={fieldsOf(kind, row)} start={row || {}} submit={<><Emoji>💾</Emoji> {row ? t("Save changes") : title}</>} onSave={save} onClose={close}>
+      {!row && kind === "expenses" && <>{!bill && !start.date && <Usual onDone={close} />}<Scan bill={bill} onBill={setBill} /></>}
+      {kind === "talk" ? <Talk onDone={close} focus start={start.text} /> : <Form key={kind === "expenses" && bill ? `bill-${bill.id}` : kind} fields={fieldsOf(kind, row, accounts, trips, t, start.date || today())} start={row || (kind === "expenses" && bill ? { ...bill, amount: bill.amount ?? "", account_id: lastUsed(kind, accounts) } : {})} submit={<><Emoji>💾</Emoji> {row ? t("Save changes") : title}</>} onSave={save} onClose={close}>
         {(values) => kind === "expenses" && (!row ? <Doubt values={values} /> : !row.waiting && <button type="button" className="button" onClick={() => setSplit(true)}><Emoji>👥</Emoji> {t("Split with friends")}</button>)}
       </Form>}
     </Dialog>

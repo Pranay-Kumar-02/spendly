@@ -4,7 +4,7 @@ import { useT } from "../i18n/index.js";
 import { Page, Section } from "../ui/Page.jsx";
 
 // Every sentence here describes what the app really does. Change it together with the code.
-const CHANGED = "2026-12-27";
+const CHANGED = "2026-12-28";
 
 export default function Privacy() {
   const t = useT();
@@ -15,11 +15,11 @@ export default function Privacy() {
         {list(t("Spendly has no ads and no trackers, and your data is not sold."), t("Spendly reads payment notifications only if you switch that on in the Android app. Everything else it sees only when you give it, and it reads all of it on your device."), t("You can delete your account with everything in it at any time."))}
       </Section>
       <Section icon="👤" title={t("In your account")}>
-        {list(t("Your email address and name, and a photo if you add one."), t("The expenses, income, budgets, bills, goals and other figures you enter."), t("The names you type when you split a bill or lend money. Those people are not told."), t("Your settings, such as the language and the theme."), t("Your password, but only scrambled, so nobody can read it back."))}
+        {list(t("Your email address and name, and a photo if you add one."), t("The expenses, income, budgets, bills, goals, trips, deliveries, vehicles, renewals and other figures you enter."), t("The accounts you add, with their balance and, if you enter them, the last digits. Never the whole number, and no access to your bank."), t("The names you type when you split a bill or lend money. Those people are not told."), t("Your settings, such as the language and the theme."), t("Your password, but only scrambled, so nobody can read it back."))}
         <p className="soft" style={{ marginTop: "0.75rem" }}>{t("The account is kept in a database in Mumbai, India. Other users cannot see it. The developer runs the database and could technically open it, as with most online services.")}</p>
       </Section>
       <Section icon="📱" title={t("Only on your device")}>
-        {list(t("A copy of your entries, so that Spendly works without a connection. Signing out removes it."), t("Your PIN, scrambled. It never leaves the device."), t("Reading what you write to Spendly, bank messages and statements, the forecast and the advisor. None of it goes to an AI service."), t("Payment notifications, if you switched them on. Only those of your SMS app and known payment apps, never codes or chats. The text stays on the phone; only the entry goes to your account."))}
+        {list(t("A copy of your entries, so that Spendly works without a connection. Signing out removes it."), t("Your PIN, scrambled. It never leaves the device. A fingerprint or face is checked by your phone; Spendly only learns yes or no."), t("Reading what you write to Spendly, bank messages and statements, the forecast and the advisor. None of it goes to an AI service."), t("Photos of bills. They are read on your device, and neither stored nor sent."), t("Payment notifications, if you switched them on. Only those of your SMS app and known payment apps, never codes or chats. The text stays on the phone; only the entry goes to your account."))}
       </Section>
       <Section icon="🤝" title={t("Who else takes part")}>
         <ul className="lines">{[["Supabase", t("Sign-in, database and emails about your account")], ["Vercel", t("Delivers the website")], ["GitHub", t("Offers the Android app as a file")], [t("Your phone or browser"), t("Turns your voice into text, and may send the sound to its maker")]].map(([who, what]) => <li key={who}><div className="row"><div className="what"><strong>{who}</strong><small>{what}</small></div></div></li>)}</ul>

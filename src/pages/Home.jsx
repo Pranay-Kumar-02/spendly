@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useData } from "../data/index.js";
-import { addDays, daysBetween, daysInMonth, monthOf, showDay, showMonth, startOfWeek, today } from "../lib/dates.js";
+import { addDays, addMonths, daysBetween, daysInMonth, monthOf, showDay, showMonth, startOfWeek, today } from "../lib/dates.js";
 import { add, percent, rupees, total } from "../lib/money.js";
 import { byCategory, inMonth, safeToSpend, totals } from "../lib/summary.js";
-import { tips } from "../lib/advice.js";
+import { overview, pictureOf } from "../lib/accounts.js";
+import { isFree, tips } from "../lib/advice.js";
+import { withHelpers } from "../lib/helpers.js";
 import { m, useT } from "../i18n/index.js";
-import { dueText, tipText } from "../ui/Alerts.jsx";
+import { dueText, endText, tipText, trialText } from "../ui/Alerts.jsx";
 import { Ring, RingNames } from "../ui/charts.jsx";
 import { Emoji, Tile } from "../ui/emoji.jsx";
 import { openAdd } from "../ui/EntryDialog.jsx";
@@ -16,6 +18,9 @@ import { Outlook } from "../ui/Forecast.jsx";
 import { Talk } from "../ui/Talk.jsx";
 import { Caught } from "../ui/Caught.jsx";
 import { LastWeek } from "../ui/LastWeek.jsx";
+import { LastMonth } from "../ui/Story.jsx";
+import { TripNow } from "../ui/Trip.jsx";
+import { HelpersToday } from "../ui/Helpers.jsx";
 import { useRepeats } from "../ui/Repeats.jsx";
 import { Empty, Meter, Page, Section } from "../ui/Page.jsx";
 
@@ -56,10 +61,24 @@ function Tip({ advice }) {
   );
 }
 
+/** What is in the bank, in cash and in wallets. Only for people who added an account. */
+function Accounts({ day }) {
+  const t = useT();
+  const rows = useData((s) => s.rows);
+  const { list, sum } = useMemo(() => overview(rows, day), [rows, day]);
+  if (!list.length) return null;
+  return (
+    <Section icon="🏦" title={t("My accounts")} side={<strong className="num">{rupees(sum)}</strong>}>
+      <ul className="lines">{list.slice(0, 4).map((a) => <li key={a.id}><Link to="/accounts" className="row" style={{ textDecoration: "none" }}><Tile>{pictureOf(a.kind)}</Tile><span className="what"><strong>{a.name}</strong><small>{t(a.kind)}</small></span><span className={`amount num ${a.now < 0 ? "out" : ""}`}>{rupees(a.now)}</span></Link></li>)}</ul>
+    </Section>
+  );
+}
+
 /** The month's budget, and what of it is safe to spend today. */
 function MonthlyBudget({ day }) {
   const t = useT();
-  const rows = useData((s) => s.rows);
+  const stored = useData((s) => s.rows);
+  const rows = useMemo(() => withHelpers(stored, day), [stored, day]);
   const budget = useData((s) => s.budget.total);
   const spent = total(inMonth(rows.expenses, monthOf(day)));
   const safe = safeToSpend({ budget, expenses: rows.expenses, bills: rows.bills, subscriptions: rows.subscriptions, today: day });
@@ -108,17 +127,19 @@ function Ruler({ expenses, day, perDay }) {
 
 function Upcoming({ day }) {
   const t = useT();
-  const rows = useData((s) => s.rows);
+  const stored = useData((s) => s.rows);
+  const rows = useMemo(() => withHelpers(stored, day), [stored, day]);
   const until = addDays(day, 14);
   const list = [
-    ...rows.bills.filter((b) => !b.is_paid).map((b) => ({ id: b.id, name: b.name, amount: b.amount, date: b.due_date, to: "/bills" })),
+    ...rows.bills.filter((b) => !b.is_paid).map((b) => ({ id: b.id, name: b.name, amount: b.amount, date: b.due_date, to: b.to || "/bills" })),
     ...rows.creditcards.filter((c) => c.due_amount > 0).map((c) => ({ id: c.id, name: c.card_name, amount: c.due_amount, date: c.due_date, to: "/creditcard" })),
-    ...rows.subscriptions.map((s) => ({ id: s.id, name: s.name, amount: s.amount, date: s.next_date, to: "/subscriptions" })),
+    ...rows.subscriptions.map((s) => ({ id: s.id, name: s.name, amount: s.amount, date: s.next_date, to: "/subscriptions", trial: isFree(s, day) })),
+    ...rows.renewals.filter((r) => r.end_date >= day).map((r) => ({ id: r.id, name: r.name, date: r.end_date, to: "/renewals", ends: true })),
   ].filter((x) => x.date && x.date <= until).sort((a, b) => (a.date < b.date ? -1 : 1)).slice(0, 6);
   if (!list.length) return null;
   return (
-    <Section icon="📅" title={t("Coming up")}>
-      <ul className="lines">{list.map((x) => <li key={x.id}><Link to={x.to} className="row" style={{ textDecoration: "none" }}><Tile>{x.to === "/creditcard" ? "💳" : x.to === "/bills" ? "🧾" : "🔁"}</Tile><span className="what"><strong>{x.name}</strong><small className={x.date < day ? "bad" : ""}>{dueText(t, daysBetween(day, x.date))}</small></span><span className="amount num">{rupees(x.amount)}</span></Link></li>)}</ul>
+    <Section icon="📅" title={t("Coming up")} side={<Link to="/calendar">{t("Money calendar")}</Link>}>
+      <ul className="lines">{list.map((x) => <li key={x.id}><Link to={x.to} className="row" style={{ textDecoration: "none" }}><Tile>{x.to === "/creditcard" ? "💳" : { "/bills": "🧾", "/helpers": "🥛", "/renewals": "🛡️" }[x.to] || "🔁"}</Tile><span className="what"><strong>{x.name}</strong><small className={x.date < day ? "bad" : ""}>{(x.ends ? endText : x.trial ? trialText : dueText)(t, daysBetween(day, x.date))}</small></span>{!x.ends && <span className="amount num">{rupees(x.amount)}</span>}</Link></li>)}</ul>
     </Section>
   );
 }
@@ -155,7 +176,11 @@ export default function Home() {
       <Tip advice={advice} />
       <div className="actions"><button type="button" className="button mint" onClick={() => openAdd("expenses")}><Emoji>🛍️</Emoji>{t("Add Transaction")}</button><Link to="/budget" className="button lilac"><Emoji>🏦</Emoji>{t("Set Budget")}</Link></div>
       <Caught />
-      <Section icon="🎤" title={t("Tell Spendly")}><Talk /></Section>
+      <Section icon="🎤" title={t("Tell Spendly")} side={<button type="button" className="button small" onClick={() => openAdd("expenses")}><Emoji>📷</Emoji> {t("Scan a bill")}</button>}><Talk /></Section>
+      <TripNow day={day} />
+      <HelpersToday day={day} />
+      {+day.slice(8) <= 7 && <LastMonth month={addMonths(month, -1)} day={day} />}
+      <Accounts day={day} />
       {daysBetween(startOfWeek(day), day) < 3 && <LastWeek />}
       <MonthlyBudget day={day} />
       {categories.length > 0 && <Section title={t("Spending by Category")} side={<span className="soft small">{showMonth(month, t.locale)}</span>}><Ring rows={categories} /><RingNames rows={categories} limits={budget.limits} /></Section>}

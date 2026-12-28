@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { useData } from "../data/index.js";
 import { showDay, showMonth, today } from "../lib/dates.js";
 import { afford, forecast } from "../lib/forecast.js";
+import { withHelpers } from "../lib/helpers.js";
 import { rupees } from "../lib/money.js";
 import { useT } from "../i18n/index.js";
 import { NumberField, useInputs } from "./Calculator.jsx";
@@ -14,10 +15,10 @@ const about = (value) => { const step = Math.abs(value) >= 10000 ? 100 : Math.ab
 const short = { day: "numeric", month: "short" };
 
 function useForecast() {
-  const rows = useData((s) => s.rows);
+  const stored = useData((s) => s.rows);
   const budget = useData((s) => s.budget.total);
   const day = today();
-  return useMemo(() => forecast({ rows, budget, today: day }), [rows, budget, day]);
+  return useMemo(() => forecast({ rows: withHelpers(stored, day), budget, today: day }), [stored, budget, day]);
 }
 function sentence(t, f) {
   const end = showDay(f.end, t.locale, short);
@@ -49,7 +50,8 @@ export function Outlook({ full }) {
   );
 }
 
-function answerFor(t, a) {
+/** The verdict on a price: its colour, a short answer and why. */
+export function verdictText(t, a) {
   const free = a.usual && rupees(Math.round(a.usual.free));
   return {
     now: () => ["good", t("Yes, now."), t("About {amount} would still be left this month, even if it turns out expensive.", { amount: about(a.safe - a.price) })],
@@ -69,8 +71,8 @@ export function Afford() {
   const inputs = useInputs({ price: "", months: "6", rate: "15" });
   const day = today();
   const [price, rate, months] = [inputs.number("price"), inputs.number("rate", { zero: true, max: 100 }), Number(inputs.values.months)];
-  const a = useMemo(() => afford({ price, rows, budget, today: day, months, rate: rate ?? 0 }), [price, rows, budget, day, months, rate]);
-  const [tone, head, text] = a ? answerFor(t, a) : [];
+  const a = useMemo(() => afford({ price, rows: withHelpers(rows, day), budget, today: day, months, rate: rate ?? 0 }), [price, rows, budget, day, months, rate]);
+  const [tone, head, text] = a ? verdictText(t, a) : [];
   return (
     <div className="form">
       <NumberField inputs={inputs} name="price" label={t("Price")} unit="₹" bad={inputs.values.price.trim() !== "" && price === null} />

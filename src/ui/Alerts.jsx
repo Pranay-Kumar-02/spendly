@@ -4,7 +4,8 @@ import { useData } from "../data/index.js";
 import { RUNS_OUT } from "../lib/advice.js";
 import { showDay, today } from "../lib/dates.js";
 import { shortage } from "../lib/forecast.js";
-import { rupees } from "../lib/money.js";
+import { withHelpers } from "../lib/helpers.js";
+import { number, rupees } from "../lib/money.js";
 import { alerts } from "../lib/summary.js";
 import { useT } from "../i18n/index.js";
 import { Dialog } from "./Dialog.jsx";
@@ -12,17 +13,24 @@ import { Emoji } from "./emoji.jsx";
 
 export const dueText = (t, days) => (days < -1 ? t("{count} days late", { count: -days }) : days === -1 ? t("1 day late") : days === 0 ? t("Due today") : days === 1 ? t("Due tomorrow") : t("Due in {count} days", { count: days }));
 
+export const trialText = (t, days) => (days <= 1 ? t("The free trial ends tomorrow") : t("The free trial ends in {count} days", { count: days }));
+
+export const endText = (t, days) => (days < -1 ? t("Ended {count} days ago", { count: -days }) : days === -1 ? t("Ended yesterday") : days === 0 ? t("Ends today") : days === 1 ? t("Ends tomorrow") : t("Ends in {count} days", { count: days }));
+
+export const serviceText = (t, left) => (left < 0 ? t("The service is {count} km late", { count: number(-left) }) : t("The next service is in {count} km", { count: number(left) }));
+
 const dayText = (t, day) => showDay(day, t.locale, { day: "numeric", month: "short" });
 /** A tip in the person's language, with its gaps filled. */
 export const tipText = (t, { text, values }) => t(text, { ...values, ...(values.category && { category: t(values.category) }), ...(values.day && { day: dayText(t, values.day) }) });
 
 export function useAlerts() {
-  const rows = useData((s) => s.rows);
+  const stored = useData((s) => s.rows);
   const budget = useData((s) => s.budget);
   const prefs = useData((s) => s.settings);
   const day = today();
+  const rows = useMemo(() => withHelpers(stored, day), [stored, day]);
   const ahead = useMemo(() => shortage({ rows, budget: budget.total, today: day }), [rows, budget, day]);
-  return alerts({ ahead, expenses: rows.expenses, budget: budget.total, limits: budget.limits, bills: rows.bills, subscriptions: rows.subscriptions, cards: rows.creditcards, today: day, prefs });
+  return alerts({ ahead, expenses: rows.expenses, budget: budget.total, limits: budget.limits, bills: rows.bills, subscriptions: rows.subscriptions, cards: rows.creditcards, renewals: rows.renewals, vehicles: rows.vehicles, today: day, prefs });
 }
 export function AlertText({ a }) {
   const t = useT();
@@ -30,7 +38,8 @@ export function AlertText({ a }) {
   if (a.kind === "over") return <><strong>{t("Over this month's budget")}</strong><small>{t("{percent}% used", { percent: Math.round(a.used) })}</small></>;
   if (a.kind === "near") return <><strong>{t("Close to this month's budget")}</strong><small>{t("{percent}% used", { percent: Math.round(a.used) })}</small></>;
   if (a.kind === "limitOver" || a.kind === "limitNear") return <><strong>{a.kind === "limitOver" ? t("{category} is over its limit", { category: t(a.name) }) : t("{category} is close to its limit", { category: t(a.name) })}</strong><small className="num">{rupees(a.amount)} {t("of {amount}", { amount: rupees(a.limit) })}</small></>;
-  return <><strong>{a.name}</strong><small>{dueText(t, a.days)}{t.comma}<span className="num">{rupees(a.amount)}</span></small></>;
+  if (a.kind === "ends" || a.kind === "service") return <><strong>{a.name}</strong><small>{a.kind === "ends" ? endText(t, a.days) : serviceText(t, a.left)}</small></>;
+  return <><strong>{a.name}</strong><small>{a.kind === "trial" ? trialText(t, a.days) : dueText(t, a.days)}{t.comma}<span className="num">{rupees(a.amount)}</span></small></>;
 }
 export function AlertsButton() {
   const t = useT();
