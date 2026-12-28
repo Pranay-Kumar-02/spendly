@@ -78,7 +78,7 @@ function inspect(phone) {
 const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 const problems = [];
 const SIZES = [["phone", { width: 390, height: 844 }], ["small", { width: 320, height: 640 }], ["desktop", { width: 1440, height: 900 }], ["light", { width: 390, height: 844 }]].filter(([name]) => !sizes || sizes.includes(name));
-await Promise.all(SIZES.map(async ([size, viewport]) => {
+const walk = async ([size, viewport]) => {
   const context = await browser.newContext({ viewport, isMobile: size !== "desktop", hasTouch: size !== "desktop", reducedMotion: size === "desktop" ? "no-preference" : "reduce", serviceWorkers: "block" });
   const page = await context.newPage();
   const watch = (tab, path) => {
@@ -121,7 +121,10 @@ await Promise.all(SIZES.map(async ([size, viewport]) => {
     }
   }));
   await context.close();
-}));
+};
+// The desktop size draws moving 3D without a graphics card. Beside the others it starves them, so it runs alone.
+await Promise.all(SIZES.filter(([size]) => size !== "desktop").map(walk));
+for (const desktop of SIZES.filter(([size]) => size === "desktop")) await walk(desktop);
 await Promise.race([browser.close(), new Promise((done) => setTimeout(done, 3000))]); // Chrome sometimes takes a minute to close; it ends with this program
 site.close();
 await backend.close();

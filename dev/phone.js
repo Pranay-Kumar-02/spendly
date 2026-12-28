@@ -12,10 +12,12 @@ export function phone({ notices = [], allowed = true } = {}) {
       list: () => ({ items: load().on ? load().notices : [] }),
       done: ({ ids }) => change({ notices: load().notices.filter((x) => !ids.includes(x.id)) }),
     },
+    Shared: { forgetPhotos: () => { window.photosForgotten = (window.photosForgotten || 0) + 1; } },
+    Finger: { state: () => ({ ready: true }), ask: () => ({ ok: sessionStorage.getItem("finger") !== "no" }) },
     Share: { share: ({ text }) => { window.shared = text; } },
     LocalNotifications: { getPending: () => ({ notifications: [] }), checkPermissions: () => ({ display: "denied" }) },
   };
-  const names = { Notices: ["state", "turn", "open", "list", "done"], LocalNotifications: ["getPending", "checkPermissions", "schedule", "cancel"], App: ["exitApp"], Share: ["share"], Shared: [], SystemBars: ["setStyle"], Speech: ["listen"] };
+  const names = { Notices: ["state", "turn", "open", "list", "done"], LocalNotifications: ["getPending", "checkPermissions", "schedule", "cancel"], App: ["exitApp"], Share: ["share"], Shared: ["forgetPhotos"], Finger: ["state", "ask"], SystemBars: ["setStyle"], Speech: ["listen"] };
   window.androidBridge = {};
   window.Capacitor = {
     PluginHeaders: Object.entries(names).map(([name, list]) => ({ name, methods: [...list.map((x) => ({ name: x, rtype: "promise" })), { name: "addListener", rtype: "callback" }, { name: "removeListener" }] })),

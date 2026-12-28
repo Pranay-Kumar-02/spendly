@@ -6,6 +6,7 @@ import { mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { chromium } from "playwright-core";
 import { createBackend } from "./backend/server.js";
 import { phone } from "./phone.js";
+import { lockedPdf } from "./ai/locked.js";
 import { PERSON, seed } from "./seed.js";
 import { serve } from "./site.js";
 import { usedTexts } from "./texts.js";
@@ -39,7 +40,7 @@ function look() {
     const all = document.createTreeWalker(document.querySelector("main") || document.body, NodeFilter.SHOW_TEXT);
     while (all.nextNode()) for (const x of all.currentNode.data.matchAll(/[−+]?₹?\d[\d.,/-]*\d|[−+]₹?\d/g)) {
       const at = [0, x[0].length - 1].map((i) => { const range = new Range(); range.setStart(all.currentNode, x.index + i); range.setEnd(all.currentNode, x.index + i + 1); return range.getBoundingClientRect(); });
-      if (at[0].width && at[0].top === at[1].top && at[0].left > at[1].left) turned.push(`number turned around: ${x[0]}`);
+      if (at[0].width && at[0].top === at[1].top && at[0].left > at[1].left) turned.push(`number turned around: ${x[0]} in ${all.currentNode.data.slice(0, 40)}, ${all.currentNode.parentElement.outerHTML.slice(0, 60)}`);
     }
   }
   for (const e of document.querySelectorAll("[aria-label], [placeholder], [title]")) for (const a of ["aria-label", "placeholder", "title"]) if (e.hasAttribute(a)) texts.push(e.getAttribute(a));
@@ -58,6 +59,17 @@ function look() {
   return { texts: texts.filter(Boolean), wrong };
 }
 
+// Questions that lead to every kind of answer. The person typed them, so they stay as they are.
+const QUESTIONS = ["How much did I spend on food last month?", "Can I afford a phone for 20000?", "can i afford a phone", "how much did i spend this month", "how much did i earn this year", "show my biggest expense", "when did i last pay rent", "what is my balance", "how much budget is left", "who owes me", "which bills are due", "what are my subscriptions", "average spending per day last month", "average spending per month this year", "did i spend more this month than last month", "how much did i save last month", "where does my money go", "how much did i spend on zebra", "what is the weather today"];
+const BILL = ["Apollo Pharmacy", "Date: 05/11/2026", "Tablets  80.00", "Total  80.00"];
+const STATEMENT = [["Date", "Narration", "Withdrawal", "Deposit", "Balance"], ["01/12/2026", "Lunch", "250.00", "", "9,750.00"], ["02/12/2026", "Salary", "", "50,000.00", "59,750.00"], ["03/12/2026", "CREDIT CARD PAYMENT", "750.00", "", "59,000.00"], ["04/12/2026", "Lunch", "10.00", "", "58,000.00"], ["05/12/2026", "Lunch", "100.00", "", "57,900.00"]].map((row) => row.map((x, i) => [[40, 120, 330, 410, 490][i], x]).filter(([, x]) => x));
+const drawn = (page, lines) => page.evaluate(async (list) => {
+  const c = new OffscreenCanvas(900, 1000), pen = c.getContext("2d");
+  pen.fillStyle = "#fff"; pen.fillRect(0, 0, 900, 1000); pen.fillStyle = "#111"; pen.font = "44px Arial"; pen.direction = "ltr"; pen.textAlign = "left";
+  list.forEach((x, i) => x.split("  ").forEach((part, k) => pen.fillText(part, 60 + k * 560, 140 + i * 110)));
+  return Array.from(new Uint8Array(await (await c.convertToBlob({ type: "image/png" })).arrayBuffer()));
+}, lines).then((bytes) => ({ name: "bill.png", mimeType: "image/png", buffer: Buffer.from(bytes) }));
+
 const problems = [];
 async function language(code) {
   const texts = JSON.parse(readFileSync(`src/i18n/texts/${code}.json`, "utf8"));
@@ -65,8 +77,9 @@ async function language(code) {
   const latin = ["fr", "es", "de"].includes(code);
   const keys = new Set(usedTexts());
   const context = await browser.newContext({ viewport: { width: 320, height: 640 }, hasTouch: true, reducedMotion: "reduce", timezoneId: "Asia/Kolkata", locale: code === "ar" || latin ? code : `${code}-IN`, serviceWorkers: "block" });
-  const own = (x) => ENTERED.reduce((y, name) => y.replaceAll(name, ""), x.replace(NAMES, ""));
-  const english = (x) => (latin ? keys.has(x) && !values.has(x) && !ENTERED.includes(x) : /[A-Za-z]{3}/.test(own(x)));
+  const own = (text) => [...QUESTIONS, ...BILL].reduce((y, asked) => y.replaceAll(asked, ""), text.replace(/[\u2066-\u2069]/g, "")).replace(/ATM|zebra|bank\.pdf|CREDIT CARD PAYMENT/g, "");
+  const ours = (x) => ENTERED.reduce((y, name) => y.replaceAll(name, ""), x.replace(NAMES, ""));
+  const english = (x) => (latin ? keys.has(x) && !values.has(x) && !ENTERED.includes(x) && !QUESTIONS.includes(x) : /[A-Za-z]{3}/.test(ours(own(x))));
   const check = async (page, where) => {
     const { texts: seen, wrong } = await page.evaluate(look);
     for (const x of seen) if (english(x)) problems.push(`${code} ${where} English: ${x}`); else if (/\{\w+\}|undefined|NaN|Invalid Date|\bM\d\d\b/.test(x)) problems.push(`${code} ${where} broken: ${x}`);
@@ -98,6 +111,75 @@ async function language(code) {
       if (await form.count()) { await form.first().click(); await page.locator("dialog[open]").waitFor(); await check(page, `${path} form`); }
     }
   }));
+  // The windows behind the first button, every kind of answer, and a bill that is read
+  const more = await open();
+  const named = (key) => more.getByRole("button", { name: texts[key], exact: true });
+  await more.goto(`${url}/accounts`);
+  await named("Move money").click();
+  await more.locator("dialog[open]").waitFor();
+  await more.locator("dialog[open] select").nth(1).selectOption({ index: 0 });
+  await more.locator("dialog button[type=submit]").click();
+  await check(more, "/accounts move form");
+  await more.goto(`${url}/advisor`);
+  for (const question of QUESTIONS) {
+    const before = await more.locator(".bubble").count();
+    await more.getByLabel(texts["Ask about your money"], { exact: true }).fill(question);
+    await more.keyboard.press("Enter");
+    await more.waitForFunction((n) => document.querySelectorAll(".bubble").length > n, before);
+  }
+  await check(more, "/advisor answers");
+  await more.goto(`${url}/`);
+  await more.waitForSelector(".today");
+  for (const [where, lines, text] of [["empty", [], "No writing was found in this picture. Take the photo from closer, in good light."], ["bill", BILL, "Compare it with the bill before you save."], ["unsure", ["Cafe", "340.00  120.00"], "The amount is not certain. Compare it with the bill."]]) {
+    if (!(await more.locator("dialog[open]").count())) await more.getByRole("button", { name: texts["Scan a bill"] }).click();
+    await more.getByLabel(texts["Choose a picture"], { exact: false }).first().setInputFiles(await drawn(more, lines));
+    await more.locator("dialog").getByText(texts[text]).waitFor({ timeout: 60000 });
+    await check(more, `/ scan ${where} form`);
+  }
+  // A free trial, the expenses of a trip, a statement with a password, and the story of a month
+  await more.goto(`${url}/subscriptions`);
+  await named("Add free trial").click();
+  await more.locator("dialog[open]").waitFor();
+  await check(more, "/subscriptions trial form");
+  await more.goto(`${url}/trips`);
+  await named("Choose expenses").first().click();
+  await more.locator("dialog[open]").waitFor();
+  await check(more, "/trips choose form");
+  // The days of a person and of a delivery, paying, fuel and another cost, and a renewal
+  const opens = async (path, key, name, n = 0) => {
+    await more.goto(url + path);
+    await more.locator(".cards .row-actions button", { hasText: texts[key].split("{")[0] }).nth(n).click();
+    await more.locator("dialog[open]").waitFor();
+    await check(more, `${path} ${name} form`);
+  };
+  await opens("/helpers", "Days", "person");
+  await opens("/helpers", "Days", "delivery", 1);
+  await more.goto(`${url}/helpers`);
+  await more.locator(".cards .row-actions .main-action").first().click();
+  await more.locator("dialog[open]").waitFor();
+  await check(more, "/helpers pay form");
+  await opens("/vehicles", "Add fuel", "fuel");
+  await opens("/vehicles", "Add another cost", "cost");
+  await opens("/renewals", "Renewed", "renew");
+  await more.goto(`${url}/import`);
+  await more.setInputFiles("input[type=file]", { name: "bank.pdf", mimeType: "application/pdf", buffer: lockedPdf(STATEMENT, "asha1990") });
+  const secret = more.locator("input[type=password]");
+  await secret.fill("no");
+  await more.locator(".main form button[type=submit]").click();
+  await more.getByText(texts["This password does not open the file."]).waitFor();
+  await check(more, "/import locked");
+  await secret.fill("asha1990");
+  await more.locator(".main form button[type=submit]").click();
+  await more.getByText(texts["Check this amount"]).waitFor();
+  await check(more, "/import lines");
+  await more.goto(`${url}/reports`);
+  await more.getByRole("button", { name: texts.Earlier, exact: true }).click();
+  await more.getByRole("button", { name: texts["Story of the month"] }).click();
+  await more.locator("dialog[open]").waitFor();
+  await check(more, "/reports story form");
+  const further = more.locator(".story .main-action").and(named("Next"));
+  while (await further.count()) { const at = await more.locator(".story-dots .now").evaluate((n) => [...n.parentElement.children].indexOf(n)); await further.click(); await more.waitForFunction((n) => [...document.querySelectorAll(".story-dots span")].findIndex((x) => x.className === "now") !== n, at); }
+  await check(more, "/reports story end form");
   // What only the Android app shows: the switch for payment notifications, and the list of those to check
   const app = await open();
   await app.addInitScript(phone, { allowed: false });
@@ -115,6 +197,14 @@ async function language(code) {
   await app.evaluate((at) => ["Your A/c XX1234 is debited for Rs 700.00. Avl Bal Rs 2,000", "Dear Customer, payment of INR 8,000 has been credited to your HDFC Bank Credit Card 4455"].forEach((text, i) => window.pretendNotice({ id: String(i), app: "sms", sms: true, title: "VM-HDFCBK", text, at: at + i })), Date.now() + 1000);
   await app.getByText(texts["Money moved, not spent"]).waitFor();
   await check(app, "/ notices");
+  await app.evaluate(() => localStorage.setItem("spendly-lock", JSON.stringify({ salt: "s", hash: "h", wrong: 0, until: 0, finger: true })));
+  await app.goto(`${url}/settings`);
+  await app.locator(".switch", { hasText: texts["Fingerprint or face"] }).waitFor();
+  await check(app, "/settings finger");
+  await app.evaluate(() => sessionStorage.setItem("finger", "no"));
+  await app.goto(`${url}/`);
+  await app.getByText(texts["Use fingerprint or face"]).waitFor();
+  await check(app, "/ lock");
   await context.close();
 }
 const queue = [...codes];
