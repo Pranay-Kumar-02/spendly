@@ -280,7 +280,18 @@ async function language(code) {
   await check(more, "/deposits monthly");
   await more.locator(".main .with-end input").first().fill("50");
   await check(more, "/deposits mistake");
-  // The calculators with mistakes, and a plan for a card and a loan
+  // What Home shows, favourites, the calculators with mistakes, and a plan for a card and a loan
+  await more.goto(`${url}/more`);
+  await named("Choose").click();
+  await more.locator("dialog[open]").waitFor();
+  for (const n of [5, 6, 9, 17, 29]) await more.locator("dialog[open] input").nth(n).check();
+  await check(more, "/more favourites form");
+  await more.locator("dialog[open] .main-action").click();
+  await check(more, "/more favourites");
+  await more.goto(`${url}/`);
+  await named("Choose what Home shows").click();
+  await more.locator("dialog[open] input").first().uncheck();
+  await check(more, "/ choose form");
   await more.goto(`${url}/salary`);
   await more.locator(".main .with-unit input").nth(1).fill("50000");
   await more.locator(".main select").selectOption("limit");
