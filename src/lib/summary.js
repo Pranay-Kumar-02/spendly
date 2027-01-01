@@ -1,4 +1,6 @@
 import { add, percent, total } from "./money.js";
+import { ending } from "./renewals.js";
+import { services } from "./vehicles.js";
 import { addDays, addMonths, daysBetween, daysInMonth, monthOf, startOfWeek } from "./dates.js";
 
 export const CATEGORIES = ["Groceries", "Rent", "Transport", "Food", "Health", "Entertainment", "Education", "Shopping", "Utilities", "Other"];
@@ -119,7 +121,7 @@ export function health({ income, expenses, budget, emergency, cards = [], today 
 }
 
 /** What the bell shows. Nothing here is stored; it is worked out from the data each time. */
-export function alerts({ expenses, budget, limits = {}, bills, subscriptions, cards, today, prefs = {}, ahead = null }) {
+export function alerts({ expenses, budget, limits = {}, bills, subscriptions, cards, renewals, vehicles, today, prefs = {}, ahead = null }) {
   const list = [];
   const month = inMonth(expenses, monthOf(today));
   if (ahead && prefs.budget_alerts !== false) list.push({ ...ahead, id: "ahead", kind: "ahead", limit: ahead.kind, to: "/advisor" });
@@ -135,9 +137,11 @@ export function alerts({ expenses, budget, limits = {}, bills, subscriptions, ca
       const days = date ? daysBetween(today, date) : Infinity;
       if (days <= 3) list.push({ id, kind, name, amount, days, date, to });
     };
-    for (const b of bills) if (!b.is_paid) due(`bill-${b.id}`, "bill", b.name, b.amount, b.due_date, "/bills");
+    for (const b of bills) if (!b.is_paid) due(`bill-${b.id}`, "bill", b.name, b.amount, b.due_date, b.to || "/bills");
     for (const c of cards) if (c.due_amount > 0) due(`card-${c.id}`, "card", c.card_name, c.due_amount, c.due_date, "/creditcard");
-    for (const s of subscriptions) due(`sub-${s.id}`, "subscription", s.name, s.amount, s.next_date, "/subscriptions");
+    for (const s of subscriptions) due(`sub-${s.id}`, s.trial_ends > today ? "trial" : "subscription", s.name, s.amount, s.next_date, "/subscriptions");
+    for (const r of ending(renewals, today)) list.push({ id: `renewal-${r.id}`, kind: "ends", name: r.name, days: r.left, to: "/renewals" });
+    for (const v of services(vehicles, expenses, today)) list.push({ id: `service-${v.id}`, kind: "service", name: v.name, left: v.left, to: "/vehicles" });
   }
   return list;
 }
@@ -146,12 +150,14 @@ export function alerts({ expenses, budget, limits = {}, bills, subscriptions, ca
  * What the phone app reminds of while it is closed: three days before and on the day, at nine in the morning.
  * Subscriptions are booked by themselves, so they are announced only before.
  */
-export function reminders({ bills, subscriptions, cards }, prefs, now) {
+export function reminders({ bills, subscriptions, cards, renewals = [] }, prefs, now) {
   if (prefs.bill_reminders === false) return [];
   const due = [
-    ...bills.filter((b) => !b.is_paid).map((b) => ({ name: b.name, date: b.due_date, to: "/bills", days: [3, 0] })),
+    ...bills.filter((b) => !b.is_paid).map((b) => ({ name: b.name, date: b.due_date, to: b.to || "/bills", days: [3, 0] })),
     ...cards.filter((c) => c.due_amount > 0).map((c) => ({ name: c.card_name, date: c.due_date, to: "/creditcard", days: [3, 0] })),
-    ...subscriptions.map((s) => ({ name: s.name, date: s.next_date, to: "/subscriptions", days: [3] })),
+    // A free trial has to be cancelled in time, so the day before is announced too.
+    ...subscriptions.map((s) => { const trial = Boolean(s.trial_ends) && s.trial_ends === s.next_date; return { name: s.name, date: s.next_date, to: "/subscriptions", days: trial ? [3, 1] : [3], ...(trial && { trial }) }; }),
+    ...renewals.map((r) => ({ name: r.name, date: r.end_date, to: "/renewals", days: [30, 7, 1], ends: true })),
   ].filter((x) => x.date);
   const list = due.flatMap(({ days, date, ...x }) => days.map((before) => {
     const [year, month, day] = date.split("-").map(Number);

@@ -1,9 +1,10 @@
 // The forms for a bill that is shared with friends.
-import { actions } from "../data/index.js";
+import { actions, useRows } from "../data/index.js";
 import { today } from "../lib/dates.js";
 import { rupees } from "../lib/money.js";
 import { PART, splitUp } from "../lib/shares.js";
 import { CATEGORIES } from "../lib/summary.js";
+import { tripFor } from "../lib/trips.js";
 import { m, useT } from "../i18n/index.js";
 import { FormDialog } from "./Form.jsx";
 import { Figures } from "./Page.jsx";
@@ -21,9 +22,10 @@ const WITH = {
 /** Splits a new bill, or with `row` an expense that is there already. */
 export function SplitDialog({ row, onClose, onDone = onClose }) {
   const t = useT();
+  const trips = useRows("trips");
   const save = async ({ people, amount, ...values }) => {
     const { mine, others } = splitUp(amount, people);
-    await actions.split({ row, expense: { ...values, amount: mine }, others });
+    await actions.split({ row, expense: { ...values, amount: mine, ...(!row && trips.length && { trip_id: tripFor(trips, values) }) }, others });
     toast(t("Split. Your share is {amount}.", { amount: rupees(mine) }));
     onDone();
   };
@@ -47,7 +49,8 @@ function Shares({ amount, people }) {
 /** Somebody else paid, so the own share is an expense that is still owed. */
 export function OweDialog({ onClose }) {
   const t = useT();
-  const save = ({ person, ...expense }) => actions.split({ expense, others: [{ person, amount: expense.amount }], toMe: false });
+  const trips = useRows("trips");
+  const save = ({ person, ...expense }) => actions.split({ expense: { ...expense, ...(trips.length && { trip_id: tripFor(trips, expense) }) }, others: [{ person, amount: expense.amount }], toMe: false });
   return <FormDialog title={t("Someone paid for you")} submit={t("Save")} onClose={onClose} onSave={save} start={{ date: today() }}
     fields={[{ name: "person", label: m("Who paid?"), type: "text", required: true, focus: true, max: 80 }, { ...AMOUNT, label: m("Your share"), big: false }, categoryOf(), NOTE, DATE]} />;
 }

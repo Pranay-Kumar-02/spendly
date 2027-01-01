@@ -264,6 +264,7 @@ export async function createBackend({ schema, latency = 0 } = {}) {
   return {
     db, log, server, createToken: makeToken,
     setDown: (value) => { down = value; },
+    forget: () => types.clear(), // after a test has changed a table
     listen: (port = 0) => new Promise((done) => server.listen(port, "127.0.0.1", () => done(`http://127.0.0.1:${server.address().port}`))),
     close: async () => { server.closeAllConnections(); await new Promise((done) => server.close(done)); await db.close(); },
   };

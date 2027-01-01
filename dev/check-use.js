@@ -1,5 +1,5 @@
 // Uses the built site in Chrome like a person would, with the local stand-in database and made-up data,
-// and stops at the first thing that is not as it should be. Usage: node dev/check-use.js [part of a name]
+// and stops at the first thing that is not as it should be. Usage: node dev/check-use.js [part of a name, or several with | between]
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
@@ -7,6 +7,8 @@ import { chromium } from "playwright-core";
 import { addDays, addMonths, daysInMonth, monthOf } from "../src/lib/dates.js";
 import { createBackend } from "./backend/server.js";
 import { phone } from "./phone.js";
+import { lockedPdf } from "./ai/locked.js";
+import { receipt } from "./ai/receipts.js";
 import { PERSON, seed } from "./seed.js";
 import { serve } from "./site.js";
 
@@ -555,7 +557,295 @@ const parts = {
     assert.deepEqual(await sql("select amount::int a, category from expenses where user_id = $1 order by amount"), [{ a: 450, category: "Food" }, { a: 1200, category: "Transport" }]);
     assert.equal((await sql("select 1 from income where user_id = $1 and type = 'Salary'")).length, 1);
     await page.setInputFiles('input[type="file"]', { name: "x.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7 x") });
-    await see(page, "This is not a CSV file");
+    await see(page, "This PDF could not be read");
+    await page.setInputFiles('input[type="file"]', { name: "x.csv", mimeType: "text/csv", buffer: Buffer.from("PK\u0003\u0004zip") });
+    await see(page, "This is neither a PDF nor a CSV file");
+    return [page, context];
+  },
+  "a locked PDF statement opens with its password, on the device, and card bills are not ticked": async () => {
+    const { page, sql, context } = await open();
+    const said = [];
+    page.on("request", (r) => said.push(r.url() + (r.postData() || "")));
+    await go(page, "/import");
+    const rows = [[[40, "Date"], [120, "Narration"], [330, "Withdrawal"], [410, "Deposit"], [490, "Balance"]], [[40, "01/12/2026"], [120, "UPI/SWIGGY/635912345678"], [330, "250.00"], [490, "9,750.00"]], [[40, "02/12/2026"], [120, "SALARY DEC"], [410, "50,000.00"], [490, "59,750.00"]], [[40, "03/12/2026"], [120, "CREDIT CARD PAYMENT"], [330, "750.00"], [490, "59,000.00"]], [[40, "04/12/2026"], [120, "UPI/SARAVANA DRUG HOUSE/635912345679"], [330, "100.00"], [490, "58,900.00"]]];
+    await page.setInputFiles('input[type="file"]', { name: "bank.pdf", mimeType: "application/pdf", buffer: lockedPdf(rows, "asha1990") });
+    await see(page, "This file is protected with a password.");
+    await page.getByLabel("Password of the file").fill("asha1991");
+    await page.getByRole("button", { name: "Open", exact: true }).click();
+    await see(page, "This password does not open the file.");
+    await page.getByLabel("Password of the file").fill("asha1990");
+    await page.getByRole("button", { name: "Open", exact: true }).click();
+    await see(page, "Every amount fits the balance in the statement.");
+    await see(page, "Card bill or own transfer, not spending");
+    await page.getByRole("button", { name: "Add 3 entries" }).click();
+    await see(page, "Entries added: 3");
+    assert.deepEqual(await sql("select amount::int a, description from expenses where user_id = $1 order by amount"), [{ a: 100, description: "Saravana Drug House" }, { a: 250, description: "Swiggy" }]);
+    assert.ok(!said.join().includes("asha199"));
+    assert.ok(!(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).includes("asha199"));
+    return [page, context];
+  },
+  "a trip collects what is spent on its days, but not the rent, and shows what is left a day": async () => {
+    const { page, sql, context, id } = await open();
+    await backend.db.query("insert into expenses (user_id, amount, description, category, date) values ($1, 4000, 'Train', 'Transport', $2), ($1, 300, 'Lunch', 'Food', $3), ($1, 9000, 'Rent', 'Rent', $3)", [id, addDays(today, -20), today]);
+    await go(page, "/trips");
+    await see(page, "No trips yet");
+    await page.getByRole("button", { name: "Add trip or event" }).click();
+    await page.getByLabel("Name").fill("Goa");
+    await page.getByLabel("Last day").fill(addDays(today, -1));
+    await page.getByLabel("Budget").fill("10000");
+    await page.locator("dialog button[type=submit]").click();
+    await see(page, "The last day is before the first day.");
+    await page.getByLabel("Last day").fill(addDays(today, 3));
+    await page.locator("dialog button[type=submit]").click();
+    await see(page, "Tick what belongs to it.");
+    assert.deepEqual(await page.locator(".pick .row").evaluateAll((list) => list.map((x) => [x.querySelector("strong").textContent, x.querySelector("input").checked]).sort()), [["Lunch", true], ["Rent", false], ["Train", false]]);
+    await page.locator(".pick .row", { hasText: "Train" }).click();
+    await page.getByRole("button", { name: "Save • ₹4,300" }).click();
+    await see(page, "₹1,500 a day is left for 4 days.");
+    await add(page, "200", { category: "Food" });
+    await see(page, "₹4,500 spent");
+    await page.locator("dialog").waitFor({ state: "detached" });
+    await go(page, "/");
+    await page.getByLabel("What did you spend or receive?").fill("chai 20, electricity bill 900");
+    await page.locator(".talk button[type=submit], .told button[type=submit], form button[type=submit]").first().click();
+    await see(page, "Entries added: 2");
+    assert.deepEqual(await sql("select amount::int a, trip_id is not null t from expenses where user_id = $1 order by 1"), [{ a: 20, t: true }, { a: 200, t: true }, { a: 300, t: true }, { a: 900, t: false }, { a: 4000, t: true }, { a: 9000, t: false }]);
+    await see(page, "₹4,520 spent");
+    return [page, context];
+  },
+  "milk and a maid: the days off are left out, paying adds an expense, and all of it can be taken back": async () => {
+    const { page, sql, context } = await open({ now: "2026-12-10T10:00:00+05:30" });
+    const form = page.locator("dialog");
+    await go(page, "/helpers");
+    await see(page, "Nobody is added yet");
+    await page.getByRole("button", { name: "Add a delivery" }).click();
+    await form.getByLabel("Name").fill("Milk");
+    await form.getByLabel("Price for one").fill("60");
+    await form.getByLabel("How many on a usual day").fill("1.5");
+    await form.getByLabel("Count from").fill("2026-11-01");
+    await form.locator("button[type=submit]").click();
+    await form.waitFor({ state: "detached" });
+    await see(page, "₹2,700 is still to be paid for earlier months.");
+    await page.getByRole("button", { name: "Add a person" }).click();
+    await form.getByLabel("Name").fill("Lakshmi");
+    await form.getByLabel("Pay for a month").fill("3100");
+    await form.getByLabel("Days off a month without a deduction").fill("1");
+    await form.locator("button[type=submit]").click();
+    await form.waitFor({ state: "detached" });
+    const maid = page.locator(".cards > li", { hasText: "Lakshmi" }), milk = page.locator(".cards > li", { hasText: "Milk" });
+    await maid.getByRole("button", { name: "Days", exact: false }).first().click();
+    for (const day of ["Wednesday, 2 December", "Thursday, 3 December"]) { await form.getByRole("button", { name: new RegExp(`^${day}`) }).click(); await form.getByRole("button", { name: "Did not come", exact: true }).click(); }
+    await see(page, "Days off: 2. ₹900 so far.");
+    await form.getByRole("button", { name: "Save" }).click();
+    await form.waitFor({ state: "detached" });
+    assert.deepEqual((await sql("select days from helpers where user_id = $1 and monthly"))[0].days, { "2026-12-02": 0, "2026-12-03": 0 });
+    await page.getByRole("button", { name: "Milk: Not today" }).click();
+    await page.getByRole("button", { name: "Milk: Came after all" }).waitFor();
+    assert.deepEqual((await sql("select days from helpers where user_id = $1 and not monthly"))[0].days, { "2026-12-10": 0 });
+    await go(page, "/");
+    await see(page, "Did not come today");
+    await see(page, "5 days late");
+    await go(page, "/helpers");
+    await milk.getByRole("button", { name: "Pay Nov: ₹2,700" }).click();
+    await form.getByLabel("Amount").fill("2650");
+    await form.getByRole("button", { name: "Pay", exact: true }).click();
+    await see(page, "₹2,650 added to expenses");
+    assert.deepEqual(await sql("select amount::int a, category, description from expenses where user_id = $1"), [{ a: 2650, category: "Groceries", description: "Milk" }]);
+    await page.getByRole("button", { name: "Undo" }).click();
+    await milk.getByRole("button", { name: "Pay Nov: ₹2,700" }).waitFor();
+    assert.deepEqual(await sql("select amount from expenses where user_id = $1"), []);
+    await milk.getByRole("button", { name: "Pay Nov: ₹2,700" }).click();
+    await form.getByText("Do not add").click();
+    await form.getByRole("button", { name: "Pay", exact: true }).click();
+    await form.waitFor({ state: "detached" });
+    await see(page, "Probably");
+    assert.deepEqual((await sql("select paid, (select count(*)::int from expenses where user_id = $1) n from helpers where user_id = $1 and not monthly"))[0], { paid: { "2026-11": 2700 }, n: 0 });
+    await milk.getByRole("button", { name: "Days", exact: false }).first().click();
+    await form.getByRole("button", { name: "Earlier" }).click();
+    await form.getByRole("button", { name: "Mark as not paid" }).click();
+    await form.getByRole("button", { name: "None", exact: true }).waitFor();
+    assert.deepEqual((await sql("select paid from helpers where user_id = $1 and not monthly"))[0].paid, {});
+    return [page, context];
+  },
+  "the money calendar shows a day's entries and what is due, also next month, and adds to a day": async () => {
+    const { page, sql, context, id } = await open({ now: "2026-12-10T10:00:00+05:30" });
+    await backend.db.query("insert into expenses (user_id, amount, description, category, date) values ($1, 240, 'Dosa', 'Food', '2026-12-04')", [id]);
+    await backend.db.query("insert into bills (user_id, name, amount, due_date) values ($1, 'Water', 420, '2026-12-20')", [id]);
+    await backend.db.query("insert into subscriptions (user_id, name, amount, cycle, next_date, billing_day) values ($1, 'Music', 119, 'Monthly', '2026-12-31', 31)", [id]);
+    await go(page, "/calendar");
+    await page.getByRole("button", { name: "Friday, 4 December, ₹240 spent" }).click();
+    await see(page, "Dosa");
+    await page.getByRole("button", { name: "Add for this day" }).click();
+    await page.locator("dialog").getByLabel("Amount").fill("60");
+    assert.equal(await page.locator("dialog").getByLabel("Date").inputValue(), "2026-12-04");
+    await page.locator("dialog button[type=submit]").click();
+    await page.getByRole("button", { name: "Friday, 4 December, ₹300 spent" }).waitFor();
+    assert.deepEqual(await sql("select amount::int a, date::text d from expenses where user_id = $1 order by 1"), [{ a: 60, d: "2026-12-04" }, { a: 240, d: "2026-12-04" }]);
+    await page.getByRole("button", { name: /^Sunday, 20 December, To pay/ }).click();
+    await see(page, "Water");
+    await page.getByRole("button", { name: "Later" }).click();
+    await page.getByRole("button", { name: /^Sunday, 31 January, To pay/ }).click();
+    await see(page, "Music");
+    assert.equal(await page.getByRole("button", { name: "Add for this day" }).count(), 0);
+    return [page, context];
+  },
+  "fuel: two full tanks give the mileage, a wrong meter is refused, and a service is noted": async () => {
+    const { page, sql, context } = await open({ now: "2026-12-10T10:00:00+05:30" });
+    const form = page.locator("dialog");
+    await go(page, "/vehicles");
+    await page.getByRole("button", { name: "Add vehicle" }).first().click();
+    await form.getByLabel("Name").fill("Scooter");
+    await form.getByLabel("Kind").selectOption("Scooter");
+    await form.getByLabel("Kilometres between two services").fill("3000");
+    await form.getByLabel("Kilometres at the last service").fill("9000");
+    await form.locator("button[type=submit]").click();
+    await form.waitFor({ state: "detached" });
+    const fill = async (amount, litres, km, date, full = true) => {
+      await page.getByRole("button", { name: "Add fuel" }).click();
+      await form.getByLabel("Amount").fill(amount);
+      await form.getByLabel("Litres").fill(litres);
+      await form.getByLabel("Kilometres on the meter").fill(km);
+      if (!full) await form.getByText("Not full").click();
+      await form.getByLabel("Date").fill(date);
+      await form.getByRole("button", { name: "Save" }).click();
+    };
+    await fill("500", "5", "11500", "2026-12-01");
+    await form.waitFor({ state: "detached" });
+    await see(page, "After two full tanks you see the real mileage.");
+    await fill("200", "2", "11600", "2026-12-04", false);
+    await form.waitFor({ state: "detached" });
+    await fill("300", "3", "1175", "2026-12-08");
+    await see(page, "This does not fit the kilometres you entered for other days.");
+    await form.getByLabel("Kilometres on the meter").fill("11,750");
+    await form.getByRole("button", { name: "Save" }).click();
+    await form.waitFor({ state: "detached" });
+    await see(page, "50 km a litre");
+    await see(page, "₹2");
+    await see(page, "The next service is in 250 km");
+    await page.getByRole("button", { name: "Add another cost" }).click();
+    assert.equal(await form.getByLabel("What for").inputValue(), "Service");
+    await form.getByLabel("Amount").fill("1200");
+    await form.getByRole("button", { name: "Save" }).click();
+    await see(page, "The next service is in 3,000 km");
+    assert.deepEqual(await sql("select amount::int a, category, description, odometer::int km, litres::float l, full_tank f, vehicle_id is not null v from expenses where user_id = $1 order by date, amount"), [
+      { a: 500, category: "Transport", description: "Petrol", km: 11500, l: 5, f: true, v: true }, { a: 200, category: "Transport", description: "Petrol", km: 11600, l: 2, f: false, v: true },
+      { a: 300, category: "Transport", description: "Petrol", km: 11750, l: 3, f: true, v: true }, { a: 1200, category: "Transport", description: "Service", km: null, l: null, f: null, v: true }]);
+    await context.setOffline(true);
+    await fill("100", "1", "11800", "2026-12-10", false);
+    await form.waitFor({ state: "detached" });
+    await context.setOffline(false);
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    for (let i = 0; i < 40 && (await sql("select 1 from expenses where user_id = $1 and odometer = 11800")).length !== 1; i++) await new Promise((r) => setTimeout(r, 200));
+    assert.equal((await sql("select 1 from expenses where user_id = $1 and odometer = 11800")).length, 1);
+    return [page, context];
+  },
+  "an insurance is announced before it ends, and renewing it moves the date and adds the cost": async () => {
+    const { page, sql, context } = await open({ now: "2026-12-10T10:00:00+05:30" });
+    const form = page.locator("dialog");
+    await go(page, "/renewals");
+    await page.getByRole("button", { name: "Add renewal or warranty" }).first().click();
+    await form.getByLabel("Name").fill("Bike insurance");
+    await form.getByLabel("Last day").fill("2026-12-20");
+    await form.getByLabel("Amount").fill("1350");
+    await form.locator("button[type=submit]").click();
+    await form.waitFor({ state: "detached" });
+    await see(page, "Ends in 10 days");
+    await go(page, "/");
+    await page.getByRole("button", { name: /alert/i }).first().click();
+    await form.getByText("Bike insurance").waitFor();
+    await page.keyboard.press("Escape");
+    await go(page, "/renewals");
+    await page.getByRole("button", { name: "Renewed" }).click();
+    assert.equal(await form.getByLabel("New last day").inputValue(), "2027-12-20");
+    await form.getByLabel("What it cost").fill("1400");
+    await form.getByRole("button", { name: "Save" }).click();
+    await see(page, "₹1,400 added to expenses");
+    assert.deepEqual(await sql("select end_date::text d, amount::int a from renewals where user_id = $1"), [{ d: "2027-12-20", a: 1400 }]);
+    assert.deepEqual(await sql("select amount::int a, date::text d, category, description from expenses where user_id = $1"), [{ a: 1400, d: "2026-12-10", category: "Other", description: "Bike insurance" }]);
+    return [page, context];
+  },
+  "a free trial costs nothing yet, is announced, and can be kept or cancelled": async () => {
+    const { page, sql, context } = await open();
+    await go(page, "/subscriptions");
+    for (const name of ["Films", "Books"]) {
+      await page.getByRole("button", { name: "Add free trial" }).click();
+      await page.getByLabel("Name").fill(name);
+      await page.getByLabel("Price after the trial").fill("300");
+      await page.getByLabel("The free trial ends on").fill(today);
+      await page.locator("dialog button[type=submit]").click();
+      await see(page, "Choose a day after today.");
+      await page.getByLabel("The free trial ends on").fill(addDays(today, 1));
+      await page.locator("dialog button[type=submit]").click();
+      await page.locator("dialog").waitFor({ state: "detached" });
+    }
+    await see(page, "Free trials that are running: 2. If you keep them, ₹600 a month is added.");
+    assert.match(await page.locator(".figures div", { hasText: "Each month" }).innerText(), /₹0/);
+    await page.getByRole("button", { name: "Alerts: 2" }).click();
+    await see(page, "The free trial ends tomorrow");
+    await page.getByRole("button", { name: "Close" }).click();
+    await page.locator(".cards > li", { hasText: "Films" }).getByRole("button", { name: "I keep it" }).click();
+    await see(page, "It stays, and is paid from");
+    await page.locator(".cards > li", { hasText: "Books" }).getByRole("button", { name: "I cancelled it" }).click();
+    await page.locator(".cards > li", { hasText: "Books" }).waitFor({ state: "detached" });
+    assert.match(await page.locator(".figures div", { hasText: "Each month" }).innerText(), /₹300/);
+    assert.deepEqual(await sql("select name, trial_ends from subscriptions where user_id = $1"), [{ name: "Films", trial_ends: null }]);
+    assert.equal((await sql("select 1 from expenses where user_id = $1")).length, 0);
+    return [page, context];
+  },
+  "the story of a month can be turned like pages, and its picture has no amounts unless wanted": async () => {
+    const { page, context, id } = await open();
+    const m = addMonths(monthOf(today), -1);
+    await backend.db.query("insert into expenses (user_id, amount, description, category, date) values ($1, 7777, 'Shoes', 'Shopping', $2), ($1, 20, 'Tea', 'Food', $2), ($1, 20, 'Tea', 'Food', $3), ($1, 20, 'Tea', 'Food', $3)", [id, `${m}-03`, `${m}-09`]);
+    await go(page, "/reports");
+    assert.equal(await page.getByRole("button", { name: "Story of the month" }).count(), 0);
+    await page.getByRole("button", { name: "Earlier" }).click();
+    await page.getByRole("button", { name: "Story of the month" }).click();
+    const seen = [];
+    for (;;) {
+      await page.waitForTimeout(150);
+      seen.push(await page.locator(".story-track > .now h3").innerText());
+      if (!(await page.getByRole("button", { name: "Next", exact: true }).count())) break;
+      await page.getByRole("button", { name: "Next", exact: true }).click();
+    }
+    assert.deepEqual(seen, ["Spent", "Most went to", "Biggest payment", "Most often", "Days without spending", "Share your month"]);
+    await page.evaluate(() => { window.drawn = []; const old = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (text, ...rest) { window.drawn.push(text); return old.call(this, text, ...rest); }; });
+    const save = async () => { const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save or share the picture" }).click()]); await file.saveAs(`${OUT}-story.png`); return page.evaluate(() => window.drawn.splice(0).join(" | ")); };
+    const quiet = await save();
+    assert.ok(quiet.includes("Shopping") && !/₹|Shoes|Tea/.test(quiet), quiet);
+    await page.getByText("Show amounts in the picture").click();
+    assert.match(await save(), /₹7,777/);
+    return [page, context];
+  },
+  "a fingerprint opens the lock when it is switched on, else the PIN does": async () => {
+    const { page, context } = await open({ android: {} });
+    await go(page, "/settings");
+    assert.equal(await page.getByText("Fingerprint or face").count(), 0);
+    await page.getByLabel("PIN lock").click();
+    await page.getByLabel("PIN, 4 to 8 digits").fill("4821");
+    await page.getByLabel("The same PIN again").fill("4821");
+    await page.locator("dialog button[type=submit]").click();
+    await see(page, "PIN set");
+    await page.evaluate(() => sessionStorage.setItem("finger", "no"));
+    await page.getByLabel("Fingerprint or face").click();
+    await see(page, "It was not switched on.");
+    await page.goto(url);
+    await see(page, "Enter your PIN");
+    assert.equal(await page.getByRole("button", { name: "Use fingerprint or face" }).count(), 0);
+    await page.getByLabel("PIN").fill("4821");
+    await page.getByRole("button", { name: "Open", exact: true }).click();
+    await page.waitForSelector(".today");
+    await page.evaluate(() => sessionStorage.setItem("finger", "yes"));
+    await go(page, "/settings").catch(() => {});
+    await page.getByLabel("PIN").first().fill("4821").catch(() => {});
+    await page.getByRole("button", { name: "Open", exact: true }).click({ timeout: 2000 }).catch(() => {});
+    await page.getByLabel("Fingerprint or face").click();
+    await page.waitForTimeout(300);
+    await page.goto(url);
+    await page.waitForSelector(".today"); // open without typing
+    await page.evaluate(() => sessionStorage.setItem("finger", "no"));
+    await page.goto(url);
+    await page.getByRole("button", { name: "Use fingerprint or face" }).waitFor();
+    assert.equal(await page.locator(".today").count(), 0);
     return [page, context];
   },
   "the PIN really locks, and is stored nowhere as text": async () => {
@@ -652,12 +942,147 @@ const parts = {
     await sql("insert into expenses (user_id, amount, category, date) values ($1, 300, 'Food', $2), ($1, 100, 'Rent', $2)", [id, today]);
     await go(page, "/advisor");
     const sent = [];
-    page.on("request", (r) => sent.push(r.url()));
+    page.on("request", (r) => { if (!r.url().startsWith(url)) sent.push(r.url()); }); // the app may load its own parts
     await page.getByRole("button", { name: "Where did most of my money go?" }).click();
-    await see(page, "Most went to Food: ₹300, 75% of this month's spending.");
+    await see(page, "Most went to Food: ₹300, 75% of the spending.");
     await page.getByRole("button", { name: "How much am I saving this month?" }).click();
-    await see(page, "Add this month's income");
+    await see(page, "Add your income to see how much you save.");
     assert.deepEqual(sent, []);
+    return [page, context];
+  },
+  "accounts keep the balance: payments, a bank message, moving money and undo": async () => {
+    const { page, sql, context } = await open();
+    await go(page, "/accounts");
+    const make = async (name, kind, balance, tail) => {
+      await page.getByRole("button", { name: "Add account" }).first().click();
+      const d = page.locator("dialog");
+      await d.getByLabel("Name").fill(name);
+      await d.getByLabel("Kind").selectOption(kind);
+      await d.getByLabel("What is in it now").fill(balance);
+      if (tail) await d.getByLabel(/Last 4 digits/).fill(tail);
+      await d.locator("button[type=submit]").click();
+      await d.waitFor({ state: "detached" });
+    };
+    await make("My bank", "Bank", "10,000", "1234");
+    await make("Purse", "Cash", "500");
+    await see(page, "₹10,500");
+    await page.getByRole("button", { name: "Move money" }).click();
+    await page.getByLabel("Amount").fill("2000");
+    await page.locator("dialog button[type=submit]").click();
+    await see(page, "₹2,000 moved");
+    await see(page, "₹8,000");
+    await see(page, "₹2,500");
+    assert.equal((await sql("select 1 from expenses where user_id = $1")).length, 0); // moving is not spending
+    await page.getByRole("button", { name: "Add expense or income" }).click();
+    await page.getByLabel("Amount").fill("300");
+    await page.getByLabel("Paid from").selectOption({ label: "💵 Purse" });
+    await page.locator("dialog button[type=submit]").click();
+    await see(page, "₹2,200");
+    await see(page, "₹10,200");
+    await go(page, "/expenses");
+    await page.getByRole("button", { name: /^Delete / }).first().click();
+    await go(page, "/accounts");
+    await see(page, "₹10,500"); // without the expense the money is back
+    await go(page, "/");
+    await page.getByLabel("What did you spend or receive?").fill("Rs.340.00 debited from A/c XX1234 to SWIGGY via UPI Ref 635912345678. Avl Bal Rs 7,111.50");
+    await see(page, "Balance ₹7,111.50");
+    await page.getByRole("button", { name: "Add 1 entry" }).click();
+    await see(page, "₹7,111.50");
+    await go(page, "/accounts");
+    await see(page, "₹9,611.50");
+    const [bank] = await sql("select balance::float b from accounts where user_id = $1 and tail = '1234'");
+    assert.equal(bank.b, 7111.5);
+    return [page, context];
+  },
+  "a question gets its answer, on the adviser's page and on Home, and nothing is sent": async () => {
+    const { page, sql, context, id } = await open();
+    const before = `${addMonths(monthOf(today), -1)}-10`;
+    await sql("insert into expenses (user_id, amount, category, description, date) values ($1, 340, 'Food', 'Swiggy', $2), ($1, 200, 'Food', 'Swiggy dinner', $3), ($1, 60, 'Food', 'Chai', $3)", [id, today, before]);
+    await go(page, "/advisor");
+    const sent = [];
+    page.on("request", (r) => { if (!r.url().startsWith(url)) sent.push(r.url()); });
+    const ask = async (q) => { await page.getByLabel("Ask about your money").fill(q); await page.getByRole("button", { name: "Ask", exact: true }).click(); };
+    await ask("How much did I spend on Swiggy last month?");
+    await see(page, "You spent ₹200 on swiggy.");
+    await ask("pichle mahine khane pe kitna kharch hua");
+    await see(page, "You spent ₹260 on Food.");
+    await ask("what is the weather today");
+    await see(page, "That question wasn't understood.");
+    await page.getByRole("button", { name: "What do my subscriptions cost?" }).click();
+    await see(page, "No subscription is recorded.");
+    await go(page, "/");
+    sent.length = 0;
+    const field = page.getByLabel("What did you spend or receive?");
+    await field.fill("how much did I spend on swiggy this month");
+    await see(page, "You spent ₹340 on swiggy.");
+    assert.equal(await page.getByRole("button", { name: /^Add (1|\d+) entr/ }).count(), 0);
+    await field.press("Enter");
+    await field.fill("chai 20");
+    await page.getByRole("button", { name: "Add 1 entry" }).waitFor();
+    assert.deepEqual(sent, []);
+    assert.equal((await sql("select 1 from expenses where user_id = $1")).length, 3);
+    return [page, context];
+  },
+  "a photo of a bill fills in the entry, on the device, and nothing is saved before the person says so": async () => {
+    const { page, sql, context } = await open({ android: {} });
+    const draw = async (seedOf, level) => {
+      const made = receipt(seedOf, level);
+      const other = await browser.newPage({ viewport: { width: 900, height: 1200 }, deviceScaleFactor: 1.6 });
+      await other.setContent(made.page);
+      const buffer = await other.screenshot({ type: "jpeg", quality: made.quality });
+      await other.close();
+      return { made, file: { name: "bill.jpg", mimeType: "image/jpeg", buffer } };
+    };
+    const { made, file } = await draw(301, 1);
+    const sent = [];
+    page.on("request", (r) => { if (!r.url().startsWith(url) && !r.url().startsWith("blob:")) sent.push(r.url()); });
+    await page.getByRole("button", { name: "Scan a bill" }).click();
+    await page.getByLabel("Choose a picture").setInputFiles(file);
+    await page.getByText("Compare it with the bill before you save.").waitFor({ timeout: 40000 });
+    assert.equal(await page.getByLabel("Amount").inputValue(), String(made.total));
+    assert.equal(await page.getByLabel("Date").inputValue(), made.date);
+    assert.equal((await page.getByLabel("Note").inputValue()).toLowerCase(), made.shop.toLowerCase());
+    assert.equal(await page.locator("dialog").getByLabel("Category").inputValue(), made.category);
+    assert.deepEqual(sent, []);
+    assert.equal((await sql("select 1 from expenses where user_id = $1")).length, 0);
+    await page.locator("dialog button[type=submit]").click();
+    await page.locator("dialog").waitFor({ state: "detached" });
+    const [saved] = await sql("select amount::float a, category c, date::text d from expenses where user_id = $1");
+    assert.deepEqual(saved, { a: made.total, c: made.category, d: made.date });
+    await page.waitForFunction(() => window.photosForgotten === 1); // the Android app deletes the camera's file
+    // Something that is no picture, and a picture without writing.
+    await page.getByRole("button", { name: "Scan a bill" }).click();
+    await page.getByLabel("Choose a picture").setInputFiles({ name: "x.jpg", mimeType: "image/jpeg", buffer: Buffer.from("no picture") });
+    await see(page, "This picture could not be read.");
+    const empty = await page.evaluate(async () => { const c = new OffscreenCanvas(600, 800); c.getContext("2d").fillRect(0, 0, 600, 800); return Array.from(new Uint8Array(await (await c.convertToBlob()).arrayBuffer())); });
+    await page.getByLabel("Choose a picture").setInputFiles({ name: "y.png", mimeType: "image/png", buffer: Buffer.from(empty) });
+    await see(page, "No writing was found in this picture.");
+    return [page, context];
+  },
+  "a bill is read without a connection once the reader is there": async () => {
+    const { page, context } = await open({ serviceWorkers: "allow" });
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.reload();
+    await page.waitForFunction(() => navigator.serviceWorker.controller);
+    await page.waitForLoadState("networkidle");
+    const made = receipt(302, 0);
+    const other = await browser.newPage({ viewport: { width: 900, height: 1200 }, deviceScaleFactor: 1.6 });
+    await other.setContent(made.page);
+    const file = { name: "bill.jpg", mimeType: "image/jpeg", buffer: await other.screenshot({ type: "jpeg", quality: 85 }) };
+    await other.close();
+    const scan = async (text) => { await page.getByLabel("Choose a picture").setInputFiles(file); await page.getByText(text).waitFor({ timeout: 40000 }); };
+    await page.getByRole("button", { name: "Add expense or income" }).click();
+    await context.setOffline(true);
+    await scan("This part is not on your device yet.");
+    await context.setOffline(false);
+    await scan("Compare it with the bill before you save.");
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await context.setOffline(true);
+    await page.reload();
+    await page.getByRole("button", { name: "Add expense or income" }).click();
+    await scan("Compare it with the bill before you save.");
+    assert.equal(await page.getByLabel("Amount").inputValue(), String(made.total));
+    await context.setOffline(false);
     return [page, context];
   },
   "reports download as Excel and CSV": async () => {
@@ -730,7 +1155,7 @@ const parts = {
   },
 };
 
-const wanted = Object.entries(parts).filter(([name]) => name.includes(process.argv[2] || ""));
+const wanted = Object.entries(parts).filter(([name]) => (process.argv[2] || "").split("|").some((x) => name.includes(x)));
 let failed = 0;
 const queue = [...wanted];
 await Promise.all(Array.from({ length: 4 }, async () => {

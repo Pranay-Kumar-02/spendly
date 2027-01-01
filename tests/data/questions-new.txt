@@ -1,0 +1,47 @@
+# A second set, kept away while the rules were written. Its first run is the honest score.
+how much did dominos cost me last month | sum | 2026-11-01..2026-11-30 | words:dominos
+tell me what I spent on medicines this month | sum | 2026-12-01..2026-12-28 | words:medicines
+money spent today? | sum | 2026-12-28..2026-12-28 |
+how much did we spend on groceries in the last two weeks | sum | 2026-12-15..2026-12-28 | category:Groceries
+how much have I paid Ramesh so far this year | sum | 2026-01-01..2026-12-28 | words:ramesh
+what did I pay for school fees in June | sum | 2026-06-01..2026-06-30 | words:school fees
+total income this year | sum | 2026-01-01..2026-12-28 | income
+how much did I receive last week? | sum | 2026-12-21..2026-12-27 | income
+how many coffees did I buy this week | count | 2026-12-28..2026-12-28 | words:coffees
+number of ola rides in november | count | 2026-11-01..2026-11-30 | words:ola
+highest expense last week | biggest | 2026-12-21..2026-12-27 |
+what's the costliest thing I bought this year? | biggest | 2026-01-01..2026-12-28 |
+when did I last recharge my phone | last | | words:recharge phone
+when did I last buy milk | last | | words:milk
+average spend a day in october | average | 2026-10-01..2026-10-31 |
+am I spending more than last month | compare | 2026-12-01..2026-12-28 |
+did I spend less on entertainment than last month | compare | 2026-12-01..2026-12-28 | category:Entertainment
+how much cash do I have left | balance | |
+what's in my account | balance | |
+what am I spending the most on | top | 2026-12-01..2026-12-28 |
+how much more can I spend today | safe | |
+how much of my budget have I used | budget | |
+what did I save last month | saving | 2026-11-01..2026-11-30 |
+how much do I pay for subscriptions every month | subscriptions | |
+any bills coming up? | bills | |
+does Asha still owe me anything | owed | | person:Asha
+can I afford 5000 for shoes | afford | |
+how much did I spend last Sunday | sum | 2026-12-27..2026-12-27 |
+spending on 5 nov | sum | 2026-11-05..2026-11-05 |
+how much did the gym cost in total | sum | all | words:gym
+is mahine petrol pe kitna laga | sum | 2026-12-01..2026-12-28 | words:petrol
+pichle hafte kitna kharch kiya maine | sum | 2026-12-21..2026-12-27 |
+amazon pe is saal kitna udaya | sum | 2026-01-01..2026-12-28 | words:amazon
+is mahine kitni bachat hui | saving | 2026-12-01..2026-12-28 |
+mujhe kitni salary mili november mein | sum | 2026-11-01..2026-11-30 | income:Salary
+sabse mehnga kya kharida pichle mahine | biggest | 2026-11-01..2026-11-30 |
+इस साल दवाई पर कितना खर्च हुआ | sum | 2026-01-01..2026-12-28 | words:दवाई
+कल कितना खर्च किया था | sum | 2026-12-27..2026-12-27 |
+पिछले हफ्ते पेट्रोल पर कितना लगा | sum | 2026-12-21..2026-12-27 | words:petrol
+gata vaaram entha kharchu chesanu | sum | 2026-12-21..2026-12-27 |
+ee samvatsaram zomato ki entha pettanu | sum | 2026-01-01..2026-12-28 | words:zomato
+ee nela ekkuva dheniki kharchu chesanu | top | 2026-12-01..2026-12-28 |
+kirana ki gata nela entha ayyindi | sum | 2026-11-01..2026-11-30 | category:Groceries
+ఈ వారం పెట్రోల్‌కు ఎంత ఖర్చు చేశాను | sum | 2026-12-28..2026-12-28 | words:petrol
+ఈ సంవత్సరం ఎంత సంపాదించాను | sum | 2026-01-01..2026-12-28 | income
+గత నెల కిరాణాకి ఎంత అయింది | sum | 2026-11-01..2026-11-30 | category:Groceries

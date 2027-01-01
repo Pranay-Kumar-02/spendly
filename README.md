@@ -33,6 +33,9 @@ The Android app from the file says when a newer version is ready.
 ## What it does
 
 - **Tell Spendly:** write or say `chai 20, auto 150, kal Swiggy 340` and get three entries to check and save. English, Hindi, Telugu and mixed, in both scripts. It runs on the device, also offline, and learns from the entries you save.
+- **Scan a bill:** take a photo of a printed bill, or choose a picture, and shop, amount, date and category are filled in. The photo stays beside the form to compare, and is neither stored nor sent. Handwritten bills mostly don't work.
+- **Ask anything:** `How much did I spend on Swiggy last month?`, `who owes me`, `is mahine kitna kharcha hua`. Typed or spoken, answered on the device from your own entries, with the days and entries behind the answer.
+- **My accounts:** what is in the bank, in cash and in the wallet, and all together. An entry with an account changes its balance, and so does a bank message that names the balance. Moving money between accounts counts as neither spent nor earned. Spendly never connects to your bank.
 - **Share a bank message:** share, or paste, one SMS and check the entry it becomes. Codes, failed payments and reminders give no entry.
 - **A warning before the money runs out:** Home and Alerts name the day, and how much less a day would keep the budget. The Android app says it once a month, also when you don't open it.
 - **Split bills:** share a dinner or a trip with friends, see who still owes you, send a reminder, and tick it off. Only your own share counts as your expense.
@@ -50,11 +53,18 @@ The Android app from the file says when a newer version is ready.
 - **Bills, credit cards and subscriptions:** shown three days before they are due. A subscription payment is added to the expenses once, on its day.
 - **Goals, emergency fund and net worth.**
 - **Reports:** by week, month, year or any dates, with export to Excel and CSV, and printing.
-- **Bank statements:** reads a CSV file on the device, guesses categories and leaves out payments that are already recorded.
+- **Bank statements:** reads a PDF, also one with a password, or a CSV file on the device. It compares every amount with the balance in the statement, guesses categories, and leaves out payments that are already recorded. Scanned pages don't work.
+- **Trips and events:** give a holiday, a wedding or a festival its own budget. New expenses join it while it runs, and Home shows what is left for each day.
+- **Free trials:** note the last day, and Spendly reminds you three days and one day before you would have to pay.
+- **Milk, maid and more:** tap only the days somebody did not come. Spendly works out what to pay at the end of the month, and sets the money aside until it is paid.
+- **Money calendar:** the whole month at a glance, with what each day cost and what is still to be paid.
+- **Vehicles and fuel:** the real mileage from one full tank to the next, what a kilometre costs, and a note when the next service is close.
+- **Renewals and warranties:** insurance, pollution certificate, licence, warranty or fixed deposit, with a reminder before it ends.
+- **Story of the month:** a few cards to swipe through when a month is over. You can share it as a picture, with or without amounts.
 - **Calculators:** loan and EMI, SIP, GST, and income tax for both regimes.
 - **Advisor:** tips and answers worked out from your own figures on the device.
 - **Works without a connection:** what was loaded stays readable, and new entries are sent later, once.
-- **PIN lock** on each device.
+- **PIN lock** on each device. The Android app can open it with your fingerprint or face, on Android 10 and newer.
 - **20 themes:** ten colours and ten that move behind the page, shown below.
 - **Languages:** 14 on every page: English, Hindi, Telugu, Tamil, Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi, French, Spanish, German and Arabic, which reads from right to left. Spendly starts in the language of your phone. No fluent reader has checked the translations yet. Tell Spendly understands English, Hindi and Telugu, and the page about the developer is in English.
 
@@ -69,7 +79,8 @@ Ten colour themes, each in light or dark, and ten 3D Live themes with stars, pet
 ## Your data
 
 - Your entries are stored in the database under your account. Its access rules keep every other user out. The developer runs the database and could technically open it, as with most online services.
-- Sorting what you write, bank messages, payment notifications, the forecast and the advisor run on your device.
+- Sorting what you write, questions, photos of bills, bank statements, bank messages, payment notifications, the forecast and the advisor run on your device.
+- For an account, Spendly keeps the name, the balance and, if you enter them, the last 3 or 4 digits. It never asks for the whole number.
 - Speech is written down by your phone or browser, which may send the sound to its maker.
 - You can delete all entries or your whole account in Settings. The website's [privacy page](https://spendly-ai.vercel.app/privacy) says what is kept where.
 - The PIN keeps others out of the open app. It does not encrypt what is stored on the device.
@@ -77,8 +88,8 @@ Ten colour themes, each in light or dark, and ten 3D Live themes with stars, pet
 ## Not ready yet
 
 - "Forgot your password" may not reach you: the website has no email sender of its own yet.
-- No fluent reader has checked the 13 translations, and no real bank messages were used for testing.
-- It was tested in Chrome, on virtual Android phones and on one real phone, not yet in Safari. Reading payment notifications was not yet tried with real payments.
+- No fluent reader has checked the 13 translations, and no real bank messages, bank statements or photos of bills were used for testing.
+- It was tested in Chrome, on virtual Android phones and on one real phone, not yet in Safari. Reading payment notifications was not yet tried with real payments, and opening the lock with a fingerprint not yet on a real phone.
 
 ## How it is built
 
@@ -87,6 +98,8 @@ Ten colour themes, each in light or dark, and ten 3D Live themes with stars, pet
 | Interface | React, Vite, GSAP, Lenis, Three.js |
 | Sign-in and database | Supabase (Postgres with row-level security) |
 | Tell Spendly | Rules for amounts and days, and an own small model for the category (plain JavaScript, 258 KB to download) |
+| Scan a bill | [PP-OCRv6 tiny](https://github.com/PaddlePaddle/PaddleOCR) by PaddlePaddle (Apache-2.0) run by [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT), and own rules for amount, date and shop. The website loads about 10 MB when the first bill is scanned, and keeps it; the Android app has it inside |
+| Bank statements | [PDF.js](https://github.com/mozilla/pdf.js) by Mozilla (Apache-2.0), loaded when a PDF is chosen, and own rules for the columns |
 | Android | Capacitor |
 
 Amounts are added up in whole paise and days are kept as plain dates, so no sum depends on rounding or on the time zone.
@@ -120,7 +133,7 @@ To use your own Supabase project, run the files in `supabase/migrations` in its 
 ```
 npm run lint
 npm test              # sums, dates, tax, database rules, offline queue, advice
-npm run check:use     # uses the site in Chrome like a person: 35 tasks from start to end
+npm run check:use     # uses the site in Chrome like a person: 48 tasks from start to end
 npm run check:languages  # every page and form in 13 languages on a very small phone
 npm run check:pages   # opens every page in four sizes and looks for errors and hard to read text
 ```
@@ -150,6 +163,26 @@ Measured once on 50 new made-up notifications: 29 of 30 payments were read, none
 - One payment told by the bank and by Google Pay becomes one entry.
 - Card bills and transfers to an own account are not ticked, because the purchases were counted already.
 - Codes and chats are never kept.
+
+### Questions
+
+Three sets of questions the rules had not seen, each scored once before anything was fixed for it: 46 of 46 ordinary ones were right, but only 22 of 43 and 29 of 45 with messy wording. The faults found were fixed and all are now tests, together with the first set. So expect ordinary questions to work and unusual ones to fail at times; then Spendly says that it did not understand. None of 497 ordinary entries is taken for a question. `node dev/ai/score-questions.js` shows the numbers.
+
+### Bills
+
+Measured once on 63 made-up bills of seven kinds that the rules had not seen, drawn as clean scans, ordinary photos and bad photos (tilted, dark, blurred):
+
+| | Amount | Date | Shop |
+| --- | --- | --- | --- |
+| Clean scan, 21 | 21 | 19 | 18 |
+| Ordinary photo, 21 | 21 | 21 | 18 |
+| Bad photo, 21 | 19 | 16 | 16 |
+
+Both wrong amounts came with the note to compare them with the bill. The faults found were fixed afterwards. The pictures were drawn by a program, so photos of real, crumpled or faded bills will score lower. `node dev/ai/score-receipts.js 21 --test` runs it.
+
+### Bank statements
+
+Measured on 32 made-up PDF statements in layouts the rules had not seen, with 1,317 payments. In the first run 20 of 32 were read whole, and 857 of the 1,317 payments. No payment was made up, and none was wrong without a note. The faults found were fixed, and now all 32 are read whole, but these layouts are no longer new to the rules. So expect about 6 in 10 new layouts to be read whole. The files were printed by a program; real statements will score lower. `node dev/ai/score-statements.js 32 --test` runs it.
 
 ```
 npm run ai:train      # makes src/ai/model.json from dev/ai/words.txt in a few seconds

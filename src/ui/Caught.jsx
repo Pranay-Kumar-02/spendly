@@ -1,8 +1,9 @@
 // Payments that the Android app has caught from notifications: the list on Home and the switch in Settings.
 import { useState } from "react";
 import { caught, useCaught } from "../data/caught.js";
-import { actions } from "../data/index.js";
+import { actions, useRows } from "../data/index.js";
 import { useT } from "../i18n/index.js";
+import { accountFor } from "../lib/accounts.js";
 import { Dialog } from "./Dialog.jsx";
 import { Section, Switch } from "./Page.jsx";
 import { Line } from "./Talk.jsx";
@@ -13,6 +14,7 @@ import { toast } from "./toast.jsx";
 export function Caught() {
   const t = useT();
   const { ask } = useCaught();
+  const accounts = useRows("accounts");
   const [busy, setBusy] = useState(false);
   if (!ask.length) return null;
   const chosen = ask.filter((e) => !e.off);
@@ -30,7 +32,7 @@ export function Caught() {
   return (
     <Section icon="📲" title={t("From your notifications")} side={<span className="badge theme num">{ask.length}</span>}>
       <p className="soft small">{t("Check these payments before they are added.")}</p>
-      <ul className="lines told-list">{ask.map((e) => <Line key={e.id} entry={e} change={(value) => caught().change(e.id, value)} />)}</ul>
+      <ul className="lines told-list">{ask.map((e) => <Line key={e.id} entry={e} account={accountFor(accounts, e.tails)} change={(value) => caught().change(e.id, value)} />)}</ul>
       <div className="save-bar">
         {chosen.length > 0 && <button type="button" className="button main-action" disabled={busy} onClick={save}>{busy ? t("Saving…") : chosen.length === 1 ? t("Add 1 entry") : t("Add {count} entries", { count: chosen.length })}</button>}
         <button type="button" className="button" disabled={busy} onClick={() => caught().drop()}>{t("Dismiss all")}</button>

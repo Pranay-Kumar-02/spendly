@@ -1,9 +1,13 @@
 package io.github.pranaykumar02.spendly;
 
 import android.content.Intent;
+import android.os.Environment;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.File;
 
 /** Gives the app a text that the person shared, or selected and sent, from another app. It reads nothing by itself. */
 @CapacitorPlugin(name = "Shared")
@@ -14,6 +18,20 @@ public class SharePlugin extends Plugin {
     @Override
     public void load() {
         take(getActivity().getIntent());
+        dropPhotos(); // left over when the app was closed in the middle
+    }
+
+    /** The camera puts the photo of a bill into a file of this app. It goes as soon as the bill was read. */
+    @PluginMethod
+    public void forgetPhotos(PluginCall call) {
+        dropPhotos();
+        call.resolve();
+    }
+
+    private void dropPhotos() {
+        File folder = getContext().getExternalFilesDir(Environment.DIRECTORY_PICTURES);
+        File[] photos = folder == null ? null : folder.listFiles((dir, name) -> name.startsWith("JPEG_") && name.endsWith(".jpg"));
+        if (photos != null) for (File photo : photos) photo.delete();
     }
 
     @Override

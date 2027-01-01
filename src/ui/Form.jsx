@@ -9,10 +9,10 @@ import { say } from "./say.js";
 
 export function readField(field, raw) {
   const text = typeof raw === "string" && field.type !== "secret" ? raw.trim() : raw;
-  if (field.type === "money") {
+  if (field.type === "money" || field.type === "number") {
     if (text === "" && !field.required) return { value: field.zero ? 0 : null };
     const value = parseAmount(text, { zero: field.zero });
-    return value === null ? { error: "amount" } : { value };
+    return value === null ? { error: field.type } : { value };
   }
   if (!text) return field.required ? { error: field.type === "date" ? "date" : "text" } : { value: field.type === "date" ? null : "" };
   if (field.type === "date" && !/^(19|20)\d{2}-\d{2}-\d{2}$/.test(text)) return { error: "date" };
@@ -40,8 +40,10 @@ export function Field({ field, value, error, onChange }) {
       <label htmlFor={id}>{t(field.label)}{!field.required && field.optional !== false && <span className="soft"> ({t("optional")})</span>}</label>
       {field.type === "money" ? (
         <div className="with-unit"><span aria-hidden="true">₹</span><input {...shared} className={`input num ${field.big ? "amount" : ""}`} inputMode="decimal" autoComplete="off" autoFocus={field.focus} maxLength={20} /></div>
+      ) : field.type === "number" ? (
+        <input {...shared} className="input num" inputMode="decimal" autoComplete="off" maxLength={12} />
       ) : field.type === "select" ? (
-        <select {...shared} className="input">{field.options.map((o) => <option key={o} value={o}>{field.icons && `${emojiOf(o)} `}{t(o)}</option>)}</select>
+        <select {...shared} className="input">{field.options.map((o) => <option key={o} value={o}>{field.names ? field.names[o] : <>{field.icons && `${emojiOf(o)} `}{t(o)}</>}</option>)}</select>
       ) : field.type === "date" ? (
         <input {...shared} type="date" className="input" min="1970-01-01" max="2099-12-31" />
       ) : field.type === "secret" ? (
@@ -50,13 +52,13 @@ export function Field({ field, value, error, onChange }) {
         <input {...shared} className="input" maxLength={field.max || 200} autoComplete="off" autoFocus={field.focus} list={field.suggest ? `${id}-l` : undefined} />
       )}
       {field.suggest && <datalist id={`${id}-l`}>{field.suggest.map((o) => <option key={o} value={o} />)}</datalist>}
-      {error ? <p className="error" id={`${id}-e`}>{error === "amount" ? t("Enter an amount, like 250 or 1,250.50") : error === "date" ? t("Choose a date") : error === "text" ? t("Fill this in") : t(error)}</p>
+      {error ? <p className="error" id={`${id}-e`}>{error === "money" ? t("Enter an amount, like 250 or 1,250.50") : error === "number" ? t("Enter a number, like 12 or 2.5") : error === "date" ? t("Choose a date") : error === "text" ? t("Fill this in") : t(error)}</p>
         : field.hint && <p className="hint" id={`${id}-h`}>{t(field.hint)}</p>}
     </div>
   );
 }
 
-export function Form({ fields, start = {}, submit, danger, intro, onSave, onClose, children }) {
+export function Form({ fields, start = {}, submit, danger, waiting = danger, intro, onSave, onClose, children }) {
   const t = useT();
   const [values, setValues] = useState(() => Object.fromEntries(fields.map((f) => [f.name, start[f.name] ?? f.start ?? (f.type === "select" || f.type === "choice" ? f.options[0] : "")])));
   const [errors, setErrors] = useState({});
@@ -89,7 +91,7 @@ export function Form({ fields, start = {}, submit, danger, intro, onSave, onClos
       {problem && <p className="form-error" role="alert">{problem}</p>}
       <div className="ends">
         {onClose && <button type="button" className="button quiet" onClick={onClose}>{t("Cancel")}</button>}
-        <button type="submit" className={`button ${danger ? "danger" : "main-action"}`} disabled={busy}>{busy ? (danger ? t("One moment…") : t("Saving…")) : submit}</button>
+        <button type="submit" className={`button ${danger ? "danger" : "main-action"}`} disabled={busy}>{busy ? (waiting ? t("One moment…") : t("Saving…")) : submit}</button>
       </div>
     </form>
   );

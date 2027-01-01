@@ -1,0 +1,85 @@
+# Written before the code that reads them. Today is Monday, 28 December 2026.
+# question | what is asked | from..to | about (category:X, words:x, income, income:X, person:X or empty)
+How much did I spend on Swiggy last month? | sum | 2026-11-01..2026-11-30 | words:swiggy
+how much did i spend this month | sum | 2026-12-01..2026-12-28 |
+how much have I spent on food this week? | sum | 2026-12-28..2026-12-28 | category:Food
+What did I spend yesterday? | sum | 2026-12-27..2026-12-27 |
+total petrol expenses this year | sum | 2026-01-01..2026-12-28 | words:petrol
+how much went to rent in october | sum | 2026-10-01..2026-10-31 | category:Rent
+groceries last week | sum | 2026-12-21..2026-12-27 | category:Groceries
+how much did I earn last month | sum | 2026-11-01..2026-11-30 | income
+what was my salary in November? | sum | 2026-11-01..2026-11-30 | income:Salary
+how much money did I get from freelance this year | sum | 2026-01-01..2026-12-28 | income:Freelance
+how many times did I order from zomato this month? | count | 2026-12-01..2026-12-28 | words:zomato
+how often did i take uber last month | count | 2026-11-01..2026-11-30 | words:uber
+what was my biggest expense this month? | biggest | 2026-12-01..2026-12-28 |
+most expensive thing I bought last month | biggest | 2026-11-01..2026-11-30 |
+largest food expense in the last 30 days | biggest | 2026-11-29..2026-12-28 | category:Food
+when did I last pay the electrician? | last | | words:electrician
+when was my last haircut | last | | words:haircut
+last time I went to the cinema | last | | words:cinema
+how much do I spend per day on average | average | 2026-12-01..2026-12-28 |
+average daily spending last month | average | 2026-11-01..2026-11-30 |
+did I spend more on food than last month? | compare | 2026-12-01..2026-12-28 | category:Food
+compare this month with last month | compare | 2026-12-01..2026-12-28 |
+is my shopping higher than last month | compare | 2026-12-01..2026-12-28 | category:Shopping
+how much money do I have? | balance | |
+what is my bank balance | balance | |
+where did most of my money go? | top | 2026-12-01..2026-12-28 |
+which category did I spend the most on last month? | top | 2026-11-01..2026-11-30 |
+how much is safe to spend today | safe | |
+how much can I spend today? | safe | |
+how much is left in my budget | budget | |
+am I over budget? | budget | |
+how much am I saving this month? | saving | 2026-12-01..2026-12-28 |
+did I save anything in november | saving | 2026-11-01..2026-11-30 |
+what do my subscriptions cost? | subscriptions | |
+which bills are due? | bills | |
+do I have to pay any bills this week | bills | |
+how much does Ravi owe me? | owed | | person:Ravi
+who owes me money | owed | |
+how much do I owe Meena | owed | | person:Meena
+can I afford a phone for 20000? | afford | |
+can i buy a bike for 1.2 lakh | afford | |
+how much did I spend on 12 December? | sum | 2026-12-12..2026-12-12 |
+how much did I spend in the last 7 days | sum | 2026-12-22..2026-12-28 |
+expenses in the last 3 months | sum | 2026-10-01..2026-12-28 |
+medicine cost in 2025 | sum | 2025-01-01..2025-12-31 | words:medicine
+how much on netflix | sum | all | words:netflix
+show me my travel expenses for august | sum | 2026-08-01..2026-08-31 | category:Transport
+total spent on Diwali shopping | sum | all | words:diwali shopping
+how much did I give to Lakshmi last month? | sum | 2026-11-01..2026-11-30 | words:lakshmi
+How much was my electricity bill in September? | sum | 2026-09-01..2026-09-30 | words:electricity
+pichle mahine swiggy pe kitna kharch hua? | sum | 2026-11-01..2026-11-30 | words:swiggy
+is mahine kitna kharcha hua | sum | 2026-12-01..2026-12-28 |
+kal kitna kharch kiya | sum | 2026-12-27..2026-12-27 |
+khane pe kitna kharch kiya is hafte | sum | 2026-12-28..2026-12-28 | category:Food
+petrol pe kitna gaya pichle mahine | sum | 2026-11-01..2026-11-30 | words:petrol
+sabse bada kharcha kya tha is mahine | biggest | 2026-12-01..2026-12-28 |
+kitni baar zomato se order kiya is mahine | count | 2026-12-01..2026-12-28 | words:zomato
+mere paas kitna paisa hai | balance | |
+aaj kitna kharch kar sakta hoon | safe | |
+sabse zyada paisa kahan gaya | top | 2026-12-01..2026-12-28 |
+ravi ko mujhe kitna dena hai | owed | | person:Ravi
+is saal kitna kamaya | sum | 2026-01-01..2026-12-28 | income
+last time doctor ke paas kab gaya tha | last | | words:doctor
+pichle hafte kirana pe kitna laga | sum | 2026-12-21..2026-12-27 | category:Groceries
+पिछले महीने स्विगी पर कितना खर्च हुआ? | sum | 2026-11-01..2026-11-30 | words:swiggy
+इस महीने कितना खर्च हुआ | sum | 2026-12-01..2026-12-28 |
+आज कितना खर्च किया | sum | 2026-12-28..2026-12-28 |
+खाने पर इस महीने कितना खर्च हुआ | sum | 2026-12-01..2026-12-28 | category:Food
+मेरे पास कितना पैसा है | balance | |
+सबसे बड़ा खर्च क्या था | biggest | 2026-12-01..2026-12-28 |
+gata nela swiggy ki entha ayyindi? | sum | 2026-11-01..2026-11-30 | words:swiggy
+ee nela entha kharchu ayyindi | sum | 2026-12-01..2026-12-28 |
+ninna entha kharchu chesanu | sum | 2026-12-27..2026-12-27 |
+ee nela tindi ki entha ayyindi | sum | 2026-12-01..2026-12-28 | category:Food
+petrol ki ee nela entha pettanu | sum | 2026-12-01..2026-12-28 | words:petrol
+naa daggara entha dabbu undi | balance | |
+ee roju entha kharchu cheyochu | safe | |
+గత నెల స్విగ్గీకి ఎంత ఖర్చు అయింది? | sum | 2026-11-01..2026-11-30 | words:swiggy
+ఈ నెల ఎంత ఖర్చు అయింది | sum | 2026-12-01..2026-12-28 |
+నిన్న ఎంత ఖర్చు చేశాను | sum | 2026-12-27..2026-12-27 |
+ఈ నెల ఆహారానికి ఎంత ఖర్చు | sum | 2026-12-01..2026-12-28 | category:Food
+నా దగ్గర ఎంత డబ్బు ఉంది | balance | |
+అతి పెద్ద ఖర్చు ఏది | biggest | 2026-12-01..2026-12-28 |

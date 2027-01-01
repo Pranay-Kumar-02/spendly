@@ -25,6 +25,9 @@ export function rupees(value) {
   return `${paise < 0 ? "−" : ""}₹${text}`;
 }
 
+/** 21,100 or 1.5: a number that is not money. */
+export const number = (value, digits = 0) => new Intl.NumberFormat("en-IN", { maximumFractionDigits: digits }).format(value);
+
 /** Short form for chart axes: ₹950, ₹12k, ₹1.5L, ₹2Cr. */
 export function shortRupees(value) {
   const size = Math.abs(value);

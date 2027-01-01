@@ -9,9 +9,10 @@ import { saveFile } from "../lib/files.js";
 import { m, useT } from "../i18n/index.js";
 import { Bars, Columns, Line, Ring } from "../ui/charts.jsx";
 import { Emoji } from "../ui/emoji.jsx";
-import { Icon } from "../ui/icons.jsx";
 import { LastWeek } from "../ui/LastWeek.jsx";
 import { Ledger } from "../ui/Ledger.jsx";
+import { Step } from "../ui/Month.jsx";
+import { StoryButton } from "../ui/Story.jsx";
 import { Empty, Figures, Meter, Page, Section, Segment } from "../ui/Page.jsx";
 import { say } from "../ui/say.js";
 import { toast } from "../ui/toast.jsx";
@@ -54,10 +55,6 @@ function Week({ rows, day }) {
     </>
   );
 }
-function Step({ title, back, next }) {
-  const t = useT();
-  return <div className="step"><button type="button" className="icon-button" onClick={back} aria-label={t("Earlier")}><Icon name="back" /></button><h2 aria-live="polite">{title}</h2><button type="button" className="icon-button flip" onClick={next || undefined} disabled={!next} aria-label={t("Later")}><Icon name="back" /></button></div>;
-}
 function Month({ rows, day }) {
   const t = useT();
   const series = useSeries();
@@ -68,6 +65,7 @@ function Month({ rows, day }) {
     <>
       <Step title={showMonth(month, t.locale)} back={() => setMonth(addMonths(month, -1))} next={month < monthOf(day) && (() => setMonth(addMonths(month, 1)))} />
       <Two sum={now} />
+      <div className="actions"><StoryButton key={month} month={month} day={day} /></div>
       {before.spent > 0 && <p className="note">{change === 0 ? t("The same as the month before.") : change > 0 ? t("{amount} more spent than the month before.", { amount: rupees(change) }) : t("{amount} less spent than the month before.", { amount: rupees(-change) })}</p>}
       <Section title={t("Month by month")}><Columns key={month} head={t("Month")} label={t("Money in and out in each month")} series={series} rows={monthly(rows.income, rows.expenses, month).map((x) => ({ ...x, label: showMonth(x.month, t.locale, { month: "short" }), long: showMonth(x.month, t.locale) }))} /></Section>
       <Categories rows={inMonth(rows.expenses, month)} />
