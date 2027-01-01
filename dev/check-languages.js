@@ -18,6 +18,7 @@ if (shots) mkdirSync(shots, { recursive: true });
 const backend = await createBackend();
 const base = await backend.listen();
 await seed(backend, base);
+backend.google.push({ email: PERSON.email, name: PERSON.name }); // so the button for it is there too
 execFileSync(process.execPath, ["node_modules/vite/bin/vite.js", "build", "--outDir", OUT, "--emptyOutDir", "--logLevel", "error"], { env: { ...process.env, VITE_SUPABASE_URL: base, VITE_SUPABASE_ANON_KEY: "public" } });
 const { headers } = JSON.parse(readFileSync("vercel.json", "utf8"));
 process.env.SUPABASE_URL = base;
@@ -27,7 +28,7 @@ const url = `http://127.0.0.1:${site.address().port}`;
 const browser = await chromium.launch({ channel: "chrome" });
 // The page about the developer is his own text, in English.
 const PATHS = [...readFileSync("src/routes.jsx", "utf8").matchAll(/"(\/[a-z]*)": \(\)/g)].map((x) => x[1]).filter((x) => x !== "/developer").concat("/no-such-page");
-const NAMES = /Spendly|[0-9A-F]{4}(?:-[0-9A-F]{4}){2}|Asha(?: Example)?|asha@example\.test|asha@gm(?:ia|ai)l\.com|Pranay Kumar Vonamala|Français|Español|Deutsch|English|Excel|CSV|PDF|JPG|PNG|[CSI]?GST|Chrome|Edge|Safari|Android|Play Store|SIP|SMS|UPI|Allow restricted settings|EMI|CTC|ELSS|LIC|NPS|HRA|PAN|80CCD|PPF|incometax\.gov\.in|Add to [Hh]ome [Ss]creen|Install|Swiggy|Supabase|Gmail|Vercel|GitHub|\bPIN\b|(?:name|asha)@bank/g;
+const NAMES = /Spendly|Google|[0-9A-F]{4}(?:-[0-9A-F]{4}){2}|Asha(?: Example)?|asha@example\.test|asha@gm(?:ia|ai)l\.com|Pranay Kumar Vonamala|Français|Español|Deutsch|English|Excel|CSV|PDF|JPG|PNG|[CSI]?GST|Chrome|Edge|Safari|Android|Play Store|SIP|SMS|UPI|Allow restricted settings|EMI|CTC|ELSS|LIC|NPS|HRA|PAN|80CCD|PPF|incometax\.gov\.in|Add to [Hh]ome [Ss]creen|Install|Swiggy|Supabase|Gmail|Vercel|GitHub|\bPIN\b|(?:name|asha)@bank/g;
 const ENTERED = [...readFileSync("dev/seed.js", "utf8").matchAll(/"([A-Z][A-Za-z ]+)"/g)].map((x) => x[1]).sort((a, b) => b.length - a.length); // what the made-up person wrote
 
 /** Runs in the page: every text a person can see or hear, and every place where something does not fit. */

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { actions, useData, useKept, useRows } from "../data/index.js";
+import { actions, myName, useData, useKept, useRows } from "../data/index.js";
 import { showDay, today } from "../lib/dates.js";
 import { shareText } from "../lib/files.js";
 import { ME, balances, mine, payments } from "../lib/group.js";
@@ -40,7 +40,7 @@ function Paid({ item, people, nameOf, onSave, onClose }) {
 export default function Group() {
   const t = useT();
   const trips = useRows("trips");
-  const name = useData((s) => s.settings.display_name || s.user?.user_metadata?.display_name || "");
+  const name = useData(myName);
   const category = categoryField(useCategories(), { start: "Travel" });
   // The list stays on this device. Only the own share and what is open go into the account, when the person asks for it.
   const [group, setGroup] = useKept("group", START);

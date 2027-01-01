@@ -111,12 +111,14 @@ Ten colour themes, each in light or dark, and ten 3D Live themes with stars, pet
 - Speech is written down by your phone or browser, which may send the sound to its maker.
 - A backup file is not encrypted: anyone who has it can read it. Settings and the photo are not in it.
 - A new account works only after the code from the email was entered, so nobody can use an address that is not theirs.
+- Signing in with Google is there too, once it is switched on in Supabase. Google sends name, email and the address of the picture; Spendly never sees the Google password.
 - You can delete all entries or your whole account in Settings. The website's [privacy page](https://spendly-ai.vercel.app/privacy) says what is kept where.
 - The PIN keeps others out of the open app. It does not encrypt what is stored on the device.
 
 ## Not ready yet
 
-- Codes for new accounts and forgotten passwords need an email sender in the Supabase settings. Until it is set up for the website, new accounts there are not asked for a code.
+- Codes for new accounts and forgotten passwords need an email sender in the Supabase settings. Until it is set up for the website, new accounts there are not asked for a code, and "Continue with Google" stays hidden.
+- Signing in with Google was tested with a stand-in for Google, not yet with a real Google account.
 - No fluent reader has checked the 13 translations, and no real bank messages, bank statements or photos of bills were used for testing.
 - It was tested in Chrome, on virtual Android phones and on one real phone, not yet in Safari. Reading payment notifications was not yet tried with real payments, and opening the lock with a fingerprint not yet on a real phone.
 
@@ -156,6 +158,15 @@ npm run dev
 This uses the online database. To work with a local one instead, run `npm run dev:backend` in a second window and start the site with `VITE_SUPABASE_URL=http://127.0.0.1:54321`.
 
 To use your own Supabase project, run the files in `supabase/migrations` in its SQL editor, in the order of their names, and put the address and the public key in `.env` (see `.env.example`). Under Authentication, switch on "Confirm email", add your own SMTP sender, and paste the two emails from `supabase/templates`: they carry the code.
+
+For "Continue with Google", do that email part first. Then:
+
+1. In the [Google Cloud Console](https://console.cloud.google.com/), set up the OAuth consent screen for an External app and publish it.
+2. Create an OAuth client ID of the type Web application, with `https://<your project>.supabase.co/auth/v1/callback` as the authorized redirect URI.
+3. In Supabase, under Authentication, Sign In / Providers, switch on Google and paste the client ID and the secret. They belong only there, never in this repository.
+4. Under URL Configuration, add `https://<your website>/**` and, for the Android app, `io.github.pranaykumar02.spendly://login` to the redirect URLs.
+
+The button shows by itself when both are on. It stays hidden while new emails are not checked, because Google opens an older account with the same email.
 
 ## Checks
 

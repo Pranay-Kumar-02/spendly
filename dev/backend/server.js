@@ -2,7 +2,7 @@
 // It is a real Postgres (PGlite) behind the parts of the Supabase API that Spendly uses,
 // so row-level security and constraints behave as they do online. Nothing leaves the machine.
 import { createServer } from "node:http";
-import { createHmac, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
@@ -40,7 +40,7 @@ const AUTH = `
   create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
   create schema auth;
   create table auth.users (
-    id uuid primary key default gen_random_uuid(), email text unique not null, password text not null, confirmed boolean not null default true,
+    id uuid primary key default gen_random_uuid(), email text unique not null, password text, providers text[] not null default '{email}', confirmed boolean not null default true,
     data jsonb not null default '{}', created_at timestamptz not null default now()
   );
   create function auth.uid() returns uuid language sql stable as
@@ -79,7 +79,7 @@ export async function createBackend({ schema, latency = 0 } = {}) {
   const publicUser = (row) => ({
     id: row.id, aud: "authenticated", role: "authenticated", email: row.email,
     email_confirmed_at: row.created_at, confirmed_at: row.created_at, created_at: row.created_at,
-    app_metadata: { provider: "email" }, user_metadata: row.data, identities: [],
+    app_metadata: { provider: row.providers[0], providers: row.providers }, user_metadata: row.data, identities: [],
   });
   const session = (row) => {
     const token = randomUUID();
@@ -94,6 +94,18 @@ export async function createBackend({ schema, latency = 0 } = {}) {
 
   // Like the live server with "Confirm email" switched on: no session before the code from the email was entered.
   // The made-up people of the checks skip that with the header x-confirmed.
+  // In place of Google: a page with one button for each made-up person in `google`. Empty means that it is switched off.
+  const google = [];
+  const tickets = new Map(); // one-time code -> { email, challenge }
+  const askGoogle = (url) => {
+    const back = (said) => `${url.searchParams.get("redirect_to")}?${new URLSearchParams(said)}`;
+    const link = (to, label) => `<p><a href="${to.replace(/&/g, "&amp;")}">${label}</a></p>`;
+    return `<!doctype html><title>Stand-in for Google</title><h1>Choose an account</h1>${google.map(({ email }) => {
+      const code = randomUUID();
+      tickets.set(code, { email, challenge: url.searchParams.get("code_challenge") });
+      return link(back({ code }), email);
+    }).join("")}${link(back({ error: "access_denied", error_description: "The person said no" }), "Cancel")}`;
+  };
   const codes = new Map(); // email -> { code, type }, in place of a mailbox
   const post = (email, type) => codes.set(email, { type, code: String(Math.floor(100000 + Math.random() * 900000)) });
   async function auth(path, url, body, claims, confirmed) {
@@ -116,6 +128,20 @@ export async function createBackend({ schema, latency = 0 } = {}) {
     }
     if (path === "recover") { if (await userBy("email", body.email)) post(body.email, "recovery"); return {}; }
     if (path === "resend") { const row = await userBy("email", body.email); if (row && !row.confirmed) post(body.email, "signup"); return {}; }
+    if (path === "settings") return { external: { email: true, google: google.length > 0 }, mailer_autoconfirm: false };
+    if (path === "token" && url.searchParams.get("grant_type") === "pkce") {
+      const ticket = tickets.get(body.auth_code);
+      tickets.delete(body.auth_code);
+      if (!ticket || createHash("sha256").update(body.code_verifier).digest("base64url") !== ticket.challenge) throw new ApiError(400, "code challenge does not match previously saved code verifier", "bad_code_verifier");
+      const known = await userBy("email", ticket.email);
+      const { name: full } = google.find((x) => x.email === ticket.email);
+      const data = JSON.stringify({ full_name: full, name: full, email: ticket.email, avatar_url: "https://example.test/picture" });
+      // An account whose email was confirmed gets Google as a second way in. One that nobody confirmed loses its password.
+      const { rows } = known
+        ? await db.query("update auth.users set data = data || $1, password = case when confirmed then password end, providers = case when 'google' = any(providers) then providers when confirmed then providers || '{google}'::text[] else '{google}' end, confirmed = true where id = $2 returning *", [data, known.id])
+        : await db.query("insert into auth.users (email, data, providers) values ($1, $2, '{google}') returning *", [ticket.email, data]);
+      return session(rows[0]);
+    }
     if (path === "token") {
       if (url.searchParams.get("grant_type") === "refresh_token") {
         const id = refresh.get(body.refresh_token);
@@ -126,7 +152,7 @@ export async function createBackend({ schema, latency = 0 } = {}) {
         return session(owner);
       }
       const row = await userBy("email", body.email);
-      if (!row || !matches(body.password, row.password))
+      if (!row?.password || !matches(body.password, row.password))
         throw new ApiError(400, "Invalid login credentials", "invalid_credentials");
       if (!row.confirmed) throw new ApiError(400, "Email not confirmed", "email_not_confirmed");
       return session(row);
@@ -260,6 +286,7 @@ export async function createBackend({ schema, latency = 0 } = {}) {
     try {
       const body = text ? JSON.parse(text) : undefined;
       const claims = readToken(req.headers.authorization);
+      if (url.pathname === "/auth/v1/authorize") { res.writeHead(200, { "content-type": "text/html" }); return res.end(askGoogle(url)); }
       if (url.pathname.startsWith("/auth/v1/")) {
         const data = await auth(url.pathname.slice(9), url, body, claims, Boolean(req.headers["x-confirmed"]));
         return send(data === undefined ? 204 : 200, data);
@@ -280,7 +307,7 @@ export async function createBackend({ schema, latency = 0 } = {}) {
   });
 
   return {
-    db, log, server, createToken: makeToken, codeFor: (email) => codes.get(email)?.code,
+    db, log, server, google, createToken: makeToken, codeFor: (email) => codes.get(email)?.code,
     setDown: (value) => { down = value; },
     forget: () => types.clear(), // after a test has changed a table
     listen: (port = 0) => new Promise((done) => server.listen(port, "127.0.0.1", () => done(`http://127.0.0.1:${server.address().port}`))),

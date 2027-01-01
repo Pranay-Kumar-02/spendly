@@ -1,35 +1,22 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { actions, client, useData } from "../data/index.js";
-import { explain } from "../data/api.js";
 import { BACK } from "../server.js";
 import { codeOf, looksReal, meant, waiting } from "../lib/email.js";
 import { LANGUAGES, covered, useT } from "../i18n/index.js";
 import { applyLook } from "../look.js";
 import { Emoji } from "../ui/emoji.jsx";
+import { authText } from "../ui/auth.js";
+import { Google } from "../ui/Google.jsx";
 import { Logo, Segment } from "../ui/Page.jsx";
-import { say } from "../ui/say.js";
 import { toast } from "../ui/toast.jsx";
-
-export function authText(t, error) {
-  const text = `${error?.message}`.toLowerCase();
-  if (error?.code === "invalid_credentials" || text.includes("invalid login")) return t("The email or the password is wrong.");
-  if (error?.code === "user_already_exists" || text.includes("already registered")) return t("There is already an account with this email. Sign in instead.");
-  if (error?.code === "weak_password" || text.includes("password should")) return t("Choose a longer or less common password.");
-  if (error?.code === "email_address_not_authorized" || text.includes("not authorized") || text.includes("error sending")) return t("The email could not be sent. Try again in a few minutes.");
-  if (text.includes("rate limit") || error?.status === 429) return t("Too many tries. Wait a few minutes.");
-  if (text.includes("expired") || text.includes("otp") || text.includes("token")) return t("The code is wrong or too old. Ask for a new one.");
-  if (text.includes("different from the old")) return t("Choose a password you have not used before.");
-  if (text.includes("valid") && text.includes("email")) return t("Check the email address.");
-  return say(explain(error, error?.status));
-}
 
 const PAUSE = 60; // the server sends one email a minute to the same address
 
 export default function Login({ recovering }) {
   const t = useT();
   const go = useNavigate();
-  const { state } = useLocation();
+  const { state, search, hash } = useLocation();
   const signedIn = useData((s) => Boolean(s.user));
   const [before, forget] = useState(() => (recovering ? null : waiting.get()));
   const [chosen, setStep] = useState(before ? "code" : "in");
@@ -40,12 +27,20 @@ export default function Login({ recovering }) {
   const [error, setError] = useState("");
   const [note, setNote] = useState(before ? sentTo(before.type, before.email) : "");
   const [pause, setPause] = useState(() => (before ? Math.max(0, Math.ceil(PAUSE - (Date.now() - before.at) / 1000)) : 0));
-  const [busy, setBusy] = useState(false);
+  const back = !recovering && /[?&#](code|error)=/.test(search + hash); // from Google
+  const [busy, setBusy] = useState(back);
 
   useEffect(() => { if (signedIn) waiting.clear(); if (signedIn && !recovering) go(state?.from || "/", { replace: true }); }, [signedIn, recovering, go, state]);
   useEffect(() => { document.title = `${t("Sign in")} | Spendly`; }, [t]);
 
   useEffect(() => { if (!pause) return undefined; const timer = setTimeout(() => setPause(pause - 1), 1000); return () => clearTimeout(timer); }, [pause]);
+
+  useEffect(() => {
+    if (!back) return;
+    client.google.finish(location.href).catch((wrong) => setError(authText(t, wrong))).then(() => setBusy(false));
+    go("/login", { replace: true, state }); // the address works once only
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the page opens
+  }, []);
 
   const move = (next) => { setStep(next); setError(""); setNote(""); };
   const set = (name) => (e) => setValues({ ...values, [name]: e.target.value });
@@ -116,6 +111,7 @@ export default function Login({ recovering }) {
           {error && <p className="form-error" role="alert">{error}</p>}
           <button type="submit" className="button main-action" disabled={busy}>{busy ? t("One moment…") : <>{action} <Emoji>→</Emoji></>}</button>
         </form>
+        {plain && <Google busy={busy} onError={(wrong) => setError(authText(t, wrong))} />}
         <div className="login-links">
           {step === "in" && <button type="button" className="link" onClick={() => move("forgot")}>{t("Forgot your password?")}</button>}
           {step === "code" && <button type="button" className="link" onClick={resend} disabled={pause > 0}>{pause > 0 ? t("New code in {seconds} s", { seconds: pause }) : t("Send a new code")}</button>}

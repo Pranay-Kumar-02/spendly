@@ -34,6 +34,14 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
 
+            <!-- The way back from the browser after signing in with Google -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="io.github.pranaykumar02.spendly" android:host="login" />
+            </intent-filter>
+
         </activity>
 
         <!-- The widget on the home screen. The phone changes the amount at midnight and when its clock is set. -->

@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
-import { actions, client, useData } from "../data/index.js";
+import { hasPassword } from "../data/google.js";
+import { actions, client, myName, useData } from "../data/index.js";
 import { canFinger, turnOnFinger } from "../lib/finger.js";
 import { allowFinger, fingerAllowed, hasPin, removePin, setPin } from "../lib/pin.js";
 import { THEMES, applyLook, isLive, savedLook, useLook } from "../look.js";
 import { covered, m, nameOf, useT } from "../i18n/index.js";
 import { API, BACK } from "../server.js";
+import { authText } from "../ui/auth.js";
 import { Backup } from "../ui/Backup.jsx";
 import { Confirm } from "../ui/Dialog.jsx";
 import { CaughtSettings } from "../ui/Caught.jsx";
@@ -20,7 +22,6 @@ import { reveal } from "../ui/motion.js";
 import { say } from "../ui/say.js";
 import { toast } from "../ui/toast.jsx";
 import { Guide } from "../ui/Welcome.jsx";
-import { authText } from "./Login.jsx";
 import { Face, SignOut } from "./More.jsx";
 
 /** Makes the photo small enough to load with the settings: a square of 192 pixels. */
@@ -87,7 +88,7 @@ export default function Settings() {
     else if (!(await turnOnFinger(t("Confirm that it is you"), t("Cancel")))) { toast(t("It was not switched on.")); return; }
     setFinger(on);
   };
-  const name = settings.display_name || user?.user_metadata?.display_name || "";
+  const name = myName({ settings, user });
   const save = async (change, text) => { try { await actions.saveSettings(change); if (text) toast(text); } catch (error) { toast(say(error)); } };
   // The new look opens from the choice that was touched.
   const wear = (change) => (event) => {
@@ -96,6 +97,9 @@ export default function Settings() {
     save(savedLook({ ...look, ...change }));
   };
   const close = () => setOpen(null);
+  const own = hasPassword(user); // without one, the email and the sign-in belong to the Google account
+  const gone = async () => { await actions.deleteAccount(); removePin(); toast(t("Your account is deleted")); go("/login", { replace: true }); };
+  const GONE = t("This deletes your account, your photo and everything you entered, from the server and from this device. It cannot be undone. Export your entries first if you may need them.");
   const photo = async (event) => {
     const file = event.target.files[0];
     event.target.value = "";
@@ -117,7 +121,7 @@ export default function Settings() {
         <div className="profile"><Face large /><div><strong>{name || t("No name")}</strong><p>{user?.email}</p><div className="badges"><span className="badge theme"><Emoji>{theme[2]}</Emoji> {t(theme[1])}</span><span className="badge plain"><Emoji>🌐</Emoji> {nameOf(look.language)}</span></div></div></div>
         <div className="photo"><label className="button file"><Emoji>📷</Emoji>{t("Choose a photo")}<input type="file" className="sr" accept="image/*" onChange={photo} /></label>{settings.profile_pic && <button type="button" className="button danger" onClick={() => save({ profile_pic: null }, t("Photo removed"))}><Emoji>🗑️</Emoji>{t("Remove photo")}</button>}</div>
         <div className="setting"><div>{t("Your name")}<small>{name || t("No name")}</small></div><button type="button" className="button" onClick={() => setOpen("name")} aria-label={t("Change name")}><Emoji>✏️</Emoji>{t("Edit")}</button></div>
-        <div className="setting"><div>{t("Email")}<small>{user?.email}</small></div><button type="button" className="button" onClick={() => setOpen("email")} aria-label={t("Change email")}><Emoji>✏️</Emoji>{t("Edit")}</button></div>
+        <div className="setting"><div>{t("Email")}<small>{user?.email}</small></div>{own && <button type="button" className="button" onClick={() => setOpen("email")} aria-label={t("Change email")}><Emoji>✏️</Emoji>{t("Edit")}</button>}</div>
       </Section>
       <Themes wear={wear} />
       <Section icon="⚙️" title={t("Appearance")}>
@@ -137,7 +141,7 @@ export default function Settings() {
       <Section icon="🔑" title={t("Security & Privacy")}>
         <Switch icon={locked ? "🔒" : "🔓"} label={t("PIN lock")} hint={t("Asks for a PIN on this device when Spendly opens, and after a minute away. It does not encrypt your data.")} on={locked} onChange={(e) => { if (e.target.checked) setOpen("pin"); else { removePin(); setLocked(false); setFinger(false); dispatchEvent(new Event("planagain")); toast(t("PIN removed")); } }} />
         {locked && fingerReady && <Switch icon="👆" label={t("Fingerprint or face")} hint={t("Opens the lock without typing the PIN. Your phone does the checking; Spendly only learns yes or no.")} on={finger} onChange={(e) => turnFinger(e.target.checked)} />}
-        <div className="setting" style={{ marginTop: 16 }}><div>{t("Password")}<small>••••••••</small></div><button type="button" className="button" onClick={() => setOpen("password")}>{t("Change password")}</button></div>
+        <div className="setting" style={{ marginTop: 16 }}><div>{t("Password")}<small>{own ? "••••••••" : t("You sign in with Google, so Spendly has no password of yours.")}</small></div>{own && <button type="button" className="button" onClick={() => setOpen("password")}>{t("Change password")}</button>}</div>
         <div className="setting"><Link className="link" to="/privacy">{t("What Spendly knows about you")}</Link></div>
       </Section>
       <Section icon="💾" title={t("Your data")}>
@@ -154,7 +158,8 @@ export default function Settings() {
       {open === "password" && <SecretDialog title={t("Change password")} fields={[["now", t("Current password"), "current-password"], ["next", t("New password"), "new-password"]]} onClose={close} onSave={async (v) => { if (v.next.length < 8) throw Object.assign(new Error("short"), { shown: t("Use at least 8 characters for the password.") }); await confirmPassword(v.now); await change({ password: v.next }, t("Password changed")); }} />}
       {open === "pin" && <SecretDialog title={t("Set a PIN")} fields={[["pin", t("PIN, 4 to 8 digits"), "off", "numeric"], ["again", t("The same PIN again"), "off", "numeric"]]} onClose={close} onSave={async (v) => { if (!/^\d{4,8}$/.test(v.pin)) throw Object.assign(new Error("pin"), { shown: t("Use 4 to 8 digits.") }); if (v.pin !== v.again) throw Object.assign(new Error("pin"), { shown: t("The two PINs are not the same.") }); await setPin(v.pin); setLocked(true); dispatchEvent(new Event("planagain")); toast(t("PIN set")); }} />}
       {open === "clear" && <Confirm title={t("Delete all entries")} text={t("This deletes all expenses, income, bills, shared bills, goals, trips, cards, subscriptions, accounts, deliveries and helpers, vehicles, renewals, shopping and wish lists, the budget, the emergency fund and net worth from the server. It cannot be undone. Export them first if you may need them.")} action={t("Delete everything")} word="DELETE" onClose={close} onConfirm={async () => { await actions.clearData(); toast(t("All entries are deleted")); }} />}
-      {open === "gone" && <SecretDialog danger title={t("Delete account")} submit={t("Delete account")} text={t("This deletes your account, your photo and everything you entered, from the server and from this device. It cannot be undone. Export your entries first if you may need them.")} fields={[["now", t("Current password"), "current-password"]]} onClose={close} onSave={async (v) => { await confirmPassword(v.now); await actions.deleteAccount(); removePin(); toast(t("Your account is deleted")); go("/login", { replace: true }); }} />}
+      {open === "gone" && !own && <Confirm title={t("Delete account")} text={GONE} action={t("Delete account")} word="DELETE" onClose={close} onConfirm={gone} />}
+      {open === "gone" && own && <SecretDialog danger title={t("Delete account")} submit={t("Delete account")} text={GONE} fields={[["now", t("Current password"), "current-password"]]} onClose={close} onSave={async (v) => { await confirmPassword(v.now); await gone(); }} />}
       {open === "leave" && <SignOut onClose={close} />}
       {open === "guide" && <Guide onClose={close} />}
     </Page>

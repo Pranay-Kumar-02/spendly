@@ -1,6 +1,7 @@
 // Only the two parts of Supabase that Spendly needs. The whole package adds file storage and live channels to the first load.
 import { AuthClient } from "@supabase/auth-js";
 import { PostgrestClient } from "@supabase/postgrest-js";
+import { createGoogle } from "./google.js";
 
 // Both values are public by design: the key only names the project. What a person can read is decided
 // by the database rules in supabase/migrations. A secret key must never be put in this file.
@@ -21,7 +22,7 @@ export function makeClient(url = SUPABASE_URL, key = ANON_KEY, options = {}) {
     return fetch(input, { ...init, headers });
   };
   const rest = new PostgrestClient(`${url}/rest/v1`, { fetch: send });
-  return { auth, from: (table) => rest.from(table), rpc: (name, values) => rest.rpc(name, values) };
+  return { auth, google: createGoogle({ url, key, auth }), from: (table) => rest.from(table), rpc: (name, values) => rest.rpc(name, values) };
 }
 export const connect = () => makeClient(SUPABASE_URL, ANON_KEY, { storageKey: SESSION });
 

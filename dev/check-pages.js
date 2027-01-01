@@ -15,6 +15,7 @@ if (shots) mkdirSync(shots, { recursive: true });
 const backend = await createBackend();
 const base = await backend.listen();
 await seed(backend, base);
+backend.google.push({ email: PERSON.email, name: PERSON.name });
 execFileSync(process.execPath, ["node_modules/vite/bin/vite.js", "build", "--outDir", "node_modules/.cache/check", "--emptyOutDir", "--logLevel", "error"], { env: { ...process.env, VITE_SUPABASE_URL: base, VITE_SUPABASE_ANON_KEY: "public" } });
 const { headers } = JSON.parse(readFileSync("vercel.json", "utf8"));
 const policy = JSON.parse(JSON.stringify(headers).replace(/https:\/\/\w+\.supabase\.co/, base));

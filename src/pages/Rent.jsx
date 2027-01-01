@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { useData, useRows } from "../data/index.js";
+import { myName, useData, useRows } from "../data/index.js";
 import { keep, kept } from "../data/device.js";
 import { addMonths, showMonth, today } from "../lib/dates.js";
 import { saveFile } from "../lib/files.js";
@@ -29,7 +29,7 @@ const CITIES = [["big", m("Delhi, Mumbai, Kolkata, Chennai, Bengaluru, Hyderabad
 function Receipts({ day }) {
   const t = useT();
   const user = useData((s) => s.user?.id);
-  const name = useData((s) => s.settings.display_name || s.user?.user_metadata?.display_name || "");
+  const name = useData(myName);
   const expenses = useRows("expenses");
   const [home, setHome] = useState(null);
   const [form, setForm] = useState(false);

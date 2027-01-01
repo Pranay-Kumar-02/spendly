@@ -5,6 +5,7 @@ import { LocalNotifications } from "@capacitor/local-notifications";
 import { loadAi } from "./ai/load.js";
 import { createCaught, putCaught } from "./data/caught.js";
 import { keep, kept } from "./data/device.js";
+import { client } from "./data/index.js";
 import { createWidget } from "./data/widget.js";
 import { t, words } from "./i18n/index.js";
 import { RUNS_OUT } from "./lib/advice.js";
@@ -15,6 +16,7 @@ import { withHelpers } from "./lib/helpers.js";
 import { hasPin } from "./lib/pin.js";
 import { reminders } from "./lib/summary.js";
 import { endText } from "./ui/Alerts.jsx";
+import { authText } from "./ui/auth.js";
 import { emojiOf } from "./ui/emoji.jsx";
 import { openAdd } from "./ui/EntryDialog.jsx";
 import { say } from "./ui/say.js";
@@ -99,7 +101,11 @@ export function start(store, go) {
   document.addEventListener("visibilitychange", back);
   const forget = () => Shared.forgetPhotos().catch(() => {}); // photos of bills are not kept
   addEventListener("picturedone", forget);
+  // Back from Google. When the phone closed Spendly in the meantime, the address is what opened it.
+  const returned = ({ url } = {}) => { if (url) client.google.finish(url).catch((error) => toast(authText(t, error))); };
+  App.getLaunchUrl().then(returned).catch(() => {});
   const handles = [
+    App.addListener("appUrlOpen", returned),
     Notices.addListener("caught", caught.look),
     Widget.addListener("added", widget.take),
     App.addListener("backButton", ({ canGoBack }) => {

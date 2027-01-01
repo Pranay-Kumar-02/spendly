@@ -2,7 +2,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
 const done = vi.hoisted(() => ({ planned: [], pending: [], permission: "prompt", exits: 0, handlers: {} }));
-vi.mock("@capacitor/app", () => ({ App: { addListener: async (name, f) => { done.handlers[name] = f; return { remove() { delete done.handlers[name]; } }; }, exitApp: () => { done.exits++; } } }));
+vi.mock("@capacitor/app", () => ({ App: { addListener: async (name, f) => { done.handlers[name] = f; return { remove() { delete done.handlers[name]; } }; }, exitApp: () => { done.exits++; }, getLaunchUrl: async () => undefined } }));
 vi.mock("@capacitor/core", () => ({ registerPlugin: () => ({ addListener: async (name, f) => { done.handlers[name] = f; return { remove() { delete done.handlers[name]; } }; } }), Capacitor: { isNativePlatform: () => true }, SystemBars: { setStyle: async ({ style }) => { done.bars = style; } }, SystemBarsStyle: { Dark: "DARK", Light: "LIGHT" } }));
 vi.mock("@capacitor/local-notifications", () => ({ LocalNotifications: {
   getPending: async () => ({ notifications: done.pending }), cancel: async () => { done.pending = []; },
