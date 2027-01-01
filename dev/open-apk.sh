@@ -148,14 +148,32 @@ sleep 5
 echo '<map><boolean name="on" value="true" /><long name="since" value="0" /></map>' | "$adb" shell "run-as $app sh -c 'mkdir -p shared_prefs && cat > shared_prefs/notices.xml'"
 "$adb" shell cmd notification allow_listener $app/$app.NoticeService
 sleep 3
-"$adb" emu sms send 56161 "482913 is your OTP for a payment of Rs 77 at SWIGGY"
+# Since Android 15 the phone hides a whole notification from other apps when there is a code in it. Messages puts all
+# texts of one sender into one notification, so the code and the payment come from two senders here.
+"$adb" emu sms send 56767 "482913 is your OTP for a payment of Rs 77 at SWIGGY"
 "$adb" emu sms send 56161 "Rs.340.00 debited from A/c XX1234 to SWIGGY"
 caught=""
-for _ in $(seq 1 15); do
-  sleep 2
-  caught=$("$adb" shell run-as $app cat shared_prefs/notices.xml || true)
-  grep -q "Rs.340.00" <<<"$caught" && break
-done
-grep -q "Rs.340.00" <<<"$caught" || { echo "$caught"; "$adb" shell dumpsys notification --noredact | grep -iE "NoticeService|messaging|android.text" | head -20; "$adb" shell dumpsys notification | grep -A 12 -i "notification listeners" | head -30; "$adb" logcat -d | grep -E "NoticeService|FATAL EXCEPTION|ManagedServices.*spendly" | tail -20; echo "The SMS was not caught"; exit 1; }
+caught_soon() {
+  for _ in $(seq 1 "$2"); do
+    sleep 2
+    caught=$("$adb" shell run-as $app cat shared_prefs/notices.xml || true)
+    grep -qF "$1" <<<"$caught" && return 0
+  done
+  return 1
+}
+# Every part may fail or be cut short by head: the message at the end still has to come.
+why() {
+  echo "$caught"
+  "$adb" shell dumpsys notification --noredact >notices.txt || true
+  grep -iE "NoticeService|android.text|sensitive" notices.txt | cut -c1-240 | head -30 || true
+  grep -A 12 -i "notification listeners" notices.txt | head -30 || true
+  "$adb" logcat -d | grep -E "NoticeService|FATAL EXCEPTION|ManagedServices.*spendly" | tail -20 || true
+}
+caught_soon "Rs.340.00" 15 || { why; echo "The SMS was not caught"; exit 1; }
 ! grep -q "482913" <<<"$caught" || { echo "A code was kept"; exit 1; }
 echo "An SMS from a bank is caught, a code is not"
+# Only told, because it is up to Android: the same with both from one sender.
+"$adb" emu sms send 56262 "771204 is your OTP for a payment of Rs 88 at ZOMATO"
+"$adb" emu sms send 56262 "Rs.560.00 debited from A/c XX1234 to ZOMATO"
+if caught_soon "Rs.560.00" 8; then echo "A payment after a code from the same sender is caught"; else echo "Android hides a payment after a code from the same sender"; fi
+! grep -q "771204" <<<"$caught" || { echo "A code was kept"; exit 1; }
