@@ -1619,6 +1619,34 @@ const parts = {
     await page.getByRole("heading", { name: "Renewals" }).first().waitFor();
     return [page, context];
   },
+  "Home shows what the person chose, and favourites are one tap away": async () => {
+    const { page, context } = await open({ now: "2026-12-20T06:00:00Z" });
+    await see(page, "Tip of the day");
+    await page.getByRole("button", { name: "Choose what Home shows" }).click();
+    for (const name of ["Tip of the day", "Tell Spendly"]) await page.locator("dialog").getByRole("switch", { name }).uncheck();
+    await page.locator("dialog").getByRole("button", { name: "Done" }).click();
+    await page.getByRole("heading", { name: "Tip of the day" }).waitFor({ state: "detached" });
+    await go(page, "/more");
+    await see(page, "Pick the pages you use most");
+    await page.getByRole("button", { name: "Choose", exact: true }).click();
+    const box = page.locator("dialog");
+    for (const name of ["📅 Bills", "Goals", "SIP Calculator", "Settings", "Privacy", "GST", "Shopping list", "Wish list"]) await box.getByRole("checkbox", { name }).check();
+    await see(page, "8 of 8 chosen");
+    assert.ok(await box.getByRole("checkbox", { name: "Net worth" }).isDisabled());
+    await box.getByRole("button", { name: "Done" }).click();
+    await page.goto(`${url}/`); // both choices are still there after a new start
+    await page.locator(".quick a").first().waitFor();
+    assert.deepEqual(await page.locator(".quick a").evaluateAll((list) => list.map((a) => a.getAttribute("href"))), ["/bills", "/goals", "/sip", "/settings", "/privacy", "/gst", "/shopping", "/wishes"]);
+    assert.equal(await page.getByRole("heading", { name: /Tip of the day|Tell Spendly/ }).count(), 0);
+    await page.locator(".quick").getByRole("link", { name: "Bills" }).click();
+    await page.getByRole("heading", { name: "Bills" }).first().waitFor();
+    await page.goto(`${url}/`);
+    await page.getByRole("button", { name: "Choose what Home shows" }).click();
+    await page.getByRole("button", { name: "Show everything" }).click();
+    await page.getByRole("button", { name: "Done" }).click();
+    await page.getByRole("heading", { name: "Tip of the day" }).waitFor();
+    return [page, context];
+  },
   "the package of an offer letter becomes what reaches the bank": async () => {
     const { page, context } = await open();
     await go(page, "/salary");

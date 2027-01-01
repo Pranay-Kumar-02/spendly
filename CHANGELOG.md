@@ -34,6 +34,7 @@ The first published version of the new Spendly, for the web and for Android 8 an
 - **Needs, wants and savings:** how much of the month's income went where, compared with a simple plan like 50/30/20. You decide what is a need.
 - **What habits cost:** tea, cabs and other small things bought again and again, what they come to in a year, and what stays when you cut one.
 - **FD and RD calculator:** what a deposit pays at the end, and what is left after tax.
+- **Your Home:** choose which parts it shows, and pick up to eight pages as favourites that are one tap away.
 - **In-hand salary:** from the package in the offer letter to what reaches the bank each month, with PF, gratuity and tax.
 - **No-cost EMI check:** what an EMI really costs against paying at once, as a yearly interest rate.
 - **Chit fund:** what a chit brings or costs, measured against the interest of a deposit or a loan.

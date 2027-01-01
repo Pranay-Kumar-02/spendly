@@ -18,6 +18,7 @@ import { Outlook } from "../ui/Forecast.jsx";
 import { Talk } from "../ui/Talk.jsx";
 import { Caught } from "../ui/Caught.jsx";
 import { LastWeek } from "../ui/LastWeek.jsx";
+import { ChooseHome, Favourites, useHome } from "../ui/Mine.jsx";
 import { QuietNow } from "../ui/Quiet.jsx";
 import { LastMonth, ThisYear } from "../ui/Story.jsx";
 import { TripNow } from "../ui/Trip.jsx";
@@ -180,6 +181,8 @@ export default function Home() {
     // Eight colours: the rest shares the last one.
     return list.length > 8 ? [...list.slice(0, 7), { name: m("All others"), amount: total(list.slice(7)) }] : list;
   }, [rows.expenses, month]);
+  const [choosing, setChoosing] = useState(false);
+  const { on, hidden, setHidden } = useHome();
   const { list: [found] } = useRepeats();
   const advice = useMemo(() => {
     const list = tips({ rows, budget, today: day });
@@ -192,29 +195,32 @@ export default function Home() {
     <Page name="">
       <div className="greeting"><p>{hello} <Emoji>👋</Emoji></p><h1 tabIndex={-1}>{name || "Spendly"}</h1></div>
       <Balance all={all} />
-      <Tip advice={advice} />
+      {on("tip") && <Tip advice={advice} />}
       <div className="actions"><button type="button" className="button mint" onClick={() => openAdd("expenses")}><Emoji>🛍️</Emoji>{t("Add Transaction")}</button><Link to="/budget" className="button lilac"><Emoji>🏦</Emoji>{t("Set Budget")}</Link></div>
       <Caught />
-      <Section icon="🎤" title={t("Tell Spendly")} side={<button type="button" className="button small" onClick={() => openAdd("expenses")}><Emoji>📷</Emoji> {t("Scan a bill")}</button>}><Talk /></Section>
+      <Favourites />
+      {on("talk") && <Section icon="🎤" title={t("Tell Spendly")} side={<button type="button" className="button small" onClick={() => openAdd("expenses")}><Emoji>📷</Emoji> {t("Scan a bill")}</button>}><Talk /></Section>}
       <NewSalary day={day} />
-      <TripNow day={day} />
-      <HelpersToday day={day} />
-      <ToBuy />
-      {+day.slice(8) <= 7 && <LastMonth month={addMonths(month, -1)} day={day} />}
-      <ThisYear day={day} />
-      <Accounts day={day} />
-      {daysBetween(startOfWeek(day), day) < 3 && <LastWeek />}
-      <MonthlyBudget day={day} />
+      {on("trip") && <TripNow day={day} />}
+      {on("helpers") && <HelpersToday day={day} />}
+      {on("shopping") && <ToBuy />}
+      {on("story") && +day.slice(8) <= 7 && <LastMonth month={addMonths(month, -1)} day={day} />}
+      {on("story") && <ThisYear day={day} />}
+      {on("accounts") && <Accounts day={day} />}
+      {on("week") && daysBetween(startOfWeek(day), day) < 3 && <LastWeek />}
+      {on("budget") && <MonthlyBudget day={day} />}
       <QuietNow day={day} />
-      {categories.length > 0 && <Section title={t("Spending by Category")} side={<span className="soft small">{showMonth(month, t.locale)}</span>}><Ring rows={categories} /><RingNames rows={categories} limits={budget.limits} /></Section>}
-      <Section title={t("Recent Transactions")} side={recent.length > 0 && <Link to="/expenses">{t("All expenses")}</Link>}>
+      {on("categories") && categories.length > 0 && <Section title={t("Spending by Category")} side={<span className="soft small">{showMonth(month, t.locale)}</span>}><Ring rows={categories} /><RingNames rows={categories} limits={budget.limits} /></Section>}
+      {on("recent") && <Section title={t("Recent Transactions")} side={recent.length > 0 && <Link to="/expenses">{t("All expenses")}</Link>}>
         {recent.length ? <Ledger rows={recent} tools={false} /> : <Empty icon="😊" title={t("Nothing recorded yet")} action={<button type="button" className="button main-action" onClick={() => openAdd()}>{t("Add the first expense")}</button>}>{t("Add what you spend and earn, or bring in a bank statement.")} <Link to="/import">{t("Import a statement")}</Link></Empty>}
-      </Section>
-      <Upcoming day={day} />
+      </Section>}
+      {on("upcoming") && <Upcoming day={day} />}
       {rows.expenses.length > 0 && <>
-        <Section icon="🔮" title={t("Will my money last?")} side={<Link to="/advisor">{t("See the forecast")}</Link>}><Outlook /></Section>
-        <Section title={t("Spent this month")} side={<strong className="num">{rupees(total(inMonth(rows.expenses, month)))}</strong>}><Ruler expenses={rows.expenses} day={day} perDay={budget.total > 0 ? budget.total / daysInMonth(month) : 0} /></Section>
+        {on("forecast") && <Section icon="🔮" title={t("Will my money last?")} side={<Link to="/advisor">{t("See the forecast")}</Link>}><Outlook /></Section>}
+        {on("month") && <Section title={t("Spent this month")} side={<strong className="num">{rupees(total(inMonth(rows.expenses, month)))}</strong>}><Ruler expenses={rows.expenses} day={day} perDay={budget.total > 0 ? budget.total / daysInMonth(month) : 0} /></Section>}
       </>}
+      <p className="choose"><button type="button" className="button" onClick={() => setChoosing(true)}>{t("Choose what Home shows")}</button></p>
+      {choosing && <ChooseHome hidden={hidden} setHidden={setHidden} onClose={() => setChoosing(false)} />}
     </Page>
   );
 }

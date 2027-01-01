@@ -9,6 +9,7 @@ import { GROUPS } from "../routes.jsx";
 import { Confirm } from "../ui/Dialog.jsx";
 import { Emoji } from "../ui/emoji.jsx";
 import { Ledger } from "../ui/Ledger.jsx";
+import { Favourites } from "../ui/Mine.jsx";
 import { Empty, Page } from "../ui/Page.jsx";
 
 export function Face({ large }) {
@@ -59,6 +60,7 @@ export default function More() {
       <div className="find"><input className="input" type="search" maxLength={80} placeholder={t("Search everything")} aria-label={t("Search everything")} value={typed} onChange={(e) => setTyped(e.target.value)} /></div>
       {query ? <Found typed={query} /> : <>
       <section className="card profile"><Face /><div><strong>{name || t("No name")}</strong><p>{email}</p></div></section>
+      <Favourites always />
       <div className="menu">{GROUPS.map(([title, links]) => <section key={title}><h2>{t(title)}</h2><Links list={links.map(([to, text, ...rest]) => [to, t(text), ...rest])} /></section>)}</div>
       <button type="button" className="sign-out" onClick={() => setLeaving(true)}><Emoji>🚪</Emoji> {t("Sign out")}</button>
       </>}
