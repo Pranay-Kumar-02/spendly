@@ -65,7 +65,7 @@ export function createCaught({ store, phone, loadAi, keep, kept, onAdded = () =>
     if (items.length) {
       const ai = await loadAi();
       const { rows } = store.get();
-      const { seen, ask, add, told } = sortOut(items, past, { rows, ai, lesson: ai.learn(rows), auto: past.auto, newId });
+      const { seen, ask, add, told } = sortOut(items, past, { rows, ai, lesson: ai.learn({ ...rows, limits: store.get().budget.limits }), auto: past.auto, newId });
       await remember({ seen, ask, adding: [...past.adding, ...add], told: [...past.told.filter((x) => !told.some((y) => y.tail === x.tail)), ...told] });
       await phone.done({ ids: items.map((x) => x.id) });
     }

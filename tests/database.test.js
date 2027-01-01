@@ -4,7 +4,7 @@ import { createBackend } from "../dev/backend/server.js";
 
 const A = "11111111-1111-4111-8111-111111111111";
 const B = "22222222-2222-4222-8222-222222222222";
-const files = ["../supabase/migrations/20261225120000_spendly.sql", "../supabase/migrations/20261226150000_delete_account.sql", "../supabase/migrations/20261227180000_shares.sql", "../supabase/migrations/20261228120000_accounts.sql", "../supabase/migrations/20261228150000_trips.sql", "../supabase/migrations/20261228160000_trials.sql", "../supabase/migrations/20261228180000_helpers.sql", "../supabase/migrations/20261228190000_vehicles.sql", "../supabase/migrations/20261228200000_renewals.sql", "./data/first-version.sql", "./data/live-version.sql"];
+const files = ["../supabase/migrations/20261225120000_spendly.sql", "../supabase/migrations/20261226150000_delete_account.sql", "../supabase/migrations/20261227180000_shares.sql", "../supabase/migrations/20261228120000_accounts.sql", "../supabase/migrations/20261228150000_trips.sql", "../supabase/migrations/20261228160000_trials.sql", "../supabase/migrations/20261228180000_helpers.sql", "../supabase/migrations/20261228190000_vehicles.sql", "../supabase/migrations/20261228200000_renewals.sql", "../supabase/migrations/20261228210000_shopping.sql", "../supabase/migrations/20261228220000_wishes.sql", "./data/first-version.sql", "./data/live-version.sql"];
 let migration;
 let shares;
 let accounts;
@@ -77,7 +77,7 @@ ${old}\n${migration}\n${migration}` }); // twice on purpose
       const rows = {
         expenses: "(user_id, amount) values ($1, 5)", income: "(user_id, amount) values ($1, 5)", goals: "(user_id, target) values ($1, 5)",
         bills: "(user_id, amount) values ($1, 5)", creditcards: '(user_id, "limit") values ($1, 5)', emergency: "(user_id, target) values ($1, 5)",
-        subscriptions: "(user_id, amount) values ($1, 5)", networth: "(user_id) values ($1)", shares: "(user_id, person, amount) values ($1, 'Ravi', 5)", accounts: "(user_id, name) values ($1, 'Purse')", trips: "(user_id, name, start_date, end_date) values ($1, 'Goa', '2026-12-01', '2026-12-05')", helpers: "(user_id, name, amount) values ($1, 'Milk', 60)", vehicles: "(user_id, name) values ($1, 'Scooter')", renewals: "(user_id, name, end_date) values ($1, 'Insurance', '2027-01-01')", settings: "(id) values ($1)", budgets: "(id) values ($1)",
+        subscriptions: "(user_id, amount) values ($1, 5)", networth: "(user_id) values ($1)", shares: "(user_id, person, amount) values ($1, 'Ravi', 5)", accounts: "(user_id, name) values ($1, 'Purse')", trips: "(user_id, name, start_date, end_date) values ($1, 'Goa', '2026-12-01', '2026-12-05')", helpers: "(user_id, name, amount) values ($1, 'Milk', 60)", vehicles: "(user_id, name) values ($1, 'Scooter')", renewals: "(user_id, name, end_date) values ($1, 'Insurance', '2027-01-01')", shopping: "(user_id, name) values ($1, 'Atta')", wishes: "(user_id, name, price, wait_until) values ($1, 'Headphones', 5, '2027-01-01')", settings: "(id) values ($1)", budgets: "(id) values ($1)",
       };
       for (const [table, insert] of Object.entries(rows)) {
         const owner = ["settings", "budgets"].includes(table) ? "id" : "user_id";
