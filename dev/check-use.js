@@ -877,6 +877,19 @@ const parts = {
     await page.getByText("Ravi").first().waitFor({ state: "detached" });
     return [page, context];
   },
+  "a choice stays, also when the app is closed in the same moment": async () => {
+    const { page, context, id } = await open({ now: "2026-12-11T06:00:00Z" });
+    await backend.db.query("insert into expenses (user_id, amount, description, category, date) values ($1, 50, 'Tea', 'Food', '2026-11-28')", [id]);
+    await (await context.newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: 6 }); // like a slow phone
+    await go(page, "/calendar");
+    for (const name of ["10 days", "15 days", "10 days", "15 days", "10 days", "15 days"]) {
+      await page.getByRole("button", { name, exact: true }).waitFor();
+      await page.evaluate((n) => { [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === n).click(); location.reload(); }, name);
+      await page.waitForLoadState("load");
+      await page.getByRole("button", { name, exact: true, pressed: true }).waitFor();
+    }
+    return [page, context];
+  },
   "a goal for days without spending is kept on the device and shown on Home": async () => {
     const { page, context, id } = await open({ now: "2026-12-11T06:00:00Z" });
     await backend.db.query("insert into expenses (user_id, amount, description, category, date) values ($1, 50, 'Tea', 'Food', '2026-11-28'), ($1, 50, 'Tea', 'Food', '2026-12-05'), ($1, 50, 'Tea', 'Food', '2026-12-08')", [id]);
