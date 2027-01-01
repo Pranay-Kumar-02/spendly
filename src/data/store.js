@@ -1,9 +1,10 @@
 // The app's data: loaded once after sign-in, kept in memory, copied to the device for reading offline.
 // Changes go to the server first and show here only after the server has accepted them. The one
 // exception is a new expense or income without a connection: it waits on the device, marked as waiting.
-import { today, monthOf } from "../lib/dates.js";
+import { daysInMonth, today, monthOf } from "../lib/dates.js";
 import { counts } from "../lib/accounts.js";
 import { inOrder } from "../lib/backup.js";
+import { shareIt } from "../lib/family.js";
 import { add } from "../lib/money.js";
 import { DataError, TABLES, explain, makeApi } from "./api.js";
 import { forgetAll, keep, kept } from "./device.js";
@@ -11,7 +12,7 @@ import { forgetAll, keep, kept } from "./device.js";
 const LISTS = Object.keys(TABLES);
 const NO_ROWS = Object.fromEntries(LISTS.map((name) => [name, []]));
 const SETTINGS = "display_name,profile_pic,language,theme,dark_mode,budget_alerts,bill_reminders";
-const EMPTY = { user: null, rows: NO_ROWS, budget: { total: 0, limits: {} }, settings: {}, problem: null, stale: false, refreshing: false, booked: 0 };
+const EMPTY = { user: null, rows: NO_ROWS, budget: { total: 0, limits: {} }, settings: {}, family: null, problem: null, stale: false, refreshing: false, booked: 0 };
 
 const newest = (a, b) => (a.date === b.date ? (a.created_at < b.created_at ? 1 : -1) : a.date < b.date ? 1 : -1);
 const sorted = (table, rows) => (table === "expenses" || table === "income" ? [...rows].sort(newest) : rows);
@@ -35,8 +36,8 @@ export function createStore(client, { storedUser = () => null } = {}) {
   const queueKey = () => `queue:${state.user.id}`;
   const copyKey = (user = state.user) => `copy:${user.id}`;
   const remember = () => {
-    const { rows, budget, settings } = state;
-    return keep(copyKey(), { rows: Object.fromEntries(LISTS.map((n) => [n, rows[n].filter((r) => !r.waiting)])), budget, settings });
+    const { rows, budget, settings, family } = state;
+    return keep(copyKey(), { rows: Object.fromEntries(LISTS.map((n) => [n, rows[n].filter((r) => !r.waiting)])), budget, settings, family });
   };
   const setRows = (table, change) => {
     edits++;
@@ -67,10 +68,10 @@ export function createStore(client, { storedUser = () => null } = {}) {
     let booked = 0;
     // Without this function the database is older than the app; the lists then say so themselves.
     try { booked = (await api.postDue(today())) || 0; } catch (error) { if (error.kind !== "setup" && error.kind !== "refused") throw error; }
-    const [settings, budget, ...lists] = await Promise.all([
-      api.one("settings", SETTINGS), api.one("budgets", "total_budget,categories"), ...LISTS.map((name) => api.list(name)),
+    const [settings, budget, family, ...lists] = await Promise.all([
+      api.one("settings", SETTINGS), api.one("budgets", "total_budget,categories"), api.family(), ...LISTS.map((name) => api.list(name)),
     ]);
-    return { booked, settings: settings || {}, budget: readBudget(budget), rows: Object.fromEntries(LISTS.map((name, i) => [name, sorted(name, lists[i])])) };
+    return { booked, settings: settings || {}, budget: readBudget(budget), family, rows: Object.fromEntries(LISTS.map((name, i) => [name, sorted(name, lists[i])])) };
   }
 
   async function load() {
@@ -148,6 +149,7 @@ export function createStore(client, { storedUser = () => null } = {}) {
     };
   }
 
+  const ours = (table, values) => (table === "expenses" ? shareIt(state.family, values) : values);
   const need = () => { if (!api) throw new DataError("signedOut"); return api; };
 
   const actions = {
@@ -157,7 +159,7 @@ export function createStore(client, { storedUser = () => null } = {}) {
       const calls = need();
       const mine = visit;
       // An account counts what was entered after its balance was set, so both moments come from the same clock.
-      const row = { ...values, ...(values.account_id && { created_at: new Date().toISOString() }), client_id: crypto.randomUUID() };
+      const row = { ...ours(table, values), ...(values.account_id && { created_at: new Date().toISOString() }), client_id: crypto.randomUUID() };
       try {
         const [saved] = await calls.insertOnce(table, [row]);
         if (mine === visit) setRows(table, (rows) => [saved, ...rows.filter((r) => r.client_id !== saved.client_id)]);
@@ -180,7 +182,7 @@ export function createStore(client, { storedUser = () => null } = {}) {
       for (const table of ["expenses", "income"]) {
         const part = list.map((x, at) => ({ ...x, at })).filter((x) => x.table === table);
         if (!part.length) continue;
-        const rows = part.map(({ values, id }) => ({ created_at: now, ...values, client_id: id || crypto.randomUUID() }));
+        const rows = part.map(({ values, id }) => ({ created_at: now, ...ours(table, values), client_id: id || crypto.randomUUID() }));
         const wanted = new Set(rows.map((r) => r.client_id));
         const put = (added) => setRows(table, (old) => [...added, ...old.filter((r) => !wanted.has(r.client_id))]);
         try {
@@ -213,7 +215,7 @@ export function createStore(client, { storedUser = () => null } = {}) {
       let saved;
       try {
         if (none) { if (row) await calls.remove("expenses", row.id); }
-        else saved = row ? await calls.update("expenses", row.id, expense) : (await calls.insertOnce("expenses", [{ ...expense, client_id: crypto.randomUUID() }]))[0];
+        else saved = row ? await calls.update("expenses", row.id, expense) : (await calls.insertOnce("expenses", [{ ...ours("expenses", expense), client_id: crypto.randomUUID() }]))[0];
       } catch (error) {
         // Both or nothing: without the smaller expense the shares would be counted twice.
         for (const { id } of shares) await calls.remove("shares", id).catch(() => {});
@@ -241,6 +243,20 @@ export function createStore(client, { storedUser = () => null } = {}) {
       const now = new Map(saved.map((r) => [r.id, r]));
       setRows("expenses", (rows) => rows.map((r) => now.get(r.id) ?? r));
     },
+    /** One of the steps of a family budget, like "family_join". Says what the database answered: the family, or null. */
+    async family(step, args) {
+      const calls = need();
+      const mine = visit;
+      const family = await calls.family(step, args);
+      if (mine !== visit) return family;
+      edits++;
+      set({ family });
+      // Who leaves gets their expenses back, no longer shared.
+      if (step === "family_leave") await refresh();
+      else remember();
+      return family;
+    },
+    familyMonth: (month) => need().familyExpenses(`${month}-01`, `${month}-${daysInMonth(month)}`),
     async settle(ids, settled = true) {
       for (const id of ids) await actions.save("shares", id, { settled });
     },

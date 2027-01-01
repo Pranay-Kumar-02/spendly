@@ -57,6 +57,7 @@ The Android app from the file says when a newer version is ready.
 - **Reports:** by week, month, year or any dates, with export to Excel and CSV, and printing.
 - **Bank statements:** reads a PDF, also one with a password, or a CSV file on the device. It compares every amount with the balance in the statement, guesses categories, and leaves out payments that are already recorded. Scanned pages don't work.
 - **Trips and events:** give a holiday, a wedding or a festival its own budget. New expenses join it while it runs, and Home shows what is left for each day.
+- **Family budget:** parents, partners or flatmates share one budget, each on their own phone. They join with a code, and everybody decides which of their expenses the others see: one by one, or whole categories. Nothing else is shared.
 - **Dearer than usual:** an alert when a bill is clearly higher than the others, or when a payment with a fixed price costs more. It needs at least three earlier payments to compare with, and stays silent when the same time of the last year was as high.
 - **Free trials:** note the last day, and Spendly reminds you three days and one day before you would have to pay.
 - **Milk, maid and more:** tap only the days somebody did not come. Spendly works out what to pay at the end of the month, and sets the money aside until it is paid.

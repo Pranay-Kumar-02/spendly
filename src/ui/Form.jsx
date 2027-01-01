@@ -80,7 +80,9 @@ export function Field({ field, value, error, onChange }) {
 
 export function Form({ fields, start = {}, submit, leave, danger, waiting = danger, intro, className = "", onSave, onClose, children }) {
   const t = useT();
-  const [values, setValues] = useState(() => Object.fromEntries(fields.map((f) => [f.name, start[f.name] ?? f.start ?? (f.type === "select" || f.type === "choice" ? f.options[0] : "")])));
+  const [typed, setValues] = useState(() => Object.fromEntries(fields.map((f) => [f.name, start[f.name] ?? f.start ?? (f.from ? undefined : f.type === "select" || f.type === "choice" ? f.options[0] : "")])));
+  // A field with `from` follows the others until the person changes it.
+  const values = Object.fromEntries(fields.map((f) => [f.name, typed[f.name] ?? f.from?.(typed)]));
   const [errors, setErrors] = useState({});
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
@@ -106,7 +108,7 @@ export function Form({ fields, start = {}, submit, leave, danger, waiting = dang
   return (
     <form className={`form ${className}`} ref={form} onSubmit={save} noValidate>
       {intro && <p>{intro}</p>}
-      {fields.map((f) => <Field key={f.name} field={f} value={values[f.name]} error={errors[f.name]} onChange={(v) => { setValues({ ...values, [f.name]: v }); if (errors[f.name]) setErrors({ ...errors, [f.name]: undefined }); }} />)}
+      {fields.map((f) => <Field key={f.name} field={f} value={values[f.name]} error={errors[f.name]} onChange={(v) => { setValues({ ...typed, [f.name]: v }); if (errors[f.name]) setErrors({ ...errors, [f.name]: undefined }); }} />)}
       {typeof children === "function" ? children(values) : children}
       {problem && <p className="form-error" role="alert">{problem}</p>}
       <div className="ends">

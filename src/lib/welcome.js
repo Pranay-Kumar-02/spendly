@@ -7,6 +7,7 @@ export const USES = [
   ["accounts", "🏦", m("Money in the bank and in cash"), ["accounts"], ["/accounts"]],
   ["helpers", "🥛", m("Milk, maid and more"), ["helpers"], ["/helpers"]],
   ["shopping", "🛒", m("Shopping list"), ["shopping"], ["/shopping"]],
+  ["family", "🏡", m("One budget for the family"), [], ["/family"]],
   ["friends", "👥", m("Sharing bills with friends"), [], ["/split"]],
   ["goals", "🎯", m("Saving for something"), [], ["/goals"]],
   ["trips", "🧳", m("Trips and events"), ["trip"], ["/trips"]],

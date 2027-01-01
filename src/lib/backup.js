@@ -7,6 +7,7 @@ export const FORMAT = 1;
 export const columnsOf = ({ columns, newer = [] }) => [columns, ...newer].join(",").split(",");
 const ONLY_ONE = ["emergency", "networth"]; // there is one of them for each person
 const LINKS = ["account_id", "trip_id", "vehicle_id", "subscription_id"];
+const LIKE_IDS = [...LINKS, "family_id"]; // a family is not in the file. Its id counts only while the person is in it
 const ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -31,7 +32,7 @@ export function readBackup(text, tables) {
   for (const [name, table] of Object.entries(tables)) {
     const columns = columnsOf(table);
     rows[name] = (Array.isArray(file.rows[name]) ? file.rows[name] : []).flatMap((row) => {
-      const fine = plainObject(row) && ID.test(row.id) && LINKS.every((x) => row[x] == null || ID.test(row[x])) && (!columns.includes("amount") || Number.isFinite(row.amount)) && (!columns.includes("date") || !row.date || DAY.test(row.date));
+      const fine = plainObject(row) && ID.test(row.id) && LIKE_IDS.every((x) => row[x] == null || ID.test(row[x])) && (!columns.includes("amount") || Number.isFinite(row.amount)) && (!columns.includes("date") || !row.date || DAY.test(row.date));
       if (!fine) { broken++; return []; }
       return [Object.fromEntries(columns.filter((c) => row[c] !== undefined).map((c) => [c, row[c]]))];
     });
@@ -63,6 +64,7 @@ export async function missing(backup, { user, rows, budget }) {
     const own = [];
     for (const row of list) {
       const next = { ...row, id: await turn(row.id) };
+      if (!same) delete next.family_id;
       for (const link of LINKS) if (row[link]) next[link] = await turn(row[link]);
       own.push(next);
     }

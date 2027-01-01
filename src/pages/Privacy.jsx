@@ -4,7 +4,7 @@ import { useT } from "../i18n/index.js";
 import { Page, Section } from "../ui/Page.jsx";
 
 // Every sentence here describes what the app really does. Change it together with the code.
-const CHANGED = "2026-12-28";
+const CHANGED = "2027-01-01";
 
 export default function Privacy() {
   const t = useT();
@@ -15,8 +15,8 @@ export default function Privacy() {
         {list(t("Spendly has no ads and no trackers, and your data is not sold."), t("Spendly reads payment notifications only if you switch that on in the Android app. Everything else it sees only when you give it, and it reads all of it on your device."), t("You can delete your account with everything in it at any time."))}
       </Section>
       <Section icon="👤" title={t("In your account")}>
-        {list(t("Your email address and name, and a photo if you add one."), t("The expenses, income, budgets, bills, goals, trips, deliveries, vehicles, renewals, shopping and wish lists and other figures you enter."), t("The accounts you add, with their balance and, if you enter them, the last digits. Never the whole number, and no access to your bank."), t("The names you type when you split a bill or lend money. Those people are not told."), t("Your settings, such as the language and the theme."), t("Your password, but only scrambled, so nobody can read it back."))}
-        <p className="soft" style={{ marginTop: "0.75rem" }}>{t("The account is kept in a database in Mumbai, India. Other users cannot see it. The developer runs the database and could technically open it, as with most online services.")}</p>
+        {list(t("Your email address and name, and a photo if you add one."), t("The expenses, income, budgets, bills, goals, trips, deliveries, vehicles, renewals, shopping and wish lists and other figures you enter."), t("The accounts you add, with their balance and, if you enter them, the last digits. Never the whole number, and no access to your bank."), t("The names you type when you split a bill or lend money. Those people are not told."), t("If you join a family budget: the name you choose for it, and which expenses you share. The members see these expenses with amount, date, category and note, and nothing else of yours."), t("Your settings, such as the language and the theme."), t("Your password, but only scrambled, so nobody can read it back."))}
+        <p className="soft" style={{ marginTop: "0.75rem" }}>{t("The account is kept in a database in Mumbai, India. Other users cannot see it. The developer runs the database and could technically open it, as with most online services.")} {t("The one exception is what you share in a family budget.")}</p>
       </Section>
       <Section icon="📱" title={t("Only on your device")}>
         {list(t("A copy of your entries, so that Spendly works without a connection. Signing out removes it."), t("Your PIN, scrambled. It never leaves the device. A fingerprint or face is checked by your phone; Spendly only learns yes or no."), t("Reading what you write to Spendly, bank messages and statements, the forecast and the advisor. None of it goes to an AI service."), t("Photos of bills. They are read on your device, and neither stored nor sent."), t("The details for rent receipts, also your landlord's name and PAN. Signing out removes them."), t("Your UPI ID, if you enter it to be paid with a QR code. The code is made on your device. Signing out removes the ID."), t("Payment notifications, if you switched them on. Only those of your SMS app and known payment apps, never codes or chats. The text stays on the phone; only the entry goes to your account."))}

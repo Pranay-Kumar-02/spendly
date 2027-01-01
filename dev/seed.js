@@ -50,5 +50,13 @@ export async function seed(backend, url, { full = true } = {}) {
     post("/rest/v1/emergency", own({ target: 180000, saved: 74000, monthly_expense: 30000 }), token),
     post("/rest/v1/networth", own({ assets: { cash: 84000, stocks: 120000, gold: 60000, pf: 95000 }, liabilities: { education_loan: 150000, credit_card: 34000 }, updated_at: new Date().toISOString() }), token),
   ]);
+  // A second made-up person shares a budget.
+  const ravi = await post("/auth/v1/signup", { email: "ravi@example.test", password: PERSON.password, data: { display_name: "Ravi Example" } });
+  await post("/rest/v1/rpc/family_create", { family_name: "Our flat", person: "Asha", monthly: 30000 }, token);
+  const { id: family_id, code } = await post("/rest/v1/rpc/family_invite", {}, token);
+  await post("/rest/v1/rpc/family_join", { invite: code, person: "Ravi" }, ravi.access_token);
+  await post("/rest/v1/rpc/family_share", { names: ["Groceries", "Rent"] }, token);
+  await post("/rest/v1/expenses", [["Groceries", "Vegetables and rice", 1260, 0], ["Utilities", "Gas cylinder", 905, 0]].map(([category, description, amount]) => ({ user_id: ravi.user.id, family_id, category, description, amount, date: day })), ravi.access_token);
+  await post("/rest/v1/expenses", own({ family_id, category: "Groceries", description: "Weekly market", amount: 840, date: day }), token);
   return user.id;
 }
