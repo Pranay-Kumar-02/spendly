@@ -7,9 +7,10 @@ import { THEMES, applyLook, isLive, savedLook, useLook } from "../look.js";
 import { LANGUAGES, covered, m, nameOf, useT } from "../i18n/index.js";
 import { API, BACK } from "../server.js";
 import { Confirm } from "../ui/Dialog.jsx";
+import { CaughtSettings } from "../ui/Caught.jsx";
 import { Emoji, Tile } from "../ui/emoji.jsx";
 import { FormDialog } from "../ui/Form.jsx";
-import { Figures, Page, Section } from "../ui/Page.jsx";
+import { Figures, Page, Section, Switch } from "../ui/Page.jsx";
 import { reveal } from "../ui/motion.js";
 import { say } from "../ui/say.js";
 import { toast } from "../ui/toast.jsx";
@@ -25,7 +26,6 @@ async function smallPhoto(file) {
   picture.close();
   return canvas.toDataURL("image/jpeg", 0.85);
 }
-const Switch = ({ icon, label, hint, on, off, onChange }) => <label className="switch"><Tile>{icon}</Tile><span>{label}{hint && <small>{hint}</small>}</span><input type="checkbox" role="switch" checked={on} disabled={off} onChange={(e) => onChange(e)} /></label>;
 const FLAGS = { en: "🇬🇧", bn: "🇧🇩", fr: "🇫🇷", es: "🇪🇸", de: "🇩🇪", ar: "🇸🇦" };
 
 /** The ten colours and the ten moving themes, as round samples. */
@@ -118,6 +118,7 @@ export default function Settings() {
         <Switch icon="💰" label={t("Budget")} hint={t("At 80% of the budget or of a category limit")} on={settings.budget_alerts !== false} onChange={(e) => save({ budget_alerts: e.target.checked })} />
         <Switch icon="📅" label={t("Bills, cards and subscriptions")} hint={t("Three days before they are due")} on={settings.bill_reminders !== false} onChange={(e) => save({ bill_reminders: e.target.checked })} />
       </Section>
+      <CaughtSettings />
       <Section icon="🔑" title={t("Security & Privacy")}>
         <Switch icon={locked ? "🔒" : "🔓"} label={t("PIN lock")} hint={t("Asks for a PIN on this device when Spendly opens, and after a minute away. It does not encrypt your data.")} on={locked} onChange={(e) => { if (e.target.checked) setOpen("pin"); else { removePin(); setLocked(false); toast(t("PIN removed")); } }} />
         <div className="setting" style={{ marginTop: 16 }}><div>{t("Password")}<small>••••••••</small></div><button type="button" className="button" onClick={() => setOpen("password")}>{t("Change password")}</button></div>

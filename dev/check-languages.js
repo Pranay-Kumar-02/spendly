@@ -5,6 +5,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { chromium } from "playwright-core";
 import { createBackend } from "./backend/server.js";
+import { phone } from "./phone.js";
 import { PERSON, seed } from "./seed.js";
 import { serve } from "./site.js";
 import { usedTexts } from "./texts.js";
@@ -25,7 +26,7 @@ const url = `http://127.0.0.1:${site.address().port}`;
 const browser = await chromium.launch({ channel: "chrome" });
 // The page about the developer is his own text, in English.
 const PATHS = [...readFileSync("src/routes.jsx", "utf8").matchAll(/"(\/[a-z]*)": \(\)/g)].map((x) => x[1]).filter((x) => x !== "/developer").concat("/no-such-page");
-const NAMES = /Spendly|Asha(?: Example)?|asha@example\.test|Pranay Kumar Vonamala|Français|Español|Deutsch|English|Excel|CSV|PDF|JPG|PNG|[CSI]?GST|Chrome|Edge|Safari|Android|Play Store|SIP|EMI|ELSS|LIC|NPS|HRA|80CCD|PPF|incometax\.gov\.in|Add to [Hh]ome [Ss]creen|Install|Swiggy|Supabase|Vercel|GitHub|\bPIN\b/g;
+const NAMES = /Spendly|Asha(?: Example)?|asha@example\.test|Pranay Kumar Vonamala|Français|Español|Deutsch|English|Excel|CSV|PDF|JPG|PNG|[CSI]?GST|Chrome|Edge|Safari|Android|Play Store|SIP|SMS|UPI|Allow restricted settings|EMI|ELSS|LIC|NPS|HRA|80CCD|PPF|incometax\.gov\.in|Add to [Hh]ome [Ss]creen|Install|Swiggy|Supabase|Vercel|GitHub|\bPIN\b/g;
 const ENTERED = [...readFileSync("dev/seed.js", "utf8").matchAll(/"([A-Z][A-Za-z ]+)"/g)].map((x) => x[1]).sort((a, b) => b.length - a.length); // what the made-up person wrote
 
 /** Runs in the page: every text a person can see or hear, and every place where something does not fit. */
@@ -97,6 +98,23 @@ async function language(code) {
       if (await form.count()) { await form.first().click(); await page.locator("dialog[open]").waitFor(); await check(page, `${path} form`); }
     }
   }));
+  // What only the Android app shows: the switch for payment notifications, and the list of those to check
+  const app = await open();
+  await app.addInitScript(phone, { allowed: false });
+  await app.goto(`${url}/settings`);
+  await app.locator(".switch", { hasText: texts["Read payment notifications"] }).click();
+  await app.locator("dialog[open]").waitFor();
+  await check(app, "/settings notices form");
+  await app.getByRole("button", { name: texts["Switch on"], exact: true }).click();
+  await app.locator("dialog").waitFor({ state: "detached" });
+  await app.evaluate(() => { sessionStorage.removeItem("allowed"); document.dispatchEvent(new Event("visibilitychange")); });
+  await app.getByText(texts["Your phone does not allow it yet."]).waitFor();
+  await check(app, "/settings notices");
+  await app.goto(`${url}/`);
+  await app.waitForSelector(".today");
+  await app.evaluate((at) => ["Your A/c XX1234 is debited for Rs 700.00. Avl Bal Rs 2,000", "Dear Customer, payment of INR 8,000 has been credited to your HDFC Bank Credit Card 4455"].forEach((text, i) => window.pretendNotice({ id: String(i), app: "sms", sms: true, title: "VM-HDFCBK", text, at: at + i })), Date.now() + 1000);
+  await app.getByText(texts["Money moved, not spent"]).waitFor();
+  await check(app, "/ notices");
   await context.close();
 }
 const queue = [...codes];

@@ -6,6 +6,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { chromium } from "playwright-core";
 import { addDays, addMonths, daysInMonth, monthOf } from "../src/lib/dates.js";
 import { createBackend } from "./backend/server.js";
+import { phone } from "./phone.js";
 import { PERSON, seed } from "./seed.js";
 import { serve } from "./site.js";
 
@@ -22,11 +23,12 @@ await new Promise((done) => site.listen(54391, "127.0.0.1", done));
 const url = "http://127.0.0.1:54391";
 let people = 0;
 
-async function open({ email = `p${++people}@example.test`, now, timezoneId = "Asia/Kolkata", serviceWorkers = "block", make = true, locale = "en-IN" } = {}) {
+async function open({ email = `p${++people}@example.test`, now, timezoneId = "Asia/Kolkata", serviceWorkers = "block", make = true, locale = "en-IN", android } = {}) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: "reduce", timezoneId, locale, serviceWorkers, acceptDownloads: true });
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
   page.failures = [];
+  if (android) await page.addInitScript(phone, android);
   page.on("pageerror", (e) => page.failures.push(e.message));
   if (now) await page.clock.setFixedTime(new Date(now));
   let id;
@@ -54,6 +56,35 @@ const now = new Date();
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(now);
 
 const parts = {
+  "the Android app turns payment notifications into entries, once each, and leaves the rest alone": async () => {
+    const at = now.getTime() + 1000;
+    const { page, sql, context, id } = await open({ android: { allowed: false } });
+    await backend.db.query("insert into expenses (user_id, amount, description, category, date) values ($1, 90, 'Tea with Ravi', 'Food', $2)", [id, addDays(today, -40)]); // knowing the name must not change the direction
+    await go(page, "/settings");
+    await page.getByText("Read payment notifications").click();
+    await see(page, "Codes, chats and all other apps are left out.");
+    await page.getByRole("button", { name: "Switch on" }).click();
+    await page.locator("dialog").waitFor({ state: "detached" });
+    await go(page, "/");
+    const send = (one) => page.evaluate((x) => window.pretendNotice(x), one);
+    const swiggy = { id: "1", app: "sms", sms: true, title: "VM-HDFCBK", text: "Rs.340.00 debited from A/c XX1234 to SWIGGY via UPI Ref 635912345678", at };
+    await send(swiggy);
+    await see(page, "Added from notifications: 1");
+    await send({ id: "2", app: "com.phonepe.app", title: "Paid ₹340", text: "Paid ₹340 to Swiggy", at: at + 5000 }); // the same payment
+    await send({ id: "3", app: "sms", sms: true, title: "VM-HDFCBK", text: "482913 is your OTP for a payment of Rs 340", at: at + 6000 });
+    await send(swiggy);
+    await send({ id: "4", app: "com.phonepe.app", title: "Payment Received", text: "Received ₹500 from Ravi Kumar", at: at + 7000 });
+    await see(page, "From your notifications");
+    await page.reload(); // what waits is still there
+    await see(page, "From your notifications");
+    assert.deepEqual(await sql("select amount::int a, category c, description d from expenses where user_id = $1 and amount <> 90"), [{ a: 340, c: "Food", d: "Swiggy" }]);
+    await page.getByLabel("Category of Ravi Kumar").selectOption("+Freelance");
+    await page.getByRole("button", { name: "Add 1 entry" }).click();
+    await see(page, "Entries added: 1");
+    await page.getByText("From your notifications").waitFor({ state: "detached" });
+    assert.deepEqual(await sql("select amount::int a, type t, description d from income where user_id = $1"), [{ a: 500, t: "Freelance", d: "Ravi Kumar" }]);
+    return [page, context];
+  },
   "a new person adds, changes, deletes and takes the delete back": async () => {
     const { page, sql, context } = await open();
     await see(page, "Nothing recorded yet");

@@ -61,21 +61,21 @@ function dayIn(text, today) {
   return today;
 }
 
-/** Null when the text is not a bank message at all, else { entry } or { skip: why }. */
-export function readMessage(raw, today) {
+/** Null when the text is not a bank message at all, else { entry } or { skip: why }. `payment` says that it surely is one. */
+export function readMessage(raw, today, payment = false) {
   const text = raw.replace(/\s+/g, " ").trim();
   // "credit card" and "debit card" say nothing about the direction.
   const plain = text.replace(/\b(credit|debit) (card|limit)/gi, "$2");
   // "Rs 15 + GST Rs 2.70" left the account as one sum.
   const amounts = [...plain.matchAll(MONEY)].filter((m) => !/\b(?:avl|avbl|avail(?:able)?|bal(?:ance)?|lmt|limit|total due|min(?:imum)? due)\b[^\d₹]{0,22}$/i.test(plain.slice(0, m.index)));
   const some = plain.search(MONEY) >= 0;
-  if (!BANK.test(plain)) return null;
+  if (!payment && !BANK.test(plain)) return null;
   if (!some) return /[x*]{2,}\s?\d{3,}/i.test(plain) ? { skip: "other" } : null; // a notice from the bank, without money
   const inn = plain.search(IN);
   const out = plain.search(OUT) >= 0 || inn >= 0 ? plain.search(OUT) : plain.search(MAYBE);
   const why = NOT.find(([, test]) => test.test(plain))?.[0];
   // A person's own words ("paid rs 500 for the card") have no account number, reference or balance.
-  if (plain.length < 70 && !/[x*]+\s?\d{3,}|\bcard (?:ending |no\.? ?)?\d{4}\b|\bupi (?:ref |transaction )|\bref\b|\brefno\b|\bupi[:/]|\bavl\b|\bdebited\b|\bcredited\b|\ba\/c\b|डेबिट|క్రెడిట్|డెబిట్/i.test(plain) && !why) return null;
+  if (!payment && plain.length < 70 && !/[x*]+\s?\d{3,}|\bcard (?:ending |no\.? ?)?\d{4}\b|\bupi (?:ref |transaction )|\bref\b|\brefno\b|\bupi[:/]|\bavl\b|\bdebited\b|\bcredited\b|\ba\/c\b|डेबिट|క్రెడిట్|డెబిట్/i.test(plain) && !why) return null;
   if (why) return { skip: why };
   if ((out < 0 && inn < 0) || !amounts.length) return { skip: "other" };
   const spent = !/\brefund/i.test(plain) && out >= 0 && (inn < 0 || out < inn);

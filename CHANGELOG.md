@@ -6,7 +6,7 @@ The first published version of the new Spendly, for the web and for Android 8 an
 
 - **Safe to spend today:** how much is left for the day after the budget, the bills and the subscriptions.
 - **Tell Spendly:** write or say `chai 20, auto 150, kal Swiggy 340` in English, Hindi, Telugu or a mix, and check the entries before they are saved.
-- **Bank messages:** share or paste one and get the entry to check. Spendly never reads your messages by itself.
+- **Bank messages:** share or paste one and get the entry to check. This app cannot read your messages by itself.
 - **Will my money last?** A forecast of the month, and an answer to whether a price fits.
 - **14 languages** on every page, nine of them Indian besides English.
 - **20 themes:** ten colours in light or dark, and ten 3D Live themes that move behind every page.

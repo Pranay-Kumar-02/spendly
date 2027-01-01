@@ -14,6 +14,7 @@ import { Ledger } from "../ui/Ledger.jsx";
 import { count, grow } from "../ui/motion.js";
 import { Outlook } from "../ui/Forecast.jsx";
 import { Talk } from "../ui/Talk.jsx";
+import { Caught } from "../ui/Caught.jsx";
 import { Empty, Meter, Page, Section } from "../ui/Page.jsx";
 
 m("{amount} is safe to spend today. {days} days are left this month.");
@@ -144,6 +145,7 @@ export default function Home() {
       <Balance all={all} />
       <Tip advice={advice} />
       <div className="actions"><button type="button" className="button mint" onClick={() => openAdd("expenses")}><Emoji>🛍️</Emoji>{t("Add Transaction")}</button><Link to="/budget" className="button lilac"><Emoji>🏦</Emoji>{t("Set Budget")}</Link></div>
+      <Caught />
       <Section icon="🎤" title={t("Tell Spendly")}><Talk /></Section>
       <MonthlyBudget day={day} />
       {categories.length > 0 && <Section title={t("Spending by Category")} side={<span className="soft small">{showMonth(month, t.locale)}</span>}><Ring rows={categories} /><RingNames rows={categories} limits={budget.limits} /></Section>}

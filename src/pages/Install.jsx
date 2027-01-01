@@ -25,7 +25,7 @@ export default function Install() {
       </Section>}
       <Section icon="💬" title={t("Add a payment from a bank message")}>
         <p>{apple ? t("Copy the message and paste it into Tell Spendly.") : t("Share the message, or select its text, and choose Spendly. You can also paste it into Tell Spendly.")}</p>
-        <p className="soft" style={{ marginTop: "0.375rem" }}>{t("Spendly never reads your messages by itself. It only sees what you give it, and reads it on your device.")}</p>
+        <p className="soft" style={{ marginTop: "0.375rem" }}>{t("Spendly reads payment notifications only if you switch that on in the Android app. Everything else it sees only when you give it, and it reads all of it on your device.")}</p>
       </Section>
       <Section icon="📡" title={t("What works without a connection")}>
         <ul className="points"><li>{t("Reading everything that was loaded before.")}</li><li>{t("Adding expenses and income. They are sent when you are online again.")}</li><li>{t("All calculators.")}</li></ul>

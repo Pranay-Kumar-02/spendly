@@ -34,6 +34,13 @@ android {
             }
         }
     }
+    // Two editions of the same app. "standard" is the one for everybody. "notices" can also be allowed to read payment
+    // notifications; Google Play Protect stops people from installing that one from a browser or a chat.
+    flavorDimensions = ["edition"]
+    productFlavors {
+        standard { dimension "edition" }
+        notices { dimension "edition" }
+    }
     buildTypes {
         release {
             if (keyFile) signingConfig signingConfigs.release

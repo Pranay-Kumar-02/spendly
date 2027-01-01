@@ -1,6 +1,6 @@
 // "chai 20, auto 150, kal Swiggy 340" becomes entries to check: rules read the amount and the day, the
 // model picks the category, and what the person saved before comes first.
-import { readMessages } from "./message.js";
+import { readMessage, readMessages } from "./message.js";
 import { read } from "./read.js";
 import { withLesson } from "./learn.js";
 
@@ -20,17 +20,23 @@ function category(words, { sort, lesson }, income) {
     const other = income ? "+Other" : "Other";
     first = all >= 0.3 ? side.map((c) => ({ ...c, chance: c.chance / all })) : [{ label: other, chance: 0.3 }, ...side.filter((c) => c.label !== other)];
   }
-  const chances = first.length && lesson ? withLesson(first, words, lesson, sort) : first;
+  const chances = first.length && lesson ? withLesson(first, words, lesson, sort, income) : first;
   const best = chances[0] ?? { label: income ? "+Other" : "Other", chance: 0 };
   const sure = best.chance >= SURE;
   // `ideas` are the next best guesses, for one tap.
-  return { label: best.label, sure, learned: Boolean(best.learned), ideas: sure ? [] : chances.slice(1).filter((c) => c.chance >= 0.12 && c.label.startsWith("+") === best.label.startsWith("+")).slice(0, 3).map((c) => c.label) };
+  return { label: best.label, sure, learned: Boolean(best.learned), ...(best.partly && { partly: true }), ideas: sure ? [] : chances.slice(1).filter((c) => c.chance >= 0.12 && c.label.startsWith("+") === best.label.startsWith("+")).slice(0, 3).map((c) => c.label) };
 }
 
 export const understand = (text, { today, ...ai }) => read(text, today).map(({ words, ...entry }) => ({ ...entry, ...category(words, ai) }));
 
+const filed = ({ income, refund, ...entry }, ai) => ({ ...entry, ...(refund ? { label: "+Other", sure: true, learned: false, ideas: [] } : category(entry.description, ai, income)) });
 /** A shared or pasted bank message. Null when the text is something else. */
 export function understandMessages(text, { today, ...ai }) {
   const found = readMessages(text, today);
-  return found && { skipped: found.skipped, entries: found.entries.map(({ income, refund, ...entry }) => ({ ...entry, ...(refund ? { label: "+Other", sure: true, learned: false, ideas: [] } : category(entry.description, ai, income)) })) };
+  return found && { skipped: found.skipped, entries: found.entries.map((entry) => filed(entry, ai)) };
+}
+/** One notification of a bank, a payment app or an SMS. Null when it is no finished payment. */
+export function understandNotice(text, { today, payment, ...ai }) {
+  const entry = readMessage(text, today, payment)?.entry;
+  return entry ? filed(entry, ai) : null;
 }

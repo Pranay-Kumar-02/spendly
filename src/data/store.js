@@ -167,7 +167,7 @@ export function createStore(client, { storedUser = () => null } = {}) {
         return { waiting: true, row: waiting };
       }
     },
-    /** Adds expenses and income in one go: [{ table, values }]. Says what was stored, what waits, and which failed. */
+    /** Adds expenses and income in one go: [{ table, values, id }]. With the same id again, nothing is added twice. Says what was stored, what waits, and which failed. */
     async addTogether(list) {
       const calls = need();
       const mine = visit;
@@ -175,7 +175,7 @@ export function createStore(client, { storedUser = () => null } = {}) {
       for (const table of ["expenses", "income"]) {
         const part = list.map((x, at) => ({ ...x, at })).filter((x) => x.table === table);
         if (!part.length) continue;
-        const rows = part.map(({ values }) => ({ ...values, client_id: crypto.randomUUID() }));
+        const rows = part.map(({ values, id }) => ({ ...values, client_id: id || crypto.randomUUID() }));
         const wanted = new Set(rows.map((r) => r.client_id));
         const put = (added) => setRows(table, (old) => [...added, ...old.filter((r) => !wanted.has(r.client_id))]);
         try {
