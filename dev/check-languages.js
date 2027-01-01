@@ -27,7 +27,7 @@ const url = `http://127.0.0.1:${site.address().port}`;
 const browser = await chromium.launch({ channel: "chrome" });
 // The page about the developer is his own text, in English.
 const PATHS = [...readFileSync("src/routes.jsx", "utf8").matchAll(/"(\/[a-z]*)": \(\)/g)].map((x) => x[1]).filter((x) => x !== "/developer").concat("/no-such-page");
-const NAMES = /Spendly|Asha(?: Example)?|asha@example\.test|Pranay Kumar Vonamala|Français|Español|Deutsch|English|Excel|CSV|PDF|JPG|PNG|[CSI]?GST|Chrome|Edge|Safari|Android|Play Store|SIP|SMS|UPI|Allow restricted settings|EMI|ELSS|LIC|NPS|HRA|PAN|80CCD|PPF|incometax\.gov\.in|Add to [Hh]ome [Ss]creen|Install|Swiggy|Supabase|Vercel|GitHub|\bPIN\b|(?:name|asha)@bank/g;
+const NAMES = /Spendly|Asha(?: Example)?|asha@example\.test|Pranay Kumar Vonamala|Français|Español|Deutsch|English|Excel|CSV|PDF|JPG|PNG|[CSI]?GST|Chrome|Edge|Safari|Android|Play Store|SIP|SMS|UPI|Allow restricted settings|EMI|CTC|ELSS|LIC|NPS|HRA|PAN|80CCD|PPF|incometax\.gov\.in|Add to [Hh]ome [Ss]creen|Install|Swiggy|Supabase|Vercel|GitHub|\bPIN\b|(?:name|asha)@bank/g;
 const ENTERED = [...readFileSync("dev/seed.js", "utf8").matchAll(/"([A-Z][A-Za-z ]+)"/g)].map((x) => x[1]).sort((a, b) => b.length - a.length); // what the made-up person wrote
 
 /** Runs in the page: every text a person can see or hear, and every place where something does not fit. */
@@ -280,6 +280,37 @@ async function language(code) {
   await check(more, "/deposits monthly");
   await more.locator(".main .with-end input").first().fill("50");
   await check(more, "/deposits mistake");
+  // The calculators with mistakes, and a plan for a card and a loan
+  await more.goto(`${url}/salary`);
+  await more.locator(".main .with-unit input").nth(1).fill("50000");
+  await more.locator(".main select").selectOption("limit");
+  await more.locator(".main .with-unit input").nth(3).fill("900");
+  await check(more, "/salary bonus");
+  await more.locator(".main .with-unit input").nth(2).fill("9000");
+  await more.locator(".main .error").waitFor();
+  await check(more, "/salary mistake");
+  await more.goto(`${url}/emi`);
+  for (const [price, name] of [["30235", "even"], ["40000", "cheaper"], ["100", "mistake"]]) { await more.locator(".main .with-unit input").first().fill(price); await check(more, `/emi ${name}`); }
+  await more.goto(`${url}/chit`);
+  await more.locator(".main .with-end input").nth(1).fill("1");
+  await check(more, "/chit first");
+  await more.locator(".main .with-end input").nth(1).fill("99");
+  await more.locator(".main .error").waitFor();
+  await check(more, "/chit mistake");
+  await more.goto(`${url}/debts`);
+  const owe = async (open, values) => { await open.click(); for (const [name, value] of Object.entries(values)) await more.locator(`dialog[open] input[name=${name}]`).fill(value); await more.locator("dialog[open] button[type=submit]").click(); await more.locator("dialog[open]").waitFor({ state: "detached" }); };
+  await owe(more.locator(".main .lines .button").first(), { rate: "42", pay: "2500" });
+  await owe(more.locator(".actions .main-action"), { name: "Ravi", left: "90000", rate: "12", pay: "600" });
+  await check(more, "/debts endless");
+  await more.locator(".main .with-unit input").fill("4000");
+  await more.locator(".today").waitFor();
+  await check(more, "/debts plan");
+  await more.getByRole("tab").nth(1).click();
+  await check(more, "/debts small");
+  await more.locator(".actions .main-action").click();
+  await more.locator("dialog[open] button[type=submit]").click();
+  await more.locator("dialog[open] .error").first().waitFor();
+  await check(more, "/debts form");
   // Everything that can be found, a group with a payment that was for some of them, and a goal for quiet days
   await more.goto(`${url}/more`);
   const box = more.locator("input[type=search]");

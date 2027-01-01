@@ -78,6 +78,9 @@ The Android app from the file says when a newer version is ready.
 - **Needs, wants and savings:** how much of the month's income went where, compared with a simple plan like 50/30/20. You decide what is a need.
 - **What habits cost:** tea, cabs and other small things bought again and again, what they come to in a year, and what stays when you cut one.
 - **FD and RD calculator:** what a deposit pays at the end, and what is left after tax.
+- **In-hand salary:** from the yearly package in an offer letter to what reaches the bank each month.
+- **No-cost EMI check and chit fund:** what they really cost or bring, as a yearly interest rate.
+- **Get out of debt:** cards and loans in one plan, with what to pay first and the month in which you are free.
 - **Renewals and warranties:** insurance, pollution certificate, licence, warranty or fixed deposit, with a reminder before it ends.
 - **Story of the month:** a few cards to swipe through when a month is over. You can share it as a picture, with or without amounts.
 - **Calculators:** loan and EMI, SIP, GST, and income tax for both regimes.
@@ -153,7 +156,7 @@ To use your own Supabase project, run the files in `supabase/migrations` in its 
 ```
 npm run lint
 npm test              # sums, dates, tax, database rules, offline queue, advice
-npm run check:use     # uses the site in Chrome like a person: 68 tasks from start to end
+npm run check:use     # uses the site in Chrome like a person: 71 tasks from start to end
 npm run check:languages  # every page and form in 13 languages on a very small phone
 npm run check:pages   # opens every page in four sizes and looks for errors and hard to read text
 ```
