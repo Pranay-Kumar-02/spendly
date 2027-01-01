@@ -679,6 +679,82 @@ const parts = {
     await see(page, "₹4,520 spent");
     return [page, context];
   },
+  "two people share a family budget, each on their own phone, and see nothing else of each other": async () => {
+    const asha = await open();
+    const ravi = await open();
+    const [a, r] = [asha.page, ravi.page];
+    await asha.sql("insert into expenses (user_id, amount, description, category, date) values ($1, 300, 'Vegetables', 'Groceries', $2), ($1, 5000, 'A secret gift', 'Shopping', $2)", [asha.id, today]);
+    await go(a, "/family");
+    await see(a, "One budget for the family");
+    await a.getByRole("button", { name: "Start a family budget" }).click();
+    await a.getByLabel("Name of the family budget").fill("Our home");
+    await a.getByLabel("Budget for a month").fill("10000");
+    assert.equal(await a.getByLabel("Your name for the others").inputValue(), "Asha Example");
+    await a.getByLabel("Your name for the others").fill("Asha");
+    await a.locator("dialog button[type=submit]").click();
+    await see(a, "You are alone here so far.");
+    await a.getByRole("button", { name: "Invite somebody" }).click();
+    await a.getByRole("button", { name: "Make a new code" }).click();
+    const code = await a.locator(".code").textContent();
+    assert.match(code, /^[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$/);
+    await a.keyboard.press("Escape");
+    // Ravi mistypes it first
+    await go(r, "/family");
+    await r.getByRole("button", { name: "I have a code" }).click();
+    await r.getByLabel("Code", { exact: true }).fill("0000-0000-0000");
+    await r.getByLabel("Your name for the others").fill("Ravi");
+    await r.locator("dialog button[type=submit]").click();
+    await see(r, "This code is wrong or too old");
+    await r.getByLabel("Code", { exact: true }).fill(code.toLowerCase());
+    await r.locator("dialog button[type=submit]").click();
+    await r.getByRole("heading", { name: "Who spent what" }).waitFor();
+    assert.equal(await r.getByRole("button", { name: "Invite somebody" }).count(), 0); // only the owner
+    // Asha shares one of her two expenses, and food from now on
+    await a.reload();
+    await a.getByRole("button", { name: "Choose expenses" }).click();
+    await a.locator(".pick .row", { hasText: "Vegetables" }).click();
+    await a.getByRole("button", { name: "Save • ₹300" }).click();
+    await see(a, "₹300 spent");
+    await r.getByRole("heading", { name: "Share by itself" }).locator("..").getByRole("button", { name: "Choose" }).click();
+    await r.locator(".pick .row.what", { hasText: "Food" }).click();
+    await r.locator("dialog button[type=submit]").click();
+    await r.locator("dialog").waitFor({ state: "detached" });
+    // The form follows the category until Ravi says something else
+    await r.getByRole("button", { name: "Add expense or income" }).click();
+    const counts = r.locator("dialog").getByLabel("Counts for");
+    assert.equal(await counts.locator("option:checked").textContent(), "🏡 Our home");
+    await r.locator("dialog").getByLabel("Category").selectOption("Health");
+    assert.equal(await counts.locator("option:checked").textContent(), "Only me");
+    await r.locator("dialog").getByLabel("Category").selectOption("Food");
+    await r.getByLabel("Amount").fill("200");
+    await r.locator("dialog button[type=submit]").click();
+    await see(r, "₹500 spent");
+    await r.reload();
+    await see(r, "Vegetables");
+    assert.equal(await r.getByText("A secret gift").count(), 0);
+    assert.equal(await r.getByText(asha.email).count(), 0);
+    await go(a, "/");
+    await see(a, "Our home");
+    await see(a, "₹500 spent");
+    await go(a, "/expenses");
+    await see(a, "A secret gift"); // her own list has her own entries
+    assert.equal(await a.getByText("₹200", { exact: true }).count(), 0);
+    // Taken out: neither sees the other's any more
+    await go(a, "/family");
+    await a.getByRole("button", { name: "Take Ravi out" }).click();
+    await a.getByRole("button", { name: "Take out", exact: true }).click();
+    await see(a, "₹300 spent");
+    await go(r, "/family");
+    await see(r, "One budget for the family");
+    assert.deepEqual(await ravi.sql("select amount::int a, family_id f from expenses where user_id = $1"), [{ a: 200, f: null }]);
+    await a.getByRole("button", { name: "Leave the family budget" }).click();
+    await a.getByRole("button", { name: "Leave", exact: true }).click();
+    await see(a, "One budget for the family");
+    assert.deepEqual(await asha.sql("select count(*)::int n from families", []), [{ n: 0 }]);
+    assert.deepEqual(r.failures, []);
+    await ravi.context.close();
+    return [a, asha.context];
+  },
   "milk and a maid: the days off are left out, paying adds an expense, and all of it can be taken back": async () => {
     const { page, sql, context } = await open({ now: "2026-12-10T10:00:00+05:30" });
     const form = page.locator("dialog");

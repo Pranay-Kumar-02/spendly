@@ -37,6 +37,61 @@ afterEach(async () => { stop?.(); await forgetAll(); });
 
 const food = (amount, date = today()) => ({ amount, date, category: "Food", description: "" });
 
+describe("a family budget", () => {
+  const month = today().slice(0, 7);
+  const two = async () => {
+    const asha = await person();
+    const ravi = await person();
+    await asha.add.family("family_create", { family_name: "Home", person: "Asha", monthly: 1000 });
+    const { code } = await asha.add.family("family_invite");
+    await ravi.add.family("family_join", { invite: code, person: "Ravi" });
+    return { asha, ravi };
+  };
+  it("shares the chosen categories by itself, and nothing that was bought before", async () => {
+    const { asha, ravi } = await two();
+    await ravi.add.family("family_share", { names: ["Food"] });
+    const { id } = ravi.store.get().family;
+    expect((await ravi.add.addEntry("expenses", food(40))).row.family_id).toBe(id);
+    expect((await ravi.add.addEntry("expenses", { ...food(5), family_id: null })).row.family_id).toBe(null); // the person's own word counts more
+    expect((await ravi.add.addEntry("expenses", { ...food(9), category: "Health" })).row.family_id).toBe(null);
+    expect((await ravi.add.addEntry("expenses", food(8, addDays(today(), -40)))).row.family_id).toBe(null);
+    await ravi.add.addTogether([{ table: "expenses", values: food(60) }, { table: "expenses", values: { ...food(3), category: "Rent" } }, { table: "income", values: { amount: 1, type: "Salary", date: today() } }]);
+    expect((await asha.add.familyMonth(month)).map((r) => r.amount).sort()).toEqual([40, 60]);
+    await asha.add.refresh();
+    expect(asha.store.get().family.members.map((x) => x.name)).toEqual(["Asha", "Ravi"]);
+    expect(asha.store.get().rows.expenses).toEqual([]); // the others' expenses are not one's own
+  });
+  it("sends what waited, also when the person was taken out in the meantime", async () => {
+    const { asha, ravi } = await two();
+    await ravi.add.family("family_share", { names: ["Food"] });
+    backend.setDown(true);
+    await ravi.add.addEntry("expenses", food(40));
+    expect(ravi.store.get().rows.expenses[0].family_id).toBe(ravi.store.get().family.id);
+    backend.setDown(false);
+    await asha.add.refresh();
+    await asha.add.family("family_leave", { member: asha.store.get().family.members.find((x) => !x.me).id });
+    await ravi.add.refresh();
+    expect(ravi.store.get().family).toBe(null);
+    expect(ravi.store.get().rows.expenses).toMatchObject([{ amount: 40, family_id: null }]);
+    expect(ravi.store.get().rows.expenses[0].waiting).toBeUndefined();
+  });
+  it("keeps the family in the copy for offline, and works with a database that has no families yet", async () => {
+    const { asha } = await two();
+    expect((await kept(`copy:${asha.id}`)).family.name).toBe("Home");
+    await backend.db.exec("alter function my_family() rename to not_yet");
+    try {
+      await asha.add.refresh();
+      expect(asha.store.get()).toMatchObject({ status: "ready", stale: false, family: false });
+    } finally { await backend.db.exec("alter function not_yet() rename to my_family"); }
+  });
+  it("takes a family out of a backup for somebody else", async () => {
+    const { asha, ravi } = await two();
+    await asha.add.addEntry("expenses", { ...food(70), family_id: asha.store.get().family.id });
+    const file = readBackup(makeBackup(asha.store.get(), "2"), TABLES);
+    expect(file.rows.expenses[0].family_id).toBe(asha.store.get().family.id);
+    expect((await missing(file, ravi.store.get())).rows.expenses[0].family_id).toBeUndefined();
+  });
+});
 describe("saving", () => {
   it("starts empty, with no invented budget", async () => {
     const { store } = await person();
@@ -352,7 +407,7 @@ describe("loading", () => {
     const { add } = await person();
     backend.log.length = 0;
     await add.refresh();
-    expect(backend.log.length).toBeLessThanOrEqual(19);
+    expect(backend.log.length).toBeLessThanOrEqual(20);
   });
 });
 

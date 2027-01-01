@@ -4,7 +4,7 @@ import { createBackend } from "../dev/backend/server.js";
 
 const A = "11111111-1111-4111-8111-111111111111";
 const B = "22222222-2222-4222-8222-222222222222";
-const files = ["../supabase/migrations/20261225120000_spendly.sql", "../supabase/migrations/20261226150000_delete_account.sql", "../supabase/migrations/20261227180000_shares.sql", "../supabase/migrations/20261228120000_accounts.sql", "../supabase/migrations/20261228150000_trips.sql", "../supabase/migrations/20261228160000_trials.sql", "../supabase/migrations/20261228180000_helpers.sql", "../supabase/migrations/20261228190000_vehicles.sql", "../supabase/migrations/20261228200000_renewals.sql", "../supabase/migrations/20261228210000_shopping.sql", "../supabase/migrations/20261228220000_wishes.sql", "./data/first-version.sql", "./data/live-version.sql"];
+const files = ["../supabase/migrations/20261225120000_spendly.sql", "../supabase/migrations/20261226150000_delete_account.sql", "../supabase/migrations/20261227180000_shares.sql", "../supabase/migrations/20261228120000_accounts.sql", "../supabase/migrations/20261228150000_trips.sql", "../supabase/migrations/20261228160000_trials.sql", "../supabase/migrations/20261228180000_helpers.sql", "../supabase/migrations/20261228190000_vehicles.sql", "../supabase/migrations/20261228200000_renewals.sql", "../supabase/migrations/20261228210000_shopping.sql", "../supabase/migrations/20261228220000_wishes.sql", "../supabase/migrations/20270101120000_family.sql", "./data/first-version.sql", "./data/live-version.sql"];
 let migration;
 let shares;
 let accounts;
@@ -132,10 +132,11 @@ ${old}\n${migration}\n${migration}` }); // twice on purpose
     it("deletes an account with everything in it, and nothing of anybody else", async () => {
       const tables = (await db.query("select conrelid::regclass::text t, attname o from pg_constraint join pg_attribute on attrelid = conrelid and attnum = conkey[1] where contype = 'f' and confrelid = 'auth.users'::regclass order by 1")).rows;
       const all = (await db.query("select tablename t from pg_tables where schemaname = 'public' order by 1")).rows.map((x) => x.t);
-      expect(tables.map((x) => x.t)).toEqual(all.filter((t) => kind.startsWith("live") || !["loans", "sip"].includes(t)));
+      expect(tables.map((x) => x.t)).toEqual(all.filter((t) => t !== "families" && (kind.startsWith("live") || !["loans", "sip"].includes(t)))); // a family is nobody's own, and goes with its last member
       if (kind.startsWith("live")) for (const who of [A, B]) await db.query("insert into loans (user_id, name) values ($1, 'Old loan')", [who]).then(() => db.query("insert into sip (user_id, name) values ($1, 'Old plan')", [who]));
       for (const table of ["settings", "budgets"]) await db.query(`insert into ${table} (id) values ($1) on conflict do nothing`, [A]);
       await db.query("insert into networth (user_id) values ($1)", [A]);
+      await as(db, A, (tx) => tx.query("select family_create('Ours', 'Asha', 0)"));
       const count = async (who) => Promise.all(tables.map(async ({ t, o }) => (await db.query(`select count(*)::int n from ${t} where ${o} = $1`, [who])).rows[0].n));
       const others = await count(B);
       expect((await count(A)).reduce((a, b) => a + b)).toBeGreaterThan(4);
@@ -143,6 +144,7 @@ ${old}\n${migration}\n${migration}` }); // twice on purpose
       await as(db, A, (tx) => tx.query("select delete_account()"));
       expect(await count(A)).toEqual(tables.map(() => 0));
       expect(await count(B)).toEqual(others);
+      expect((await db.query("select count(*)::int n from families")).rows).toEqual([{ n: 0 }]);
       expect(others.filter((n) => n > 0).length).toBeGreaterThanOrEqual(10);
       expect((await db.query("select email from auth.users")).rows).toEqual([{ email: "b@example.test" }]);
       // A device that is still signed in cannot save anything for the account that is gone.

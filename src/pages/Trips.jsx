@@ -2,15 +2,14 @@ import { useMemo, useState } from "react";
 import { actions, useRows } from "../data/index.js";
 import { addDays, daysBetween, showDay, today } from "../lib/dates.js";
 import { shareText } from "../lib/files.js";
-import { rupees, total } from "../lib/money.js";
+import { rupees } from "../lib/money.js";
 import { costs, inOrder, likely, maybe } from "../lib/trips.js";
 import { m, useT } from "../i18n/index.js";
 import { removeRow } from "../ui/EntryDialog.jsx";
-import { Dialog } from "../ui/Dialog.jsx";
 import { Emoji, Tile, emojiOf } from "../ui/emoji.jsx";
 import { FormDialog } from "../ui/Form.jsx";
 import { Empty, Page, Tools } from "../ui/Page.jsx";
-import { say } from "../ui/say.js";
+import { PickExpenses } from "../ui/Pick.jsx";
 import { toast } from "../ui/toast.jsx";
 import { TripMoney } from "../ui/Trip.jsx";
 
@@ -28,28 +27,8 @@ function Choose({ trip, onClose }) {
   const expenses = useRows("expenses");
   const trips = useRows("trips");
   const [list] = useState(() => maybe(trip, expenses, trips));
-  const [on, setOn] = useState(() => new Set(likely(trip, list)));
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState("");
-  const turn = (id) => { const next = new Set(on); if (!next.delete(id)) next.add(id); setOn(next); };
-  const save = async (event) => {
-    event.preventDefault();
-    setBusy(true);
-    try {
-      await actions.pack(trip.id, list.filter((r) => on.has(r.id) && r.trip_id !== trip.id).map((r) => r.id), list.filter((r) => !on.has(r.id) && r.trip_id === trip.id).map((r) => r.id));
-      onClose();
-    } catch (error) { setProblem(say(error)); setBusy(false); }
-  };
-  return (
-    <Dialog title={trip.name} onClose={onClose}>
-      <form className="form" onSubmit={save}>
-        <p>{list.length ? t("Tick what belongs to it.") : t("No expenses were found around these days.")}</p>
-        {list.length > 0 && <ul className="lines pick">{list.map((r) => <li key={r.id}><label className="row"><input type="checkbox" checked={on.has(r.id)} onChange={() => turn(r.id)} /><Tile of={r.category} /><span className="what"><strong>{r.description || t(r.category || "Other")}</strong><small>{showDay(r.date, t.locale, SHORT)}</small></span><span className="amount num">{rupees(r.amount)}</span></label></li>)}</ul>}
-        {problem && <p className="form-error" role="alert">{problem}</p>}
-        <div className="ends"><button type="button" className="button quiet" onClick={onClose}>{t("Cancel")}</button>{list.length > 0 && <button type="submit" className="button main-action" disabled={busy}>{busy ? t("Saving…") : <>{t("Save")} • <bdi>{rupees(total(list.filter((r) => on.has(r.id))))}</bdi></>}</button>}</div>
-      </form>
-    </Dialog>
-  );
+  return <PickExpenses title={trip.name} intro={t("Tick what belongs to it.")} none={t("No expenses were found around these days.")} list={list} start={likely(trip, list)} onClose={onClose}
+    onSave={(on) => actions.pack(trip.id, list.filter((r) => on.has(r.id) && r.trip_id !== trip.id).map((r) => r.id), list.filter((r) => !on.has(r.id) && r.trip_id === trip.id).map((r) => r.id))} />;
 }
 
 export default function Trips() {

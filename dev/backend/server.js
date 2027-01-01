@@ -170,6 +170,8 @@ export async function createBackend({ schema, latency = 0 } = {}) {
 
     if (table.startsWith("rpc/")) {
       const args = Object.keys(body || {});
+      const known = await db.query("select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = $1", [table.slice(4)]);
+      if (!known.rows.length) throw new ApiError(404, `Could not find the function public.${table.slice(4)} in the schema cache`, "PGRST202");
       const call = `select public.${name(table.slice(4))}(${args.map((a, i) => `${name(a)} => $${i + 1}`)}) as value`;
       return { data: await asUser((tx) => tx.query(call, args.map((a) => body[a])).then((x) => x.rows[0].value)) };
     }

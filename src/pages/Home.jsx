@@ -22,6 +22,7 @@ import { LastWeek } from "../ui/LastWeek.jsx";
 import { ChooseHome, Favourites, useHome } from "../ui/Mine.jsx";
 import { QuietNow } from "../ui/Quiet.jsx";
 import { LastMonth, ThisYear } from "../ui/Story.jsx";
+import { FamilyNow } from "../ui/Family.jsx";
 import { TripNow } from "../ui/Trip.jsx";
 import { HelpersToday } from "../ui/Helpers.jsx";
 import { justPaid } from "../lib/payday.js";
@@ -203,6 +204,7 @@ export default function Home() {
       {on("talk") && <Section icon="🎤" title={t("Tell Spendly")} side={<button type="button" className="button small" onClick={() => openAdd("expenses")}><Emoji>📷</Emoji> {t("Scan a bill")}</button>}><Talk /></Section>}
       <NewSalary day={day} />
       {on("trip") && <TripNow day={day} />}
+      {on("family") && <FamilyNow day={day} />}
       {on("helpers") && <HelpersToday day={day} />}
       {on("shopping") && <ToBuy />}
       {on("story") && +day.slice(8) <= 7 && <LastMonth month={addMonths(month, -1)} day={day} />}

@@ -6,7 +6,7 @@ const PAGE = 1000; // the most rows Supabase returns at once
 
 export const TABLES = {
   // `newer` are columns that came later, the last one last; those that came together stand together. While the database does not have them yet, the app works without them.
-  expenses: { columns: "id,amount,category,description,date,client_id,subscription_id,created_at", newer: ["account_id", "trip_id", "vehicle_id,odometer,litres,full_tank"], order: "date" },
+  expenses: { columns: "id,amount,category,description,date,client_id,subscription_id,created_at", newer: ["account_id", "trip_id", "vehicle_id,odometer,litres,full_tank", "family_id"], order: "date" },
   income: { columns: "id,amount,type,description,date,client_id,created_at", newer: ["account_id"], order: "date" },
   goals: { columns: "id,name,target,saved,deadline,created_at", order: "created_at" },
   bills: { columns: "id,name,amount,due_date,category,is_paid,created_at", order: "created_at" },
@@ -137,6 +137,9 @@ export function makeApi(client, userId) {
       await ask(from("budgets").delete().eq("id", userId));
     },
     deleteAccount: () => ask(client.rpc("delete_account")),
+    /** The family of this person after one of the steps in the database, null without one, and false when the database does not know families yet. */
+    family: (step = "my_family", args) => ask(client.rpc(step, args)).then((x) => x && { ...x, budget: Number(x.budget) || 0, since: toDay(x.joined_at) }, (error) => { if (error.kind === "setup" && step === "my_family") return false; throw error; }),
+    familyExpenses: async (first, last) => (await ask(client.rpc("family_expenses", { first_day: first, last_day: last }))).map(tidy),
     postDue: (today) => ask(client.rpc("post_due_subscriptions", { today })),
   };
 }

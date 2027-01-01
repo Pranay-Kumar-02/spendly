@@ -460,3 +460,4 @@ input[type="checkbox"]:not([role]) { width: 1.25rem; height: 1.25rem; accent-col
 .several { position: sticky; z-index: 5; top: calc(var(--top) + var(--safe-top) + 8px); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--menu); box-shadow: var(--shadow-lg); }
 .several > strong { flex: 1; min-width: 0; font-size: 0.875rem; } .several > .row-actions { flex: 1 1 100%; margin-top: 0; }
 .welcome { display: grid; gap: 14px; } .welcome h3 { font-size: 1rem; font-weight: 700; outline: none; } .welcome .pick .tile { width: 36px; height: 36px; font-size: 1.125rem; } .welcome .pick > .row { padding-block: 5px; }
+.form > .code { font-size: 1.75rem; font-weight: 800; letter-spacing: 0.04em; text-align: center; user-select: all; }
