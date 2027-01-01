@@ -36,7 +36,7 @@ async function open({ email = `p${++people}@example.test`, now, timezoneId = "As
   if (now) await page.clock.setFixedTime(new Date(now));
   let id;
   if (make) {
-    const r = await fetch(`${base}/auth/v1/signup`, { method: "POST", body: JSON.stringify({ email, password: PERSON.password, data: { display_name: "Asha Example" } }) });
+    const r = await fetch(`${base}/auth/v1/signup`, { method: "POST", headers: { "x-confirmed": "1" }, body: JSON.stringify({ email, password: PERSON.password, data: { display_name: "Asha Example" } }) });
     id = (await r.json()).user.id;
   }
   await page.goto(`${url}/login`);
@@ -1111,7 +1111,7 @@ const parts = {
     await page.getByLabel("What did you spend or receive?").fill("Rs.340.00 debited from A/c XX1234 to SWIGGY via UPI Ref 635912345678. Avl Bal Rs 7,111.50");
     await see(page, "Balance ₹7,111.50");
     await page.getByRole("button", { name: "Add 1 entry" }).click();
-    await see(page, "₹7,111.50");
+    await see(page, "Entries added: 1"); // the amount alone is on the page before it is saved
     await go(page, "/accounts");
     await see(page, "₹9,611.50");
     const [bank] = await sql("select balance::float b from accounts where user_id = $1 and tail = '1234'");
@@ -1718,32 +1718,62 @@ const parts = {
     for (const tab of ["Weekly", "Yearly", "Dates", "Balance", "Health"]) { await page.getByRole("tab", { name: tab }).click(); await page.waitForSelector(".figures, .today, .score"); }
     return [page, context];
   },
-  "a person can sign up, and set a new password from the link in the email": async () => {
+  "an account needs the code from the email, and a forgotten password too": async () => {
+    const email = "new@example.test";
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce", serviceWorkers: "block" });
     const page = await context.newPage();
     page.setDefaultTimeout(8000);
     page.failures = [];
     page.on("pageerror", (e) => page.failures.push(e.message));
+    const press = (name) => page.getByRole("button", { name, exact: true }).click();
+    const code = page.getByLabel("Code from the email");
     await page.goto(`${url}/login`);
     await page.getByRole("tab", { name: "Create account" }).click();
     await page.getByLabel("Your name").fill("New Person");
-    await page.getByLabel("Email").fill("new@example.test");
+    await page.getByLabel("Email").fill("new@example");
     await page.getByLabel("Password").fill("short");
-    await page.getByRole("button", { name: "Create account" }).click();
+    await page.locator("form button[type=submit]").click();
+    await see(page, "Check the email address.");
+    await page.getByLabel("Email").fill("new@gmial.com");
+    await see(page, "Did you mean new@gmail.com?");
+    await press("Yes, change it");
+    assert.equal(await page.getByLabel("Email").inputValue(), "new@gmail.com");
+    await page.getByLabel("Email").fill(email);
+    await page.locator("form button[type=submit]").click();
     await see(page, "Use at least 8 characters");
+    await fetch(`${base}/auth/v1/signup`, { method: "POST", body: JSON.stringify({ email, password: "typed-by-a-stranger" }) });
     await page.getByLabel("Password").fill("made-up-password-1");
-    await page.getByRole("button", { name: "Create account" }).click();
-    await see(page, "New");
+    await page.locator("form button[type=submit]").click();
+    await see(page, `A code was sent to ${email}`);
+    assert.ok(await page.getByRole("button", { name: /^New code in \d+ s$/ }).isDisabled());
+    await page.goto(`${url}/expenses`); // the account exists, but nobody is in without the code
+    await code.waitFor(); // and the phone may close Spendly while the person reads the email
+    await page.getByLabel("Password").fill("made-up-password-1"); // not known any more after that, so it is asked for
+    const right = backend.codeFor(email);
+    await code.fill(right === "111111" ? "222222" : "111111");
+    await page.locator("form button[type=submit]").click();
+    await see(page, "The code is wrong or too old.");
+    await code.fill(`${right.slice(0, 3)} ${right.slice(3)}`);
+    await page.locator("form button[type=submit]").click();
     await page.waitForSelector(".today");
-    const session = await page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.endsWith("-auth-token")))));
-    await page.evaluate(() => localStorage.clear());
-    await page.goto("about:blank");
-    await page.goto(`${url}/login#access_token=${session.access_token}&refresh_token=${session.refresh_token}&expires_in=3600&token_type=bearer&type=recovery`);
+    assert.equal(await page.evaluate(() => localStorage.getItem("spendly-code")), null);
+    const signIn = (password) => fetch(`${base}/auth/v1/token?grant_type=password`, { method: "POST", body: JSON.stringify({ email, password }) }).then((r) => r.status);
+    assert.deepEqual([await signIn("made-up-password-1"), await signIn("typed-by-a-stranger")], [200, 400]); // the owner of the mailbox decides
+
+    await go(page, "/settings");
+    await page.locator(".sign-out").click();
+    await page.locator("dialog").getByRole("button", { name: "Sign out" }).click();
+    await page.getByRole("button", { name: "Forgot your password?" }).click();
+    await page.getByLabel("Email").fill(email);
+    await page.locator("form button[type=submit]").click();
+    await see(page, `If ${email} has an account, a code`);
+    await code.fill(backend.codeFor(email));
+    await page.locator("form button[type=submit]").click();
     await page.getByLabel("New password").fill("another-made-up-2");
     await page.getByRole("button", { name: "Save password" }).click();
     await see(page, "Password changed");
     await page.waitForSelector(".today");
-    const r = await fetch(`${base}/auth/v1/token?grant_type=password`, { method: "POST", body: JSON.stringify({ email: "new@example.test", password: "another-made-up-2" }) });
+    const r = await fetch(`${base}/auth/v1/token?grant_type=password`, { method: "POST", body: JSON.stringify({ email, password: "another-made-up-2" }) });
     assert.equal(r.status, 200);
     return [page, context];
   },

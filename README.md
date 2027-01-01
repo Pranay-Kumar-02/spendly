@@ -106,12 +106,13 @@ Ten colour themes, each in light or dark, and ten 3D Live themes with stars, pet
 - For an account, Spendly keeps the name, the balance and, if you enter them, the last 3 or 4 digits. It never asks for the whole number.
 - Speech is written down by your phone or browser, which may send the sound to its maker.
 - A backup file is not encrypted: anyone who has it can read it. Settings and the photo are not in it.
+- A new account works only after the code from the email was entered, so nobody can use an address that is not theirs.
 - You can delete all entries or your whole account in Settings. The website's [privacy page](https://spendly-ai.vercel.app/privacy) says what is kept where.
 - The PIN keeps others out of the open app. It does not encrypt what is stored on the device.
 
 ## Not ready yet
 
-- "Forgot your password" may not reach you: the website has no email sender of its own yet.
+- Codes for new accounts and forgotten passwords need an email sender in the Supabase settings. Until it is set up for the website, new accounts there are not asked for a code.
 - No fluent reader has checked the 13 translations, and no real bank messages, bank statements or photos of bills were used for testing.
 - It was tested in Chrome, on virtual Android phones and on one real phone, not yet in Safari. Reading payment notifications was not yet tried with real payments, and opening the lock with a fingerprint not yet on a real phone.
 
@@ -150,7 +151,7 @@ npm run dev
 
 This uses the online database. To work with a local one instead, run `npm run dev:backend` in a second window and start the site with `VITE_SUPABASE_URL=http://127.0.0.1:54321`.
 
-To use your own Supabase project, run the files in `supabase/migrations` in its SQL editor, in the order of their names, and put the address and the public key in `.env` (see `.env.example`).
+To use your own Supabase project, run the files in `supabase/migrations` in its SQL editor, in the order of their names, and put the address and the public key in `.env` (see `.env.example`). Under Authentication, switch on "Confirm email", add your own SMTP sender, and paste the two emails from `supabase/templates`: they carry the code.
 
 ## Checks
 

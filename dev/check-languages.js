@@ -27,7 +27,7 @@ const url = `http://127.0.0.1:${site.address().port}`;
 const browser = await chromium.launch({ channel: "chrome" });
 // The page about the developer is his own text, in English.
 const PATHS = [...readFileSync("src/routes.jsx", "utf8").matchAll(/"(\/[a-z]*)": \(\)/g)].map((x) => x[1]).filter((x) => x !== "/developer").concat("/no-such-page");
-const NAMES = /Spendly|Asha(?: Example)?|asha@example\.test|Pranay Kumar Vonamala|Français|Español|Deutsch|English|Excel|CSV|PDF|JPG|PNG|[CSI]?GST|Chrome|Edge|Safari|Android|Play Store|SIP|SMS|UPI|Allow restricted settings|EMI|CTC|ELSS|LIC|NPS|HRA|PAN|80CCD|PPF|incometax\.gov\.in|Add to [Hh]ome [Ss]creen|Install|Swiggy|Supabase|Vercel|GitHub|\bPIN\b|(?:name|asha)@bank/g;
+const NAMES = /Spendly|Asha(?: Example)?|asha@example\.test|asha@gm(?:ia|ai)l\.com|Pranay Kumar Vonamala|Français|Español|Deutsch|English|Excel|CSV|PDF|JPG|PNG|[CSI]?GST|Chrome|Edge|Safari|Android|Play Store|SIP|SMS|UPI|Allow restricted settings|EMI|CTC|ELSS|LIC|NPS|HRA|PAN|80CCD|PPF|incometax\.gov\.in|Add to [Hh]ome [Ss]creen|Install|Swiggy|Supabase|Gmail|Vercel|GitHub|\bPIN\b|(?:name|asha)@bank/g;
 const ENTERED = [...readFileSync("dev/seed.js", "utf8").matchAll(/"([A-Z][A-Za-z ]+)"/g)].map((x) => x[1]).sort((a, b) => b.length - a.length); // what the made-up person wrote
 
 /** Runs in the page: every text a person can see or hear, and every place where something does not fit. */
@@ -95,6 +95,29 @@ async function language(code) {
   await check(first, "/login");
   const [lang, dir] = await first.evaluate(() => [document.documentElement.lang, document.documentElement.dir || "ltr"]);
   if (lang !== code || dir !== (code === "ar" ? "rtl" : "ltr")) problems.push(`${code} a phone in this language gets "${lang}", ${dir}`);
+  // A mistyped address, the code for a new account with a mistake, and the code for a new password
+  await first.getByRole("tab").nth(1).click();
+  await first.locator("form input").nth(0).fill("Asha Example");
+  await first.fill('input[type="email"]', "asha@gmial.com");
+  await first.fill('input[type="password"]', PERSON.password);
+  await first.locator("form .link").waitFor();
+  await check(first, "/login mistyped");
+  await first.fill('input[type="email"]', PERSON.email);
+  await first.click("form button[type=submit]");
+  await first.locator("input.code").waitFor();
+  await check(first, "/login code");
+  await first.fill("input.code", "111111");
+  await first.click("form button[type=submit]");
+  await first.locator(".form-error").waitFor();
+  await check(first, "/login wrong code");
+  await first.locator(".login-links .link").last().click();
+  await first.locator(".login-links .link").first().click();
+  await first.fill('input[type="email"]', PERSON.email);
+  await check(first, "/login forgot");
+  await first.click("form button[type=submit]");
+  await first.locator("input.code").waitFor();
+  await check(first, "/login new password");
+  await first.locator(".login-links .link").last().click();
   await first.fill('input[type="email"]', PERSON.email);
   await first.fill('input[type="password"]', PERSON.password);
   await first.click("form button");

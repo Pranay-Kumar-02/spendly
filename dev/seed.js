@@ -4,7 +4,7 @@ import { addDays, addMonths, daysInMonth, monthOf, today } from "../src/lib/date
 export const PERSON = { email: "asha@example.test", password: "made-up-password", name: "Asha Example" };
 
 export async function seed(backend, url, { full = true } = {}) {
-  const post = (path, body, token) => fetch(`${url}${path}`, { method: "POST", headers: { "content-type": "application/json", ...(token && { authorization: `Bearer ${token}` }) }, body: JSON.stringify(body) }).then(async (r) => { if (!r.ok) throw new Error(`${path}: ${await r.text()}`); return r.status === 201 ? null : r.json(); });
+  const post = (path, body, token) => fetch(`${url}${path}`, { method: "POST", headers: { "content-type": "application/json", "x-confirmed": "1", ...(token && { authorization: `Bearer ${token}` }) }, body: JSON.stringify(body) }).then(async (r) => { if (!r.ok) throw new Error(`${path}: ${await r.text()}`); return r.status === 201 ? null : r.json(); });
   const { access_token: token, user } = await post("/auth/v1/signup", { ...PERSON, data: { display_name: PERSON.name } });
   if (!full) return user.id;
   const day = today();

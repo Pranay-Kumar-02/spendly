@@ -40,7 +40,7 @@ const AUTH = `
   create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
   create schema auth;
   create table auth.users (
-    id uuid primary key default gen_random_uuid(), email text unique not null, password text not null,
+    id uuid primary key default gen_random_uuid(), email text unique not null, password text not null, confirmed boolean not null default true,
     data jsonb not null default '{}', created_at timestamptz not null default now()
   );
   create function auth.uid() returns uuid language sql stable as
@@ -92,14 +92,30 @@ export async function createBackend({ schema, latency = 0 } = {}) {
   const userBy = async (column, value) =>
     (await db.query(`select * from auth.users where ${column} = $1`, [value])).rows[0];
 
-  async function auth(path, url, body, claims) {
+  // Like the live server with "Confirm email" switched on: no session before the code from the email was entered.
+  // The made-up people of the checks skip that with the header x-confirmed.
+  const codes = new Map(); // email -> { code, type }, in place of a mailbox
+  const post = (email, type) => codes.set(email, { type, code: String(Math.floor(100000 + Math.random() * 900000)) });
+  async function auth(path, url, body, claims, confirmed) {
     if (path === "signup") {
-      if (await userBy("email", body.email)) throw new ApiError(422, "User already registered", "user_already_exists");
-      const { rows } = await db.query("insert into auth.users (email, password, data) values ($1, $2, $3) returning *", [
-        body.email, hash(body.password), JSON.stringify(body.data || {}),
+      const known = await userBy("email", body.email);
+      if (known && (known.confirmed || confirmed)) { if (confirmed) throw new ApiError(422, "User already registered", "user_already_exists"); return { id: randomUUID(), email: body.email, identities: [] }; } // nobody learns who has an account
+      const { rows } = known ? { rows: [known] } : await db.query("insert into auth.users (email, password, data, confirmed) values ($1, $2, $3, $4) returning *", [
+        body.email, hash(body.password), JSON.stringify(body.data || {}), Boolean(confirmed),
       ]);
+      if (confirmed) return session(rows[0]);
+      post(body.email, "signup");
+      return publicUser(rows[0]);
+    }
+    if (path === "verify") {
+      const sent = codes.get(body.email);
+      if (!sent || sent.code !== body.token || sent.type !== body.type) throw new ApiError(403, "Token has expired or is invalid", "otp_expired");
+      codes.delete(body.email);
+      const { rows } = await db.query("update auth.users set confirmed = true where email = $1 returning *", [body.email]);
       return session(rows[0]);
     }
+    if (path === "recover") { if (await userBy("email", body.email)) post(body.email, "recovery"); return {}; }
+    if (path === "resend") { const row = await userBy("email", body.email); if (row && !row.confirmed) post(body.email, "signup"); return {}; }
     if (path === "token") {
       if (url.searchParams.get("grant_type") === "refresh_token") {
         const id = refresh.get(body.refresh_token);
@@ -112,11 +128,11 @@ export async function createBackend({ schema, latency = 0 } = {}) {
       const row = await userBy("email", body.email);
       if (!row || !matches(body.password, row.password))
         throw new ApiError(400, "Invalid login credentials", "invalid_credentials");
+      if (!row.confirmed) throw new ApiError(400, "Email not confirmed", "email_not_confirmed");
       return session(row);
     }
     if (path === "logout") return undefined;
     if (path === "health") return { name: "stand-in" };
-    if (path === "recover" || path === "resend") return {};
     if (path === "user") {
       if (!claims) throw new ApiError(401, "Not signed in", "no_authorization");
       if (!(await userBy("id", claims.sub))) throw new ApiError(403, "User from sub claim in JWT does not exist", "user_not_found");
@@ -243,7 +259,7 @@ export async function createBackend({ schema, latency = 0 } = {}) {
       const body = text ? JSON.parse(text) : undefined;
       const claims = readToken(req.headers.authorization);
       if (url.pathname.startsWith("/auth/v1/")) {
-        const data = await auth(url.pathname.slice(9), url, body, claims);
+        const data = await auth(url.pathname.slice(9), url, body, claims, Boolean(req.headers["x-confirmed"]));
         return send(data === undefined ? 204 : 200, data);
       }
       if (url.pathname.startsWith("/rest/v1/")) {
@@ -262,7 +278,7 @@ export async function createBackend({ schema, latency = 0 } = {}) {
   });
 
   return {
-    db, log, server, createToken: makeToken,
+    db, log, server, createToken: makeToken, codeFor: (email) => codes.get(email)?.code,
     setDown: (value) => { down = value; },
     forget: () => types.clear(), // after a test has changed a table
     listen: (port = 0) => new Promise((done) => server.listen(port, "127.0.0.1", () => done(`http://127.0.0.1:${server.address().port}`))),
