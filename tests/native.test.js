@@ -13,6 +13,7 @@ vi.mock("@capacitor/local-notifications", () => ({ LocalNotifications: {
 const opened = vi.hoisted(() => []);
 vi.mock("../src/ui/EntryDialog.jsx", () => ({ openAdd: (...x) => opened.push(x) }));
 const { start } = await import("../src/native-app.js");
+const { keep } = await import("../src/data/device.js");
 
 const bill = { id: "1", name: "Power", amount: 987, due_date: "2099-03-10", is_paid: false };
 const store = (state) => { const all = new Set(); return { get: () => state, listen: (f) => { all.add(f); return () => all.delete(f); }, set: (next) => { state = { ...state, ...next }; all.forEach((f) => f()); } }; };
@@ -46,6 +47,32 @@ it("says once a month that the money is running out, without an amount", async (
   expect(done.pending[0].body).toMatch(/^The budget runs out around \d+ Dec\.$/);
   vi.setSystemTime(new Date(2026, 11, 16, 12));
   s.set({ rows: { ...s.get().rows, expenses: [...spent] } });
+  await vi.advanceTimersByTimeAsync(2000);
+  expect(done.pending).toEqual([]);
+  stop();
+});
+it("asks in the evening, if that is wanted, but not on a day that has an entry", async () => {
+  vi.setSystemTime(new Date(2026, 11, 14, 12));
+  const go = vi.fn();
+  const s = signedIn();
+  s.set({ rows: { ...s.get().rows, bills: [], income: [], expenses: [] } });
+  const stop = start(s, go);
+  await vi.advanceTimersByTimeAsync(2000);
+  expect(done.pending).toEqual([]);
+  await keep("evening:a", true);
+  dispatchEvent(new Event("planagain"));
+  await vi.advanceTimersByTimeAsync(2000);
+  expect(done.pending.map((n) => n.schedule.at.getDate())).toEqual([14, 15, 16, 17, 18, 19, 20]);
+  expect(done.pending[0].schedule.at.getHours()).toBe(20);
+  s.set({ rows: { ...s.get().rows, expenses: [{ id: "x", amount: 5, category: "Food", date: "2026-12-14" }] } });
+  await vi.advanceTimersByTimeAsync(2000);
+  expect(done.pending.map((n) => n.schedule.at.getDate())).toEqual([15, 16, 17, 18, 19, 20]);
+  opened.length = 0;
+  done.handlers.localNotificationActionPerformed({ notification: done.pending[0] });
+  expect([go.mock.calls, opened]).toEqual([[["/"]], [["expenses"]]]);
+  opened.length = 0;
+  await keep("evening:a", false);
+  dispatchEvent(new Event("planagain"));
   await vi.advanceTimersByTimeAsync(2000);
   expect(done.pending).toEqual([]);
   stop();

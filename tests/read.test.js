@@ -51,7 +51,7 @@ describe("amounts", () => {
     read("chai 20 and auto 30, ".repeat(5000), DAY);
     read("a".repeat(100000), DAY);
     read("1,".repeat(50000), DAY);
-    expect(performance.now() - start).toBeLessThan(500);
+    expect(performance.now() - start).toBeLessThan(2000); // about 200 alone; a runaway pattern takes far longer
   });
 });
 

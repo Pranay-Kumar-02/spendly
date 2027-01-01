@@ -1,10 +1,11 @@
 // One form for every kind of entry: it checks the values, shows what is wrong next to the field, and
 // stays open with the typed values when the server refuses.
 import { useId, useRef, useState } from "react";
+import { IDEAS, LONGEST, tidyName } from "../lib/categories.js";
 import { parseAmount } from "../lib/money.js";
 import { useT } from "../i18n/index.js";
 import { Dialog } from "./Dialog.jsx";
-import { emojiOf } from "./emoji.jsx";
+import { Emoji, emojiOf } from "./emoji.jsx";
 import { say } from "./say.js";
 
 export function readField(field, raw) {
@@ -17,6 +18,23 @@ export function readField(field, raw) {
   if (!text) return field.required ? { error: field.type === "date" ? "date" : "text" } : { value: field.type === "date" ? null : "" };
   if (field.type === "date" && !/^(19|20)\d{2}-\d{2}-\d{2}$/.test(text)) return { error: "date" };
   return { value: text };
+}
+
+const NEW = "+"; // no category begins with it
+/** A category from the list, or a new one that is typed or picked from a few ideas. */
+function Category({ shared, field, value, onChange }) {
+  const t = useT();
+  const [fresh, setFresh] = useState(Boolean(field.fresh));
+  const list = value && !fresh && !field.options.includes(value) ? [...field.options, value] : field.options;
+  const typed = { value: IDEAS.includes(value) ? t(value) : value ?? "", onChange: shared.onChange, className: "input", maxLength: LONGEST, autoComplete: "off", autoFocus: true };
+  return (
+    <>
+      {!field.fresh && <select {...shared} aria-invalid={fresh ? undefined : shared["aria-invalid"]} className="input" value={fresh ? NEW : value} onChange={(e) => { const own = e.target.value === NEW; setFresh(own); onChange(own ? "" : e.target.value); }}>
+        {list.map((o) => <option key={o} value={o}>{emojiOf(o)} {t(o)}</option>)}<option value={NEW}>➕ {t("New category…")}</option></select>}
+      {fresh && <><input {...shared} {...typed} {...(!field.fresh && { id: undefined, "aria-label": t("Name of the new one") })} placeholder={t("Name of the new one")} />
+        <div className="choices">{IDEAS.filter((x) => !field.options.includes(x)).map((x) => <button key={x} type="button" aria-pressed={value === x} onClick={() => { onChange(x); if (!field.fresh) { setFresh(false); document.getElementById(shared.id)?.focus(); } }}><Emoji>{emojiOf(x)}</Emoji>&nbsp;{t(x)}</button>)}</div></>}
+    </>
+  );
 }
 
 export function Field({ field, value, error, onChange }) {
@@ -44,6 +62,8 @@ export function Field({ field, value, error, onChange }) {
         <input {...shared} className="input num" inputMode="decimal" autoComplete="off" maxLength={12} />
       ) : field.type === "select" ? (
         <select {...shared} className="input">{field.options.map((o) => <option key={o} value={o}>{field.names ? field.names[o] : <>{field.icons && `${emojiOf(o)} `}{t(o)}</>}</option>)}</select>
+      ) : field.type === "category" ? (
+        <Category shared={shared} field={field} value={value} onChange={onChange} />
       ) : field.type === "date" ? (
         <input {...shared} type="date" className="input" min="1970-01-01" max="2099-12-31" />
       ) : field.type === "secret" ? (
@@ -58,7 +78,7 @@ export function Field({ field, value, error, onChange }) {
   );
 }
 
-export function Form({ fields, start = {}, submit, danger, waiting = danger, intro, onSave, onClose, children }) {
+export function Form({ fields, start = {}, submit, danger, waiting = danger, intro, className = "", onSave, onClose, children }) {
   const t = useT();
   const [values, setValues] = useState(() => Object.fromEntries(fields.map((f) => [f.name, start[f.name] ?? f.start ?? (f.type === "select" || f.type === "choice" ? f.options[0] : "")])));
   const [errors, setErrors] = useState({});
@@ -69,7 +89,7 @@ export function Form({ fields, start = {}, submit, danger, waiting = danger, int
   const save = async (event) => {
     event.preventDefault();
     if (busy) return;
-    const read = fields.map((f) => [f, readField(f, values[f.name])]);
+    const read = fields.map((f) => [f, readField(f, f.type === "category" ? tidyName(values[f.name], f.options, t) : values[f.name])]);
     const wrong = Object.fromEntries(read.filter(([, r]) => r.error).map(([f, r]) => [f.name, r.error]));
     const clean = Object.fromEntries(read.map(([f, r]) => [f.name, r.value]));
     for (const f of fields) if (!wrong[f.name] && f.check) { const e = f.check(clean[f.name], clean); if (e) wrong[f.name] = e; }
@@ -84,7 +104,7 @@ export function Form({ fields, start = {}, submit, danger, waiting = danger, int
     setBusy(false);
   };
   return (
-    <form className="form" ref={form} onSubmit={save} noValidate>
+    <form className={`form ${className}`} ref={form} onSubmit={save} noValidate>
       {intro && <p>{intro}</p>}
       {fields.map((f) => <Field key={f.name} field={f} value={values[f.name]} error={errors[f.name]} onChange={(v) => { setValues({ ...values, [f.name]: v }); if (errors[f.name]) setErrors({ ...errors, [f.name]: undefined }); }} />)}
       {typeof children === "function" ? children(values) : children}

@@ -8,10 +8,11 @@ import { tripFor } from "../lib/trips.js";
 import { addDays, dayOf, showDay, today } from "../lib/dates.js";
 import { rupees, total } from "../lib/money.js";
 import { canListen } from "../lib/speech.js";
-import { CATEGORIES, INCOME_TYPES } from "../lib/summary.js";
+import { INCOME_TYPES } from "../lib/summary.js";
 import { m, useT } from "../i18n/index.js";
 import { Emoji, Tile, emojiOf } from "./emoji.jsx";
 import { Answer } from "./Answer.jsx";
+import { useCategories } from "./category.js";
 import { EarButton, EarLanguage, useEar } from "./Hear.jsx";
 import { Icon } from "./icons.jsx";
 import { say } from "./say.js";
@@ -28,6 +29,7 @@ const NO_ENTRY = {
 
 export function Line({ entry, change, account }) {
   const t = useT();
+  const categories = useCategories();
   const day = today();
   const name = entry.description || t(entry.label.replace("+", ""));
   const choose = (label) => change({ label, sure: true });
@@ -41,7 +43,7 @@ export function Line({ entry, change, account }) {
       </div>
       {!entry.off && <div className="told-more">
         <select className="input" aria-label={t("Category of {name}", { name })} value={entry.label} onChange={(e) => choose(e.target.value)}>
-          <optgroup label={t("Expense")}>{withOwn(CATEGORIES, entry.label, false).map((c) => <option key={c} value={c}>{emojiOf(c)} {t(c)}</option>)}</optgroup>
+          <optgroup label={t("Expense")}>{withOwn(categories, entry.label, false).map((c) => <option key={c} value={c}>{emojiOf(c)} {t(c)}</option>)}</optgroup>
           <optgroup label={t("Income")}>{withOwn(INCOME_TYPES, entry.label, true).map((c) => <option key={c} value={`+${c}`}>{emojiOf(c)} {t(c)}</option>)}</optgroup>
         </select>
         <label className="told-day"><span aria-hidden="true">{entry.date === day ? t("Today") : entry.date === addDays(day, -1) ? t("Yesterday") : showDay(entry.date, t.locale, { day: "numeric", month: "short", ...(entry.date.slice(0, 4) !== day.slice(0, 4) && { year: "numeric" }) })}</span><input type="date" aria-label={t("Date of {name}", { name })} value={entry.date} min="1970-01-01" max="2099-12-31" onChange={(e) => e.target.value && change({ date: e.target.value })} onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch { /* the field itself still works */ } }} /></label>
@@ -82,7 +84,7 @@ export function Talk({ onDone, focus = false, start = "" }) {
   // Typing never waits for the sorting.
   const calm = useDeferredValue(text);
   const used = Boolean(calm.trim());
-  const lesson = useMemo(() => (used && ai ? ai.learn({ expenses, income }) : null), [used, ai, expenses, income]);
+  const lesson = useMemo(() => (used && ai ? ai.learn({ expenses, income, limits: budget.limits }) : null), [used, ai, expenses, income, budget.limits]);
   const [found, skipped] = useMemo(() => {
     if (!lesson) return [[], []];
     const times = {};

@@ -3,6 +3,7 @@
 // exception is a new expense or income without a connection: it waits on the device, marked as waiting.
 import { today, monthOf } from "../lib/dates.js";
 import { counts } from "../lib/accounts.js";
+import { inOrder } from "../lib/backup.js";
 import { add } from "../lib/money.js";
 import { DataError, TABLES, explain, makeApi } from "./api.js";
 import { forgetAll, keep, kept } from "./device.js";
@@ -202,14 +203,17 @@ export function createStore(client, { storedUser = () => null } = {}) {
     /**
      * A bill that is shared with others. Only the own part, `expense.amount`, is an expense. `others` are
      * [{ person, amount }]; `toMe` is false when that person paid. `row` is an expense that is split afterwards.
+     * A return is the same with a shop: what comes back is no longer spent. When all of it does, the expense goes.
      */
-    async split({ row, expense, others, toMe = true }) {
+    async split({ row, expense, others, toMe = true, note = expense.description || expense.category, date = expense.date }) {
       const calls = need();
       const mine = visit;
-      const shares = await calls.insertOnce("shares", others.map((x) => ({ ...x, owed_to_me: toMe, note: expense.description || expense.category, date: expense.date, client_id: crypto.randomUUID() })));
+      const shares = await calls.insertOnce("shares", others.map((x) => ({ ...x, owed_to_me: toMe, note, date, client_id: crypto.randomUUID() })));
+      const none = expense.amount === 0; // nothing of it was for the person
       let saved;
       try {
-        saved = row ? await calls.update("expenses", row.id, expense) : (await calls.insertOnce("expenses", [{ ...expense, client_id: crypto.randomUUID() }]))[0];
+        if (none) { if (row) await calls.remove("expenses", row.id); }
+        else saved = row ? await calls.update("expenses", row.id, expense) : (await calls.insertOnce("expenses", [{ ...expense, client_id: crypto.randomUUID() }]))[0];
       } catch (error) {
         // Both or nothing: without the smaller expense the shares would be counted twice.
         for (const { id } of shares) await calls.remove("shares", id).catch(() => {});
@@ -217,10 +221,10 @@ export function createStore(client, { storedUser = () => null } = {}) {
       }
       if (mine !== visit) return;
       setRows("shares", (rows) => [...shares, ...rows]);
-      setRows("expenses", (rows) => [saved, ...rows.filter((r) => r.id !== saved.id)]);
+      setRows("expenses", (rows) => (none ? rows.filter((r) => r.id !== row?.id) : [saved, ...rows.filter((r) => r.id !== saved.id)]));
       // The whole bill left the account, although only a part of it is an own expense.
       const account = row && toMe && state.rows.accounts.find((a) => counts(a, row));
-      if (account) await actions.save("accounts", account.id, { balance: add(account.balance, saved.amount, -row.amount) });
+      if (account) await actions.save("accounts", account.id, { balance: add(account.balance, expense.amount, -row.amount) });
     },
     /** Moves money between two accounts. It is neither spent nor earned. */
     async move(fromId, toId, amount) {
@@ -275,6 +279,76 @@ export function createStore(client, { storedUser = () => null } = {}) {
         const saved = await need().insert(table, row);
         setRows(table, (rows) => [saved, ...rows]);
       };
+    },
+    /** The same change for many expenses or incomes. Returns a function that takes it back. */
+    async changeMany(table, ids, values) {
+      const calls = need();
+      const mine = visit;
+      const wanted = new Set(ids);
+      const old = state.rows[table].filter((r) => wanted.has(r.id));
+      const write = async (rows, change) => {
+        // The server first: when it cannot be reached, nothing at all has changed.
+        const sent = rows.filter((r) => !r.waiting).map((r) => r.id);
+        const saved = new Map((sent.length ? await calls.updateMany(table, sent, change) : []).map((r) => [r.id, r]));
+        if (mine !== visit) return;
+        if (saved.size) setRows(table, (list) => list.map((r) => saved.get(r.id) ?? r));
+        for (const { id } of rows.filter((r) => r.waiting)) await actions.save(table, id, change);
+      };
+      // A long list is sent in parts. When one is refused, the screen has to show what was stored.
+      const safely = async (work) => { try { await work(); } catch (error) { if (mine === visit) refresh(); throw error; } };
+      await safely(() => write(old, values));
+      return () => safely(async () => {
+        const groups = new Map();
+        for (const row of old) {
+          const before = Object.fromEntries(Object.keys(values).map((field) => [field, row[field] ?? null]));
+          // One that was waiting may have been sent since then, and has another id now.
+          const now = state.rows[table].find((r) => r.id === row.id || (row.waiting && r.client_id === row.id));
+          const key = JSON.stringify(before);
+          if (now) groups.set(key, { before, rows: [...(groups.get(key)?.rows || []), now] });
+        }
+        for (const { before, rows } of groups.values()) await write(rows, before);
+      });
+    },
+    /** Deletes many expenses or incomes. Returns a function that puts them back. */
+    async removeMany(table, ids) {
+      const calls = need();
+      const mine = visit;
+      const wanted = new Set(ids);
+      const old = state.rows[table].filter((r) => wanted.has(r.id));
+      const [waiting, sent] = [old.filter((r) => r.waiting), old.filter((r) => !r.waiting)];
+      try { await calls.removeMany(table, sent.map((r) => r.id)); } catch (error) { if (mine === visit) refresh(); throw error; }
+      if (mine === visit && waiting.length) await keep(queueKey(), ((await kept(queueKey())) || []).filter((q) => !wanted.has(q.row.client_id)));
+      if (mine === visit) setRows(table, (rows) => rows.filter((r) => !wanted.has(r.id)));
+      return async () => {
+        await need().restore(table, sent);
+        if (mine === visit) setRows(table, (rows) => [...sent, ...rows.filter((r) => !wanted.has(r.id))]);
+        for (const { waiting: _w, id: _id, created_at: _c, ...values } of waiting) await actions.addEntry(table, values);
+      };
+    },
+    /** Gives a category another name, in every expense and in the budget. An existing name brings the two together. */
+    async renameCategory(from, to) {
+      const calls = need();
+      const mine = visit;
+      const rows = state.rows.expenses.filter((r) => r.category === from);
+      for (const { id } of rows.filter((r) => r.waiting)) await actions.save("expenses", id, { category: to });
+      const ids = rows.filter((r) => !r.waiting).map((r) => r.id);
+      const saved = new Map((ids.length ? await calls.updateMany("expenses", ids, { category: to }) : []).map((r) => [r.id, r]));
+      if (mine !== visit) return;
+      if (saved.size) setRows("expenses", (list) => list.map((r) => saved.get(r.id) ?? r));
+      const { [from]: limit, ...limits } = state.budget.limits;
+      if (limit) await actions.saveBudget({ total: state.budget.total, limits: { ...limits, [to]: limits[to] || limit } });
+    },
+    /** Adds what a backup has and the account does not. Names the tables that this database does not know yet. */
+    async restore({ rows, budget }) {
+      const calls = need();
+      const skipped = [];
+      try {
+        for (const table of inOrder(Object.keys(rows))) {
+          try { await calls.restore(table, rows[table]); } catch (error) { if (!TABLES[table].late || error.kind !== "setup") throw error; skipped.push(table); }
+        }
+        if (budget) await actions.saveBudget(budget);
+      } finally { edits++; await refresh(); }
+      return skipped;
     },
     async saveSettings(change) {
       if (Object.keys(change).length) await need().saveOwn("settings", change);

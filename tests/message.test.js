@@ -48,6 +48,6 @@ describe("bank messages", () => {
   it("stays quick with a very long text", () => {
     const start = performance.now();
     for (const text of [swiggy.repeat(40), `Rs 5 A/c XX123 to ${"a ".repeat(2000)}`, "Rs 1 ".repeat(800), `XX1234 debited Rs 5 ${"UPI/".repeat(900)}`]) read(text.slice(0, 4000));
-    expect(performance.now() - start).toBeLessThan(500);
+    expect(performance.now() - start).toBeLessThan(2000); // about 200 alone; a runaway pattern takes far longer
   });
 });

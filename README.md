@@ -59,6 +59,25 @@ The Android app from the file says when a newer version is ready.
 - **Milk, maid and more:** tap only the days somebody did not come. Spendly works out what to pay at the end of the month, and sets the money aside until it is paid.
 - **Money calendar:** the whole month at a glance, with what each day cost and what is still to be paid.
 - **Vehicles and fuel:** the real mileage from one full tank to the next, what a kilometre costs, and a note when the next service is close.
+- **Shopping list:** write or paste `milk 2, atta 5 kg`, tick things in the shop, and add them as one expense. It remembers prices, learns how long things last, and can be sent to someone.
+- **Wish list:** wait a few days before buying, see whether the price fits, and what you kept by not buying.
+- **Refunds:** money that a shop will pay back waits on its own, and an alert says when it is late.
+- **Rent receipts and HRA:** receipts for your employer as a PDF, and an estimate of the tax-free part. The landlord's details stay on the device.
+- **Your own categories:** add Pets, Temple or anything else while you add an expense, give it a limit, rename it, or join two into one.
+- **Payday plan:** from one salary to the next: what is already promised, what to put aside for goals and yearly costs, and what is left for each day.
+- **Backup:** everything you entered in one file that you keep. Restoring adds only what is missing, also in a new account.
+- **Count your cash:** enter how many notes and coins you have, and the difference becomes an expense or a corrected balance.
+- **Which pack is cheaper?** Compares the price of a kilogram, a litre or a piece.
+- **Settle a group:** a trip, a party or a shared flat: write down who paid for what, and see who pays whom with as few payments as possible. Send the result, and save your share as one expense.
+- **Search everything:** pages, people, bills, papers and every expense from one box. A page is found by what you call it too, like `petrol` or `EMI`.
+- **Days without spending:** how many this month and in a row, with a goal if you like. Rent and subscriptions do not count.
+- **Story of the year:** the most expensive month, what you kept and what you bought most often, as a picture to share with or without amounts.
+- **Evening reminder** in the Android app, only on days without an entry.
+- **Get paid by UPI:** show a QR code with your UPI ID and the amount, also for a friend who owes you or for a group. The money goes from their UPI app to yours; Spendly moves none and does not see the payment.
+- **Change many entries at once:** tick them, then change the category, the trip or the account, or delete them, with undo.
+- **Needs, wants and savings:** how much of the month's income went where, compared with a simple plan like 50/30/20. You decide what is a need.
+- **What habits cost:** tea, cabs and other small things bought again and again, what they come to in a year, and what stays when you cut one.
+- **FD and RD calculator:** what a deposit pays at the end, and what is left after tax.
 - **Renewals and warranties:** insurance, pollution certificate, licence, warranty or fixed deposit, with a reminder before it ends.
 - **Story of the month:** a few cards to swipe through when a month is over. You can share it as a picture, with or without amounts.
 - **Calculators:** loan and EMI, SIP, GST, and income tax for both regimes.
@@ -82,6 +101,7 @@ Ten colour themes, each in light or dark, and ten 3D Live themes with stars, pet
 - Sorting what you write, questions, photos of bills, bank statements, bank messages, payment notifications, the forecast and the advisor run on your device.
 - For an account, Spendly keeps the name, the balance and, if you enter them, the last 3 or 4 digits. It never asks for the whole number.
 - Speech is written down by your phone or browser, which may send the sound to its maker.
+- A backup file is not encrypted: anyone who has it can read it. Settings and the photo are not in it.
 - You can delete all entries or your whole account in Settings. The website's [privacy page](https://spendly-ai.vercel.app/privacy) says what is kept where.
 - The PIN keeps others out of the open app. It does not encrypt what is stored on the device.
 
@@ -133,7 +153,7 @@ To use your own Supabase project, run the files in `supabase/migrations` in its 
 ```
 npm run lint
 npm test              # sums, dates, tax, database rules, offline queue, advice
-npm run check:use     # uses the site in Chrome like a person: 48 tasks from start to end
+npm run check:use     # uses the site in Chrome like a person: 68 tasks from start to end
 npm run check:languages  # every page and form in 13 languages on a very small phone
 npm run check:pages   # opens every page in four sizes and looks for errors and hard to read text
 ```

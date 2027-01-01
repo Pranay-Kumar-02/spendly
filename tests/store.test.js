@@ -2,9 +2,13 @@
 import { afterEach, beforeAll, afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createBackend } from "../dev/backend/server.js";
 import { makeClient } from "../src/data/client.js";
-import { createStore } from "../src/data/store.js";
-import { forgetAll, kept } from "../src/data/device.js";
 import { overview } from "../src/lib/accounts.js";
+import { REFUND } from "../src/lib/shares.js";
+import { afterBuying } from "../src/lib/shopping.js";
+import { TABLES } from "../src/data/api.js";
+import { createStore } from "../src/data/store.js";
+import { makeBackup, missing, readBackup } from "../src/lib/backup.js";
+import { forgetAll, kept } from "../src/data/device.js";
 import { today, addDays } from "../src/lib/dates.js";
 
 let backend;
@@ -134,9 +138,108 @@ describe("loading", () => {
     expect(store.get().rows.shares.filter((x) => !x.settled)).toMatchObject([{ person: "Ravi", amount: 90, owed_to_me: false }]);
     expect(store.get().rows.expenses).toHaveLength(2);
   });
+  it("takes a refund off the expense, and removes an expense that comes back as a whole", async () => {
+    const { store, add } = await person();
+    const account = await add.save("accounts", null, { name: "Bank", kind: "Bank", balance: 5000 });
+    const put = async (amount) => (await add.addEntry("expenses", { ...food(amount), description: "Shoes", account_id: account.id })).row;
+    const back = (row, amount) => add.split({ row, expense: { category: "Food", description: "Shoes", date: row.date, account_id: account.id, amount: row.amount - amount }, others: [{ person: "Shoe shop", amount }], note: REFUND, date: "2026-12-01" });
+    const [part, all] = [await put(1500), await put(800)];
+    await back(part, 500);
+    await back(all, 800);
+    await add.refresh();
+    const { expenses, shares, accounts } = store.get().rows;
+    expect(expenses).toMatchObject([{ id: part.id, amount: 1000 }]);
+    expect(shares.map((x) => [x.amount, x.note, x.date, x.owed_to_me]).sort()).toEqual([[500, "Refund", "2026-12-01", true], [800, "Refund", "2026-12-01", true]]);
+    expect(overview({ accounts, expenses, income: [] }, today()).sum).toBe(2700); // nothing has come back yet
+  });
+  it("keeps the shopping list and the wishes, also after loading again", async () => {
+    const { store, add } = await person();
+    const atta = await add.save("shopping", null, { name: "Atta", quantity: "5 kg" });
+    expect(atta).toMatchObject({ wanted: true, price: 0, bought: {} });
+    await add.save("shopping", atta.id, afterBuying(atta, 285.5, "2026-12-05"));
+    const wish = await add.save("wishes", null, { name: "Headphones", price: 3500, wait_until: "2026-12-20" });
+    await add.save("wishes", wish.id, { state: "dropped", done_on: "2026-12-21" });
+    await add.refresh();
+    expect(store.get().rows).toMatchObject({ shopping: [{ wanted: false, price: 285.5, bought: { "2026-12-05": { price: 285.5, quantity: "5 kg" } } }], wishes: [{ state: "dropped", price: 3500, wait_until: "2026-12-20", done_on: "2026-12-21" }] });
+    await expect(add.save("wishes", wish.id, { state: "stolen" })).rejects.toThrow();
+  });
+  it("gives a category another name in every expense and in the budget", async () => {
+    const { store, add } = await person();
+    await add.addMany("expenses", [{ ...food(5), category: "Pet" }, { ...food(6), category: "Pet" }, food(7)]);
+    await add.saveBudget({ total: 900, limits: { Pet: 300, Food: 100 } });
+    await add.renameCategory("Pet", "Pets");
+    expect(store.get().rows.expenses.map((r) => r.category).sort()).toEqual(["Food", "Pets", "Pets"]);
+    expect(store.get().budget).toEqual({ total: 900, limits: { Pets: 300, Food: 100 } });
+    await add.renameCategory("Pets", "Food"); // the limit that is there stays
+    await add.refresh();
+    expect(store.get().rows.expenses.every((r) => r.category === "Food")).toBe(true);
+    expect(store.get().budget.limits).toEqual({ Food: 100 });
+  });
+  it("changes many entries at once, and takes it back", async () => {
+    const { store, add } = await person();
+    const trip = await add.save("trips", null, { name: "Goa", budget: 0, start_date: today(), end_date: today() });
+    const list = [];
+    for (let i = 1; i <= 130; i++) list.push({ table: "expenses", values: { ...food(i), category: i % 2 ? "Food" : "Other" } });
+    await add.addTogether(list);
+    const ids = store.get().rows.expenses.filter((r) => r.amount > 5).map((r) => r.id);
+    const back = await add.changeMany("expenses", ids, { category: "Groceries", trip_id: trip.id });
+    const count = (test) => store.get().rows.expenses.filter(test).length;
+    expect([count((r) => r.category === "Groceries" && r.trip_id === trip.id), count((r) => r.category === "Food"), count((r) => r.category === "Other")]).toEqual([125, 3, 2]);
+    await back();
+    const right = () => expect([count((r) => r.category === "Food" && !r.trip_id), count((r) => r.category === "Other" && !r.trip_id)]).toEqual([65, 65]);
+    right();
+    await add.refresh();
+    right();
+  });
+  it("deletes many entries at once, and puts them back as they were", async () => {
+    const { store, add } = await person();
+    await add.addTogether([1, 2, 3, 4].map((i) => ({ table: "income", values: { amount: i, type: "Other", description: `n${i}`, date: addDays(today(), -i) } })));
+    const before = store.get().rows.income;
+    const back = await add.removeMany("income", before.slice(0, 3).map((r) => r.id));
+    expect(store.get().rows.income.map((r) => r.amount)).toEqual([4]);
+    await back();
+    expect(store.get().rows.income).toEqual(before);
+    await add.refresh();
+    expect(store.get().rows.income).toEqual(before);
+  });
+  it("restores a backup into the same account and into another one, and twice does no harm", async () => {
+    const { store, add } = await person();
+    const account = await add.save("accounts", null, { name: "Purse", kind: "Cash", balance: 500, balance_at: "2026-01-01T00:00:00Z" });
+    await add.addEntry("expenses", { ...food(20), account_id: account.id });
+    await add.addEntry("income", { amount: 90, type: "Salary", description: "", date: today() });
+    await add.save("goals", null, { name: "Bike", target: 100, saved: 5 });
+    await add.save("helpers", null, { name: "Milk", kind: "Milk", monthly: false, amount: 60, usual: 1, free_days: 0, start_date: today(), days: { [today()]: 2 } });
+    await add.save("subscriptions", null, { name: "Music", amount: 119, category: "Entertainment", cycle: "Monthly", next_date: addDays(today(), 3), billing_day: 3 });
+    await add.saveBudget({ total: 900, limits: { Food: 100 } });
+    await add.refresh();
+    const file = readBackup(makeBackup(store.get(), "2.0.0"), TABLES);
+    const before = structuredClone(store.get().rows);
+    const balance = overview(store.get().rows, today()).sum;
+    await add.clearData();
+    const lost = await missing(file, store.get());
+    expect(lost.count).toBe(6);
+    expect(await add.restore(lost)).toEqual([]);
+    expect(store.get().rows).toEqual(before);
+    expect(store.get().budget).toEqual({ total: 900, limits: { Food: 100 } });
+    expect((await missing(file, store.get())).count).toBe(0);
+    await add.restore(lost); // the same button twice
+    expect(store.get().rows).toEqual(before);
+    stop();
+    const second = await person();
+    expect(await second.add.restore(await missing(file, second.store.get()))).toEqual([]);
+    expect(second.store.get().rows.expenses).toHaveLength(1);
+    expect(second.store.get().rows.expenses[0].id).not.toBe(before.expenses[0].id);
+    expect(overview(second.store.get().rows, today()).sum).toBe(balance);
+  });
+  it("keeps only what is open when nothing of a shared bill was for the person", async () => {
+    const { store, add } = await person();
+    await add.split({ expense: food(0), others: [{ person: "Ravi", amount: 60 }, { person: "Asha", amount: 40 }] });
+    expect(store.get().rows.shares.map((x) => [x.person, x.amount, x.owed_to_me]).sort()).toEqual([["Asha", 40, true], ["Ravi", 60, true]]);
+    expect(store.get().rows.expenses).toEqual([]);
+  });
   it("leaves nothing behind when the expense of a split bill is refused", async () => {
     const { store, id, add } = await person();
-    await expect(add.split({ expense: { ...food(0) }, others: [{ person: "Ravi", amount: 5 }] })).rejects.toThrow();
+    await expect(add.split({ expense: { ...food(-5) }, others: [{ person: "Ravi", amount: 5 }] })).rejects.toThrow();
     expect((await backend.db.query("select 1 from shares where user_id = $1", [id])).rows).toEqual([]);
     expect(store.get().rows.shares).toEqual([]);
   });
@@ -177,15 +280,15 @@ describe("loading", () => {
       expect(store.get().rows.subscriptions).toHaveLength(1);
     } finally { await backend.db.exec("alter table later rename to trips; alter table expenses rename later_id to trip_id; alter table subscriptions rename later_on to trial_ends"); backend.forget(); }
   });
-  it("works with a database that does not know helpers, vehicles and renewals yet", async () => {
+  it("works with a database that does not know the newest tables yet", async () => {
     const { store, id, add } = await person();
-    const rename = (from, to) => backend.db.exec(["helpers", "vehicles", "renewals"].map((x) => `alter table ${from}${x} rename to ${to}${x}`).join(";"));
+    const rename = (from, to) => backend.db.exec(["helpers", "vehicles", "renewals", "shopping", "wishes"].map((x) => `alter table ${from}${x} rename to ${to}${x}`).join(";"));
     await rename("", "later_");
     await backend.db.exec("alter table expenses rename odometer to later_odometer; alter table expenses rename vehicle_id to later_vehicle");
     backend.forget();
     try {
       await add.refresh();
-      expect(store.get()).toMatchObject({ status: "ready", stale: false, rows: { helpers: [], vehicles: [], renewals: [] } });
+      expect(store.get()).toMatchObject({ status: "ready", stale: false, rows: { helpers: [], vehicles: [], renewals: [], shopping: [], wishes: [] } });
       const trip = crypto.randomUUID();
       await add.addEntry("expenses", { ...food(500), trip_id: trip, vehicle_id: crypto.randomUUID(), odometer: 1000, litres: 5, full_tank: true });
       expect((await backend.db.query("select amount::int a, trip_id from expenses where user_id = $1", [id])).rows).toEqual([{ a: 500, trip_id: trip }]);
@@ -247,7 +350,7 @@ describe("loading", () => {
     const { add } = await person();
     backend.log.length = 0;
     await add.refresh();
-    expect(backend.log.length).toBeLessThanOrEqual(17);
+    expect(backend.log.length).toBeLessThanOrEqual(19);
   });
 });
 
@@ -277,6 +380,32 @@ describe("without a connection", () => {
     backend.setDown(false);
     await add.refresh();
     expect((await backend.db.query("select amount::int a from expenses where user_id = $1", [id])).rows).toEqual([{ a: 3 }]);
+  });
+  it("changes and deletes many entries that are still waiting, also after some of them were sent", async () => {
+    const { store, add } = await person();
+    await add.addEntry("expenses", food(1));
+    backend.setDown(true);
+    for (const n of [2, 3]) await add.addEntry("expenses", food(n));
+    const ids = store.get().rows.expenses.filter((r) => r.waiting).map((r) => r.id);
+    const back = await add.changeMany("expenses", ids, { category: "Health" });
+    expect(store.get().rows.expenses.filter((r) => r.category === "Health")).toHaveLength(2);
+    await expect(add.changeMany("expenses", store.get().rows.expenses.map((r) => r.id), { category: "Rent" })).rejects.toThrow(); // one of them is on the server
+    expect(store.get().rows.expenses.filter((r) => r.category === "Rent")).toHaveLength(0); // so none has changed
+    backend.setDown(false);
+    await until(() => !store.get().refreshing);
+    await add.refresh();
+    expect(store.get().rows.expenses.some((r) => r.waiting)).toBe(false);
+    await back();
+    expect(store.get().rows.expenses.map((r) => r.category)).toEqual(["Food", "Food", "Food"]);
+    backend.setDown(true);
+    await add.addEntry("expenses", food(4));
+    const undo = await add.removeMany("expenses", store.get().rows.expenses.filter((r) => r.waiting).map((r) => r.id));
+    expect(store.get().rows.expenses).toHaveLength(3);
+    await undo();
+    expect(store.get().rows.expenses.filter((r) => r.waiting)).toHaveLength(1);
+    await expect(add.removeMany("expenses", store.get().rows.expenses.map((r) => r.id))).rejects.toThrow();
+    expect(store.get().rows.expenses).toHaveLength(4);
+    expect(await kept(`queue:${store.get().user.id}`)).toHaveLength(1);
   });
   it("deletes the account everywhere, and keeps it when the server cannot be reached", async () => {
     const { store, client, id, add } = await person();

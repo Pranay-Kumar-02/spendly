@@ -6,6 +6,7 @@ import { dayOf, showDay, today } from "../lib/dates.js";
 import { rupees } from "../lib/money.js";
 import { m, useT } from "../i18n/index.js";
 import { removeRow } from "../ui/EntryDialog.jsx";
+import { CountCash } from "../ui/CountCash.jsx";
 import { Emoji, Tile } from "../ui/emoji.jsx";
 import { FormDialog } from "../ui/Form.jsx";
 import { Empty, Hero, Page, Section, Tools } from "../ui/Page.jsx";
@@ -66,13 +67,15 @@ export default function Accounts() {
             <li key={a.id}>
               <div className="row"><Tile>{pictureOf(a.kind)}</Tile><div className="what"><strong>{a.name}</strong><small>{t(a.kind)}{a.tail && <span className="num"> • ••{a.tail}</span>}</small></div><span className={`amount num ${a.now < 0 ? "out" : ""}`}>{rupees(a.now)}</span><Tools name={a.name} onEdit={() => edit(a)} onDelete={() => removeRow("accounts", a)} /></div>
               <p className="soft small" style={{ marginTop: 10 }}>{since.length ? t("{amount} on {date}, entries since then: {count}", { amount: rupees(a.balance), date: showDay(dayOf(new Date(a.balance_at)), t.locale, SHORT), count: since.length }) : t("Balance from {date}", { date: showDay(dayOf(new Date(a.balance_at)), t.locale, SHORT) })}</p>
+              {a.kind === "Cash" && <div className="row-actions"><button type="button" className="button" onClick={() => setForm({ count: a })}><Emoji>🪙</Emoji>{t("Count your cash")}</button></div>}
               {since.length > 0 && <ul className="lines" style={{ marginTop: 12 }}>{since.slice(0, 3).map((r) => <li key={r.id} className="row"><span className="what"><strong>{r.description || t(r.category || r.type)}</strong><small>{showDay(r.date, t.locale, SHORT)}</small></span><span className={`amount num ${r.out ? "out" : "in"}`}>{r.out ? "−" : "+"}{rupees(r.amount)}</span></li>)}</ul>}
             </li>
           );
         })}</ul>
         <p className="note">{t("Choose the account when you add an entry, and its balance follows. Tap the pencil to correct a balance.")}</p>
       </>}
-      {form === "move" ? <MoveDialog list={list} onClose={() => setForm(null)} /> : form && <FormDialog title={form.id ? t("Change account") : t("Add account")} submit={form.id ? t("Save changes") : t("Add account")} fields={FIELDS} start={form.start} onClose={() => setForm(null)} onSave={save} />}
+      {form?.count && <CountCash account={form.count} onClose={() => setForm(null)} />}
+      {form === "move" ? <MoveDialog list={list} onClose={() => setForm(null)} /> : form && !form.count && <FormDialog title={form.id ? t("Change account") : t("Add account")} submit={form.id ? t("Save changes") : t("Add account")} fields={FIELDS} start={form.start} onClose={() => setForm(null)} onSave={save} />}
     </Page>
   );
 }

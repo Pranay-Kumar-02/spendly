@@ -104,7 +104,7 @@ describe("the list on the phone", () => {
     const box = { items: [...items], on, settled: [] };
     const sent = [];
     let hear;
-    let state = { status: "ready", user: { id: "u" }, rows: { expenses: [], income: [], shares, accounts } };
+    let state = { status: "ready", user: { id: "u" }, budget: { total: 0, limits: {} }, rows: { expenses: [], income: [], shares, accounts } };
     const store = {
       get: () => state, listen: (f) => { hear = f; return () => {}; },
       actions: { save: async (table, id, change) => { Object.assign(accounts.find((a) => a.id === id), change); }, settle: async (ids) => { box.settled.push(...ids); }, addTogether: async (list) => { if (fail?.()) throw new Error("server"); sent.push(...list); return { stored: list.map(({ table, id }) => ({ table, id })), failed: [], waiting: 0 }; } },

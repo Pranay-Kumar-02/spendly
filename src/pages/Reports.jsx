@@ -85,6 +85,7 @@ function Year({ rows, day }) {
     <>
       <Step title={String(year)} back={() => setYear(year - 1)} next={year < +day.slice(0, 4) && (() => setYear(year + 1))} />
       <Two sum={now} />
+      <div className="actions"><StoryButton key={year} month={String(year)} day={day} /></div>
       <Section title={t("Month by month")}><Columns key={year} head={t("Month")} label={t("Money in and out in each month")} series={series} rows={months.map((x) => ({ ...x, label: showMonth(x.month, t.locale, { month: "short" }), long: showMonth(x.month, t.locale) }))} /></Section>
       <Section title={t("Next to the year before")}><div className="table-wrap"><table><thead><tr><th><span className="sr">{t("Figure")}</span></th><th className="num">{year - 1}</th><th className="num">{year}</th></tr></thead><tbody>
         {[["earned", t("Money in")], ["spent", t("Money out")], ["left", t("Left over")]].map(([key, name]) => <tr key={key}><td>{name}</td><td className="num">{rupees(before[key])}</td><td className="num">{rupees(now[key])}</td></tr>)}</tbody></table></div></Section>

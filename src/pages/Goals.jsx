@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { actions, useRows } from "../data/index.js";
-import { daysBetween, showDay, today } from "../lib/dates.js";
+import { showDay, today } from "../lib/dates.js";
 import { add, percent, rupees } from "../lib/money.js";
+import { perMonth } from "../lib/payday.js";
 import { m, useT } from "../i18n/index.js";
 import { removeRow } from "../ui/EntryDialog.jsx";
 import { Emoji } from "../ui/emoji.jsx";
@@ -15,12 +16,6 @@ const FIELDS = [
   { name: "saved", label: m("Saved so far"), type: "money", zero: true },
   { name: "deadline", label: m("By when"), type: "date" },
 ];
-/** What to put away each month to be on time. */
-export function perMonth(goal, day) {
-  const left = add(goal.target, -goal.saved);
-  if (left <= 0 || !goal.deadline || goal.deadline <= day) return null;
-  return Math.ceil(left / Math.max(daysBetween(day, goal.deadline) / 30.44, 1));
-}
 
 export default function Goals() {
   const t = useT();

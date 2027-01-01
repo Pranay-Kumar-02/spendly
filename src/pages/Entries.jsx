@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useRows } from "../data/index.js";
 import { monthOf, showMonth, today } from "../lib/dates.js";
@@ -8,6 +8,7 @@ import { Emoji, emojiOf } from "../ui/emoji.jsx";
 import { openAdd } from "../ui/EntryDialog.jsx";
 import { Ledger } from "../ui/Ledger.jsx";
 import { Empty, Hero, Page } from "../ui/Page.jsx";
+import { Several } from "../ui/Several.jsx";
 
 const TEXT = {
   expenses: { title: m("Expenses"), add: m("Add expense"), search: m("Search expenses"), group: m("Category"), all: m("All categories"), none: m("No expenses yet"), sum: m("Spent") },
@@ -34,6 +35,10 @@ export default function Entries({ kind }) {
     return order === "new" ? list : order === "old" ? list.reverse() : list.sort((a, b) => b.amount - a.amount);
   }, [rows, month, group, query, order, field, t]);
 
+  // While entries are ticked, only those that can be seen in the list count, so nothing hidden is changed.
+  const [picked, setPicked] = useState(null);
+  const turn = useCallback((id) => setPicked((old) => { const next = new Set(old); if (!next.delete(id)) next.add(id); return next; }), []);
+  const chosen = picked ? found.filter((r) => picked.has(r.id)) : [];
   const sum = [t(text.sum), rupees(total(found))];
   return (
     <Page title={t(text.title)} hero={rows.length > 0 && <div aria-live="polite"><Hero label={sum[0]} value={sum[1]}><p>{t("Entries: {count}", { count: found.length })}</p></Hero></div>}
@@ -50,7 +55,9 @@ export default function Entries({ kind }) {
             <select className="input" aria-label={t("Month")} value={month} onChange={(e) => setMonth(e.target.value)}><option value="">{t("All months")}</option>{months.map((x) => <option key={x} value={x}>{showMonth(x, t.locale)}</option>)}</select>
           </div>
           <div className="choices row-of" role="group" aria-label={t(text.group)}>{["", ...groups].map((x) => <button key={x} type="button" aria-pressed={group === x} onClick={() => setGroup(x)}>{x ? <><Emoji>{emojiOf(x)}</Emoji>&nbsp;{t(x)}</> : t(text.all)}</button>)}</div>
-          {found.length ? <Ledger key={`${month}${group}${order}${query}`} rows={found} kind={kind} />
+          {picked ? <Several kind={kind} chosen={chosen} all={chosen.length === found.length} onAll={(all) => setPicked(new Set(all ? found.map((r) => r.id) : []))} onDone={() => setPicked(null)} />
+            : found.length > 1 && <p className="select-line"><button type="button" className="button small" onClick={() => setPicked(new Set())}><Emoji>☑️</Emoji>&nbsp;{t("Select several")}</button></p>}
+          {found.length ? <Ledger key={`${month}${group}${order}${query}`} rows={found} kind={kind} onPick={picked ? turn : undefined} picked={picked} />
             : <Empty icon="🔍" title={t("Nothing matches")} action={<button type="button" className="button" onClick={() => { setTyped(""); setGroup(""); setMonth(""); }}>{t("Show everything")}</button>}>{t("Try another month or a shorter search.")}</Empty>}
           <p className="note" style={{ textAlign: "center", marginTop: "1rem" }}><Link to="/import">{t("Import a statement")}</Link></p>
         </>

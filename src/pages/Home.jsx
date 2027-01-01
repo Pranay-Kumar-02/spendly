@@ -18,9 +18,12 @@ import { Outlook } from "../ui/Forecast.jsx";
 import { Talk } from "../ui/Talk.jsx";
 import { Caught } from "../ui/Caught.jsx";
 import { LastWeek } from "../ui/LastWeek.jsx";
-import { LastMonth } from "../ui/Story.jsx";
+import { QuietNow } from "../ui/Quiet.jsx";
+import { LastMonth, ThisYear } from "../ui/Story.jsx";
 import { TripNow } from "../ui/Trip.jsx";
 import { HelpersToday } from "../ui/Helpers.jsx";
+import { justPaid } from "../lib/payday.js";
+import { namesOf } from "../lib/shopping.js";
 import { useRepeats } from "../ui/Repeats.jsx";
 import { Empty, Meter, Page, Section } from "../ui/Page.jsx";
 
@@ -72,6 +75,22 @@ function Accounts({ day }) {
       <ul className="lines">{list.slice(0, 4).map((a) => <li key={a.id}><Link to="/accounts" className="row" style={{ textDecoration: "none" }}><Tile>{pictureOf(a.kind)}</Tile><span className="what"><strong>{a.name}</strong><small>{t(a.kind)}</small></span><span className={`amount num ${a.now < 0 ? "out" : ""}`}>{rupees(a.now)}</span></Link></li>)}</ul>
     </Section>
   );
+}
+
+/** What is still to buy, so the list is one tap away in the shop. */
+function ToBuy() {
+  const t = useT();
+  const list = useData((s) => s.rows.shopping).filter((x) => x.wanted);
+  if (!list.length) return null;
+  return <Section icon="🛒" title={t("Shopping list")} side={<Link to="/shopping">{t("Open the list")}</Link>}><p>{namesOf(list, 120)}</p></Section>;
+}
+
+/** On the first days after the salary: the way to the plan for it. */
+function NewSalary({ day }) {
+  const t = useT();
+  const income = useData((s) => s.rows.income);
+  if (!justPaid(income, day)) return null;
+  return <Section icon="💼" title={t("Your salary is here")} side={<Link to="/payday">{t("Make a plan")}</Link>}><p>{t("See what is already promised until the next one, and what is left for each day.")}</p></Section>;
 }
 
 /** The month's budget, and what of it is safe to spend today. */
@@ -177,12 +196,16 @@ export default function Home() {
       <div className="actions"><button type="button" className="button mint" onClick={() => openAdd("expenses")}><Emoji>🛍️</Emoji>{t("Add Transaction")}</button><Link to="/budget" className="button lilac"><Emoji>🏦</Emoji>{t("Set Budget")}</Link></div>
       <Caught />
       <Section icon="🎤" title={t("Tell Spendly")} side={<button type="button" className="button small" onClick={() => openAdd("expenses")}><Emoji>📷</Emoji> {t("Scan a bill")}</button>}><Talk /></Section>
+      <NewSalary day={day} />
       <TripNow day={day} />
       <HelpersToday day={day} />
+      <ToBuy />
       {+day.slice(8) <= 7 && <LastMonth month={addMonths(month, -1)} day={day} />}
+      <ThisYear day={day} />
       <Accounts day={day} />
       {daysBetween(startOfWeek(day), day) < 3 && <LastWeek />}
       <MonthlyBudget day={day} />
+      <QuietNow day={day} />
       {categories.length > 0 && <Section title={t("Spending by Category")} side={<span className="soft small">{showMonth(month, t.locale)}</span>}><Ring rows={categories} /><RingNames rows={categories} limits={budget.limits} /></Section>}
       <Section title={t("Recent Transactions")} side={recent.length > 0 && <Link to="/expenses">{t("All expenses")}</Link>}>
         {recent.length ? <Ledger rows={recent} tools={false} /> : <Empty icon="😊" title={t("Nothing recorded yet")} action={<button type="button" className="button main-action" onClick={() => openAdd()}>{t("Add the first expense")}</button>}>{t("Add what you spend and earn, or bring in a bank statement.")} <Link to="/import">{t("Import a statement")}</Link></Empty>}

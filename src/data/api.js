@@ -21,9 +21,11 @@ export const TABLES = {
   helpers: { columns: "id,name,kind,monthly,amount,usual,free_days,start_date,days,paid,created_at", order: "created_at", late: true },
   vehicles: { columns: "id,name,kind,fuel,service_every,service_at,created_at", order: "created_at", late: true },
   renewals: { columns: "id,name,kind,end_date,amount,note,created_at", order: "end_date", late: true },
+  shopping: { columns: "id,name,quantity,price,wanted,bought,created_at", order: "created_at", late: true },
+  wishes: { columns: "id,name,price,wait_until,state,done_on,created_at", order: "created_at", late: true },
 };
-const DAYS = ["date", "due_date", "next_date", "deadline", "start_date", "end_date", "trial_ends"];
-const NUMBERS = ["amount", "target", "saved", "limit", "used", "due_amount", "monthly_expense", "total_budget", "balance", "budget", "usual", "free_days", "odometer", "litres", "service_every", "service_at"];
+const DAYS = ["date", "due_date", "next_date", "deadline", "start_date", "end_date", "trial_ends", "wait_until", "done_on"];
+const NUMBERS = ["amount", "target", "saved", "limit", "used", "due_amount", "monthly_expense", "total_budget", "balance", "budget", "usual", "free_days", "odometer", "litres", "service_every", "service_at", "price"];
 
 export class DataError extends Error {
   constructor(kind, detail) {
@@ -121,7 +123,14 @@ export function makeApi(client, userId) {
       for (const part of chunks(ids, 100)) found.push(...(await ask(from(table).update(fit(table, change)).eq("user_id", userId).in("id", part).select(columnsOf(table)))));
       return found.map(tidy);
     }),
+    /** Puts rows of a backup back under their own ids. One that is there already is left as it is. */
+    restore: (table, rows) => either(table, async () => {
+      const groups = new Map(); // rows of one request need the same fields
+      for (const row of rows) { const own = { ...fit(table, row), user_id: userId }; const key = Object.keys(own).join(); groups.set(key, [...(groups.get(key) || []), own]); }
+      for (const group of groups.values()) for (const part of chunks(group, 500)) await ask(from(table).upsert(part, { onConflict: "id", ignoreDuplicates: true }));
+    }),
     remove: (table, id) => ask(from(table).delete().eq("id", id).eq("user_id", userId)),
+    removeMany: async (table, ids) => { for (const part of chunks(ids, 100)) await ask(from(table).delete().eq("user_id", userId).in("id", part)); },
     saveOwn: (table, change) => ask(from(table).upsert({ id: userId, ...change })),
     clear: async () => {
       for (const table of Object.keys(TABLES)) await orNone(table, ask(from(table).delete().eq("user_id", userId)));
