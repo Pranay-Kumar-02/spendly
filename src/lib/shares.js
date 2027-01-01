@@ -1,4 +1,5 @@
 // Bills split with friends: who pays how much, who still owes what, and which payment settles it.
+import { daysBetween } from "./dates.js";
 import { add, parseAmount, total } from "./money.js";
 
 const ME = /^(?:me|i|myself)$/i;
@@ -42,6 +43,10 @@ export function standing(shares) {
 }
 
 export const PART = "Part payment"; // the note of money that was paid back in part
+export const REFUND = "Refund"; // the note of money that a shop pays back
+const SLOW = 10; // days after which a refund is worth asking for
+/** Refunds that should have come by now: { id, person, amount, days }, the oldest first. */
+export const lateRefunds = (shares = [], today) => shares.filter((x) => x.note === REFUND && x.owed_to_me && !x.settled && x.date).map((x) => ({ id: x.id, person: x.person, amount: x.amount, days: daysBetween(x.date, today) })).filter((x) => x.days >= SLOW).sort((a, b) => b.days - a.days);
 
 /**
  * The open shares that a payment settles: the name has to fit, and the amount one share or everything that is open.
