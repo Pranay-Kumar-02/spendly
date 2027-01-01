@@ -5,6 +5,7 @@
 The first published version of the new Spendly, for the web and for Android 8 and newer.
 
 - **Only real email addresses:** a new account needs the 6-digit code from the email. A forgotten password is changed with a code too, and a mistyped `gmial.com` is noticed.
+- **Welcome guide:** a new person is asked for language, income, budget and what they want to use, and Home shows only that. It can be skipped, and opened again in Settings.
 - **Safe to spend today:** how much is left for the day after the budget, the bills and the subscriptions.
 - **Tell Spendly:** write or say `chai 20, auto 150, kal Swiggy 340` in English, Hindi, Telugu or a mix, and check the entries before they are saved.
 - **Scan a bill:** take a photo of a printed bill, and shop, amount, date and category are filled in to check. The photo is read on the device.

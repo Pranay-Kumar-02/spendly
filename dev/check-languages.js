@@ -134,6 +134,18 @@ async function language(code) {
       if (await form.count()) { await form.first().click(); await page.locator("dialog[open]").waitFor(); await check(page, `${path} form`); }
     }
   }));
+  // The welcome guide, step by step
+  const guide = await open();
+  await guide.goto(`${url}/settings`);
+  await guide.getByRole("button", { name: texts["Open the welcome guide"], exact: true }).click();
+  for (const step of [1, 2, 3, 4]) {
+    await guide.getByText(new RegExp(texts["Step {step} of {count}"].replace("{step}", ".?" + step + ".?").replace("{count}", ".?4.?"))).waitFor();
+    if (step === 2) await guide.locator("dialog input").first().fill("50000");
+    await check(guide, `/settings guide ${step} form`);
+    await guide.locator("dialog .main-action").click();
+  }
+  await guide.locator(".welcome .lines .what").first().waitFor();
+  await check(guide, "/settings guide 5 form");
   // The windows behind the first button, every kind of answer, and a bill that is read
   const more = await open();
   const named = (key) => more.getByRole("button", { name: texts[key], exact: true });
