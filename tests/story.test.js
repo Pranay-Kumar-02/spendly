@@ -28,6 +28,17 @@ describe("the story of a month", () => {
     expect(["biggest", "often", "kept"].map((k) => card(told, k))).toEqual([undefined, undefined, undefined]);
   });
   it("does not count the days before the first entry", () => expect(card(story({ expenses: [e("2026-11-28", 5)], income: [] }, "2026-11", TODAY), "free").count).toBe(2));
+  it("tells a whole year, with its dearest month, and compares it only with a full year before", () => {
+    const told = story({ expenses, income }, "2026", TODAY);
+    expect(told).toMatchObject({ month: "2026", over: false, spent: 1510 });
+    expect(card(told, "month")).toMatchObject({ month: "2026-11", amount: 1010, share: 1010 / 15.1 });
+    expect(card(told, "often").count).toBe(3);
+    expect(card(told, "free").count).toBe(70 - 5); // from 1 October to 9 December
+    expect(card(told, "kept").amount).toBe(510);
+    const later = (more) => card(story({ expenses: [...expenses, ...more], income }, "2026", "2027-01-03"), "spent").change;
+    expect([later([]), later([e("2025-06-01", 10)]), later([e("2025-01-20", 10)])]).toEqual([undefined, undefined, 1500]);
+    expect(card(story({ expenses: [e("2026-11-28", 5)], income: [] }, "2026", TODAY), "month")).toBeUndefined();
+  });
   it("says nothing about a month without expenses", () => expect(story({ expenses, income }, "2026-09", TODAY)).toBeNull());
 });
 

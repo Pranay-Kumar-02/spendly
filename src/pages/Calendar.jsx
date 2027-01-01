@@ -11,6 +11,7 @@ import { openAdd } from "../ui/EntryDialog.jsx";
 import { Ledger } from "../ui/Ledger.jsx";
 import { MonthGrid, Step } from "../ui/Month.jsx";
 import { Figures, Page, Section } from "../ui/Page.jsx";
+import { QuietGoal } from "../ui/Quiet.jsx";
 
 const PICTURE = { "/bills": "🧾", "/creditcard": "💳", "/subscriptions": "🔁", "/helpers": "🥛", "/renewals": "🛡️" };
 
@@ -45,6 +46,7 @@ export default function Calendar() {
         {!entries.length && !at.due.length && <p className="soft">{t("Nothing on this day.")}</p>}
         {picked <= day && <div className="row-actions"><button type="button" className="button" onClick={() => openAdd("expenses", "", picked)}><Emoji>➕</Emoji> {t("Add for this day")}</button></div>}
       </Section>
+      <QuietGoal day={day} />
     </Page>
   );
 }
