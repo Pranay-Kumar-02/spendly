@@ -14,6 +14,7 @@ The first published version of the new Spendly, for the web and for Android 8 an
 - **My accounts:** what is in the bank, in cash and in the wallet, kept up to date by your entries and by the balance in bank messages.
 - **Bank statements as PDF,** also with a password, or as CSV. Read on the device, and compared with the balance in the statement.
 - **Trips and events** with their own budget.
+- **Dearer than usual:** an alert when a bill is clearly higher than the others, or when something with a fixed price, like a subscription, costs more.
 - **Free trials:** a reminder three days and one day before you would have to pay.
 - **Milk, maid and more:** note the days somebody did not come, and see what to pay for the month.
 - **Money calendar** with what each day cost and what is still to be paid.
