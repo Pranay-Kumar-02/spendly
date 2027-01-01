@@ -1,6 +1,6 @@
 import { useDeferredValue, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { actions, myName, useData } from "../data/index.js";
+import { actions, myName, useData, useKept } from "../data/index.js";
 import { rupees, total } from "../lib/money.js";
 import { removePin } from "../lib/pin.js";
 import { findAll } from "../lib/search.js";
@@ -48,6 +48,20 @@ function Found({ typed }) {
   );
 }
 
+/** A long group shows its most used pages. Opened once, it stays open on this device. */
+function Group({ group: [title, links, first = links.length] }) {
+  const t = useT();
+  const [open, setOpen] = useKept(`more:${title}`, false);
+  const shown = open ? links : links.slice(0, first);
+  return (
+    <section>
+      <h2>{t(title)}</h2>
+      <Links list={shown.map(([to, text, ...rest]) => [to, t(text), ...rest])} />
+      {shown.length < links.length && <p className="choose"><button type="button" className="button" onClick={() => setOpen(true)}>{t("Show {count} more", { count: links.length - shown.length })}</button></p>}
+    </section>
+  );
+}
+
 export default function More() {
   const t = useT();
   const name = useData(myName);
@@ -61,7 +75,7 @@ export default function More() {
       {query ? <Found typed={query} /> : <>
       <section className="card profile"><Face /><div><strong>{name || t("No name")}</strong><p>{email}</p></div></section>
       <Favourites always />
-      <div className="menu">{GROUPS.map(([title, links]) => <section key={title}><h2>{t(title)}</h2><Links list={links.map(([to, text, ...rest]) => [to, t(text), ...rest])} /></section>)}</div>
+      <div className="menu">{GROUPS.map((group) => <Group key={group[0]} group={group} />)}</div>
       <button type="button" className="sign-out" onClick={() => setLeaving(true)}><Emoji>🚪</Emoji> {t("Sign out")}</button>
       </>}
       {leaving && <SignOut onClose={() => setLeaving(false)} />}

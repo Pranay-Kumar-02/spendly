@@ -148,7 +148,9 @@ export function Talk({ onDone, focus = false, start = "" }) {
         <EarButton ear={ear} onClick={() => { wake(); before.current = text.trim(); ear.hear(); }} />
       </div>
       <div className="told-help" id={`${id}-h`}>
-        <p className="soft small">{t("Add entries, ask a question or paste a bank message, in English, Hindi, Telugu or mixed. Worked out on your device.")}{canListen() && ` ${t("Speech is written down by your phone or browser, which may send the sound to its maker.")}`}</p>
+        {focus
+          ? <p className="soft small">{t("Add entries, ask a question or paste a bank message, in English, Hindi, Telugu or mixed. Worked out on your device.")}{canListen() && ` ${t("Speech is written down by your phone or browser, which may send the sound to its maker.")}`}</p>
+          : <p className="soft small">{t("Entries, questions or a bank message. Worked out on your device.")}{canListen() && ` ${t("Speech may be sent to the maker of your phone or browser.")}`}</p>}
         <EarLanguage ear={ear} />
       </div>
       {problem && <p className="form-error" role="alert">{problem}</p>}
