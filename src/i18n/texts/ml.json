@@ -121,6 +121,7 @@
  "Amounts that do not fit the balance in the statement: {count}. They are not ticked. Compare them with the file.": "സ്റ്റേറ്റ്‌മെന്റിലെ ബാലൻസുമായി ചേരാത്ത തുകകൾ: {count}. അവ ടിക്ക് ചെയ്തിട്ടില്ല. ഫയലുമായി ഒത്തുനോക്കുക.",
  "An estimate from your last twelve weeks, and payments that come back each month.": "നിങ്ങളുടെ കഴിഞ്ഞ പന്ത്രണ്ട് ആഴ്ചകളിൽ നിന്നും എല്ലാ മാസവും വരുന്ന പേയ്‌മെന്റുകളിൽ നിന്നുമുള്ള ഏകദേശ കണക്ക്.",
  "Android app as a file": "Android ആപ്പ്, ഫയലായി",
+ "Android can hide a payment message when a one-time code comes with it. If a payment is missing, add it yourself or share the message with Spendly.": "പേയ്‌മെന്റ് സന്ദേശത്തോടൊപ്പം ഒറ്റത്തവണ കോഡും (OTP) വന്നാൽ Android ആ സന്ദേശം മറച്ചേക്കാം. ഏതെങ്കിലും പേയ്‌മെന്റ് കാണുന്നില്ലെങ്കിൽ സ്വയം ചേർക്കുക, അല്ലെങ്കിൽ സന്ദേശം Spendly-യുമായി പങ്കിടുക.",
  "Another device loses its copy soon after it is next online.": "മറ്റൊരു ഉപകരണത്തിലെ പകർപ്പ്, അത് അടുത്തതായി ഓൺലൈനായി അൽപ്പസമയത്തിനകം നീക്കപ്പെടും.",
  "Another place": "മറ്റൊരു സ്ഥലം",
  "Answers": "പ്രതികരിക്കുന്നു",

@@ -121,6 +121,7 @@
  "Amounts that do not fit the balance in the statement: {count}. They are not ticked. Compare them with the file.": "స్టేట్‌మెంట్ బ్యాలెన్స్‌తో సరిపోని మొత్తాలు: {count}. వాటికి టిక్ పెట్టలేదు. ఫైల్‌తో పోల్చి చూడండి.",
  "An estimate from your last twelve weeks, and payments that come back each month.": "మీ గత పన్నెండు వారాలు, ప్రతి నెలా వచ్చే చెల్లింపుల ఆధారంగా వేసిన అంచనా.",
  "Android app as a file": "Android యాప్, ఫైల్‌గా",
+ "Android can hide a payment message when a one-time code comes with it. If a payment is missing, add it yourself or share the message with Spendly.": "చెల్లింపు సందేశంతో పాటు వన్-టైమ్ కోడ్ (OTP) కూడా వస్తే, Android ఆ సందేశాన్ని దాచవచ్చు. ఏదైనా చెల్లింపు కనిపించకపోతే, మీరే జోడించండి లేదా సందేశాన్ని Spendly తో షేర్ చేయండి.",
  "Another device loses its copy soon after it is next online.": "మరో పరికరంలోని కాపీ, అది మళ్ళీ ఆన్‌లైన్‌కు వచ్చిన కొద్దిసేపటికి తొలగిపోతుంది.",
  "Another place": "వేరే ఊరు",
  "Answers": "స్పందిస్తోంది",

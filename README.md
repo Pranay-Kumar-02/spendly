@@ -203,6 +203,7 @@ Measured once on 50 new made-up notifications: 29 of 30 payments were read, none
 - One payment told by the bank and by Google Pay becomes one entry.
 - Card bills and transfers to an own account are not ticked, because the purchases were counted already.
 - Codes and chats are never kept.
+- Since Android 15 the phone hides a notification with a one-time code in it from other apps, [as Android's documentation says](https://developer.android.com/about/versions/15/behavior-changes-all). A payment message in the same notification can then be missed. The app says so in its settings.
 
 ### Questions
 

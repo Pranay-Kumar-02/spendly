@@ -121,6 +121,7 @@
  "Amounts that do not fit the balance in the statement: {count}. They are not ticked. Compare them with the file.": "அறிக்கையின் இருப்புடன் பொருந்தாத தொகைகள்: {count}. அவை தேர்வு செய்யப்படவில்லை. கோப்புடன் ஒப்பிட்டுப் பார்க்கவும்.",
  "An estimate from your last twelve weeks, and payments that come back each month.": "உங்கள் கடந்த பன்னிரண்டு வாரங்களையும், ஒவ்வொரு மாதமும் வரும் கட்டணங்களையும் வைத்துக் கணித்த மதிப்பீடு.",
  "Android app as a file": "Android செயலி, கோப்பாக",
+ "Android can hide a payment message when a one-time code comes with it. If a payment is missing, add it yourself or share the message with Spendly.": "கட்டணச் செய்தியுடன் ஒருமுறைக் குறியீடும் (OTP) வந்தால், Android அந்தச் செய்தியை மறைக்கலாம். ஏதேனும் கட்டணம் விடுபட்டால், நீங்களே சேர்க்கவும் அல்லது செய்தியை Spendlyயுடன் பகிரவும்.",
  "Another device loses its copy soon after it is next online.": "மற்றொரு சாதனத்தில் உள்ள நகல், அது அடுத்து இணையத்தில் இணைந்த சிறிது நேரத்தில் நீக்கப்படும்.",
  "Another place": "வேறு ஊர்",
  "Answers": "பதிலளிக்கிறது",
