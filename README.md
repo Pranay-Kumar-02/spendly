@@ -33,6 +33,7 @@ The Android app from the file says when a newer version is ready.
 ## What it does
 
 - **Welcome guide:** four short questions for a new account (language, income, budget, what to use). Home then shows only what was chosen. Skip it, or open it again in Settings.
+- **Home-screen widget:** in the Android app, see what is safe to spend today and write down an expense without opening Spendly. What you type there joins your entries when Spendly opens. The amount can be hidden, and is hidden at first if you use a PIN.
 - **Tell Spendly:** write or say `chai 20, auto 150, kal Swiggy 340` and get three entries to check and save. English, Hindi, Telugu and mixed, in both scripts. It runs on the device, also offline, and learns from the entries you save.
 - **Scan a bill:** take a photo of a printed bill, or choose a picture, and shop, amount, date and category are filled in. The photo stays beside the form to compare, and is neither stored nor sent. Handwritten bills mostly don't work.
 - **Ask anything:** `How much did I spend on Swiggy last month?`, `who owes me`, `is mahine kitna kharcha hua`. Typed or spoken, answered on the device from your own entries, with the days and entries behind the answer.

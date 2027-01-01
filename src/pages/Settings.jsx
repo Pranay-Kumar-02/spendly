@@ -10,6 +10,7 @@ import { API, BACK } from "../server.js";
 import { Backup } from "../ui/Backup.jsx";
 import { Confirm } from "../ui/Dialog.jsx";
 import { CaughtSettings } from "../ui/Caught.jsx";
+import { WidgetSettings } from "../ui/WidgetSettings.jsx";
 import { Emoji, Tile } from "../ui/emoji.jsx";
 import { Evening } from "../ui/Evening.jsx";
 import { FormDialog } from "../ui/Form.jsx";
@@ -132,8 +133,9 @@ export default function Settings() {
         <Evening />
       </Section>
       <CaughtSettings />
+      <WidgetSettings />
       <Section icon="🔑" title={t("Security & Privacy")}>
-        <Switch icon={locked ? "🔒" : "🔓"} label={t("PIN lock")} hint={t("Asks for a PIN on this device when Spendly opens, and after a minute away. It does not encrypt your data.")} on={locked} onChange={(e) => { if (e.target.checked) setOpen("pin"); else { removePin(); setLocked(false); setFinger(false); toast(t("PIN removed")); } }} />
+        <Switch icon={locked ? "🔒" : "🔓"} label={t("PIN lock")} hint={t("Asks for a PIN on this device when Spendly opens, and after a minute away. It does not encrypt your data.")} on={locked} onChange={(e) => { if (e.target.checked) setOpen("pin"); else { removePin(); setLocked(false); setFinger(false); dispatchEvent(new Event("planagain")); toast(t("PIN removed")); } }} />
         {locked && fingerReady && <Switch icon="👆" label={t("Fingerprint or face")} hint={t("Opens the lock without typing the PIN. Your phone does the checking; Spendly only learns yes or no.")} on={finger} onChange={(e) => turnFinger(e.target.checked)} />}
         <div className="setting" style={{ marginTop: 16 }}><div>{t("Password")}<small>••••••••</small></div><button type="button" className="button" onClick={() => setOpen("password")}>{t("Change password")}</button></div>
         <div className="setting"><Link className="link" to="/privacy">{t("What Spendly knows about you")}</Link></div>
@@ -150,7 +152,7 @@ export default function Settings() {
       {open === "name" && <FormDialog title={t("Change name")} submit={t("Save changes")} start={{ name }} fields={[{ name: "name", label: m("Your name"), type: "text", required: true, focus: true, max: 80 }]} onClose={close} onSave={(v) => actions.saveSettings({ display_name: v.name })} />}
       {open === "email" && <SecretDialog title={t("Change email")} fields={[["email", t("New email"), "email"], ["now", t("Current password"), "current-password"]]} onClose={close} onSave={async (v) => { if (!/^\S+@\S+\.\S+$/.test(v.email)) throw Object.assign(new Error("email"), { shown: t("Check the email address.") }); await confirmPassword(v.now); await change({ email: v.email.trim() }, t("Open the link in the email to finish the change.")); }} />}
       {open === "password" && <SecretDialog title={t("Change password")} fields={[["now", t("Current password"), "current-password"], ["next", t("New password"), "new-password"]]} onClose={close} onSave={async (v) => { if (v.next.length < 8) throw Object.assign(new Error("short"), { shown: t("Use at least 8 characters for the password.") }); await confirmPassword(v.now); await change({ password: v.next }, t("Password changed")); }} />}
-      {open === "pin" && <SecretDialog title={t("Set a PIN")} fields={[["pin", t("PIN, 4 to 8 digits"), "off", "numeric"], ["again", t("The same PIN again"), "off", "numeric"]]} onClose={close} onSave={async (v) => { if (!/^\d{4,8}$/.test(v.pin)) throw Object.assign(new Error("pin"), { shown: t("Use 4 to 8 digits.") }); if (v.pin !== v.again) throw Object.assign(new Error("pin"), { shown: t("The two PINs are not the same.") }); await setPin(v.pin); setLocked(true); toast(t("PIN set")); }} />}
+      {open === "pin" && <SecretDialog title={t("Set a PIN")} fields={[["pin", t("PIN, 4 to 8 digits"), "off", "numeric"], ["again", t("The same PIN again"), "off", "numeric"]]} onClose={close} onSave={async (v) => { if (!/^\d{4,8}$/.test(v.pin)) throw Object.assign(new Error("pin"), { shown: t("Use 4 to 8 digits.") }); if (v.pin !== v.again) throw Object.assign(new Error("pin"), { shown: t("The two PINs are not the same.") }); await setPin(v.pin); setLocked(true); dispatchEvent(new Event("planagain")); toast(t("PIN set")); }} />}
       {open === "clear" && <Confirm title={t("Delete all entries")} text={t("This deletes all expenses, income, bills, shared bills, goals, trips, cards, subscriptions, accounts, deliveries and helpers, vehicles, renewals, shopping and wish lists, the budget, the emergency fund and net worth from the server. It cannot be undone. Export them first if you may need them.")} action={t("Delete everything")} word="DELETE" onClose={close} onConfirm={async () => { await actions.clearData(); toast(t("All entries are deleted")); }} />}
       {open === "gone" && <SecretDialog danger title={t("Delete account")} submit={t("Delete account")} text={t("This deletes your account, your photo and everything you entered, from the server and from this device. It cannot be undone. Export your entries first if you may need them.")} fields={[["now", t("Current password"), "current-password"]]} onClose={close} onSave={async (v) => { await confirmPassword(v.now); await actions.deleteAccount(); removePin(); toast(t("Your account is deleted")); go("/login", { replace: true }); }} />}
       {open === "leave" && <SignOut onClose={close} />}

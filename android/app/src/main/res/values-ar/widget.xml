@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">يمكنك إنفاقه اليوم</string>
+    <string name="widget_about">ما يمكنك إنفاقه اليوم، وزر لتسجيل مصروف</string>
+    <string name="widget_start">افتح Spendly</string>
+    <string name="widget_add">إضافة مصروف</string>
+</resources>

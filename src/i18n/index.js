@@ -55,6 +55,8 @@ export async function setLanguage(code) {
   listeners.forEach((f) => f());
 }
 export const t = (...args) => current(...args);
+/** The same with its language and locale, which change when another language is chosen. */
+export const words = () => current;
 export const useT = () => useSyncExternalStore((f) => { listeners.add(f); return () => listeners.delete(f); }, () => current);
 
 /** Marks a text that is translated later, where it is shown. */

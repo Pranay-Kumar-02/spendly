@@ -984,6 +984,43 @@ const parts = {
     assert.equal(await place(), at);
     return [page, context];
   },
+  "the widget gets the amount, hides it behind a PIN, and its expenses are stored once": async () => {
+    const { page, context, id, sql } = await open({ android: {}, now: "2026-12-14T09:00:00+05:30" });
+    await sql("insert into budgets (id, total_budget) values ($1, 31000) on conflict (id) do update set total_budget = 31000");
+    await go(page, "/");
+    await page.waitForFunction(() => window.onTheWidget()?.days[0].budget);
+    const first = await page.evaluate(() => window.onTheWidget());
+    assert.deepEqual([first.user, first.hidden, first.days[0].value, first.kinds.length, first.texts.add], [id, false, 1722, 9, "Add expense"]);
+    await page.evaluate((user) => window.pretendWidget({ id: "11111111-1111-4111-8111-111111111111", user, amount: "340.50", category: "Transport", description: "auto", date: "2026-12-14", at: Date.now() }), id);
+    await see(page, "Added from the widget: 1");
+    await page.waitForFunction(() => window.onTheWidget().days[0].value === 1381.5);
+    await page.reload();
+    await page.waitForSelector(".today");
+    const stored = await sql("select amount::float, category, description, date::text from expenses where user_id = $1");
+    assert.deepEqual(stored, [{ amount: 340.5, category: "Transport", description: "auto", date: "2026-12-14" }]);
+    await go(page, "/settings");
+    await page.getByRole("button", { name: "Add widget" }).click();
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await see(page, "It is there.");
+    await page.getByLabel("PIN lock").click();
+    await page.getByLabel("PIN, 4 to 8 digits").fill("2468");
+    await page.getByLabel("The same PIN again").fill("2468");
+    await page.locator("dialog button[type=submit]").click();
+    await page.waitForFunction(() => window.onTheWidget().hidden);
+    await page.getByLabel("Show the amount on the widget").click();
+    await page.waitForFunction(() => !window.onTheWidget().hidden);
+    await page.getByRole("button", { name: "Sign out" }).last().click();
+    await page.locator("dialog").getByRole("button", { name: "Sign out" }).click();
+    await page.waitForFunction(() => window.onTheWidget() === null);
+    return [page, context];
+  },
+  "a phone that cannot place a widget says how to do it": async () => {
+    const { page, context } = await open({ android: { pin: false } });
+    await go(page, "/settings");
+    await page.getByRole("button", { name: "Add widget" }).click();
+    await see(page, "Touch and hold an empty place on the home screen");
+    return [page, context];
+  },
   "the evening reminder is planned for a week, and a phone that forbids it is explained": async () => {
     const strict = await open({ android: {} });
     await go(strict.page, "/settings");

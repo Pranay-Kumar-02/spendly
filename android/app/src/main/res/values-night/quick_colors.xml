@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="quick_ground">#1A1A2E</color>
+    <color name="quick_field">#252540</color>
+    <color name="quick_line">#3A3A55</color>
+    <color name="quick_text">#F3F4F6</color>
+    <color name="quick_soft">#A1A1B5</color>
+</resources>

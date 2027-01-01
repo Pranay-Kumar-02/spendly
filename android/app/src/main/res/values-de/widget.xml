@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Heute sicher auszugeben</string>
+    <string name="widget_about">Was du heute ausgeben kannst, und ein Knopf zum Aufschreiben einer Ausgabe</string>
+    <string name="widget_start">Spendly öffnen</string>
+    <string name="widget_add">Ausgabe hinzufügen</string>
+</resources>

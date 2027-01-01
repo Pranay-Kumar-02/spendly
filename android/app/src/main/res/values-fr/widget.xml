@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">À dépenser sans risque aujourd’hui</string>
+    <string name="widget_about">Ce que vous pouvez dépenser aujourd’hui, et un bouton pour noter une dépense</string>
+    <string name="widget_start">Ouvrir Spendly</string>
+    <string name="widget_add">Ajouter une dépense</string>
+</resources>
