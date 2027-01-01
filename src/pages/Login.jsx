@@ -8,6 +8,7 @@ import { applyLook } from "../look.js";
 import { Emoji } from "../ui/emoji.jsx";
 import { authText } from "../ui/auth.js";
 import { Google } from "../ui/Google.jsx";
+import { Mark } from "../ui/icons.jsx";
 import { Logo, Segment } from "../ui/Page.jsx";
 import { toast } from "../ui/toast.jsx";
 
@@ -97,7 +98,7 @@ export default function Login({ recovering }) {
   return (
     <main className="login"><i /><i /><i />
       <div className="login-form">
-        <div className="login-top"><Logo to={null} /><p>{t("Track your money, grow your future")} <Emoji>🚀</Emoji></p></div>
+        <div className="login-top"><Mark /><Logo to={null} /><p>{t("Track your money, grow your future")} <Emoji>🚀</Emoji></p></div>
         {plain ? <><h1 className="sr">{title}</h1><Segment label={t("Sign in or create an account")} value={step} onChange={move} options={[["in", t("Sign in")], ["up", t("Create account")]]} /></>
           : <div className="login-head"><i aria-hidden="true">{step === "code" ? "📩" : "🔑"}</i><h1>{title}</h1></div>}
         <form className="form" onSubmit={run} noValidate>

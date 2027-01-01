@@ -18,7 +18,7 @@ const PATHS = {
 };
 export const Icon = ({ name }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={PATHS[name]} /></svg>;
 
-/** The app icon: a rupee sign on purple to pink. */
+/** The app icon: a speech bubble with a rupee sign, on purple to pink. The same shape as in public/icons/icon.svg. */
 export const Mark = () => (
-  <svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="mark" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#7C3AED" /><stop offset="1" stopColor="#EC4899" /></linearGradient></defs><rect width="32" height="32" rx="7" fill="url(#mark)" /><path d="M9 9h14M9 14.5h14M9 9h4.5a5.5 5.5 0 0 1 0 11H9l9 6" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+  <svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="mark" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#7C3AED" /><stop offset="1" stopColor="#EC4899" /></linearGradient></defs><rect width="32" height="32" rx="7" fill="url(#mark)" /><path transform="translate(5.39 5.39) scale(0.68)" fill="#fff" fillRule="evenodd" d="M27.5,21.05L29.75,28.67Q30.2,30.2 28.76,29.5L21.87,26.14A14.2,13.3 0,1 1 27.5,21.05ZM8.46,5L21.34,5A1.38,1.38 0,0 1 21.34,7.76L17.88,7.76A6.44,6.44 0,0 1 18.89,10.06L21.34,10.06A1.38,1.38 0,0 1 21.34,12.82L18.89,12.82A6.44,6.44 0,0 1 12.6,17.88L13.02,17.88L19.99,22.53A1.38,1.38 0,0 1 18.46,24.82L7.69,17.65A1.38,1.38 0,0 1 8.46,15.12L12.6,15.12A3.68,3.68 0,0 0 16.01,12.82L8.46,12.82A1.38,1.38 0,0 1 8.46,10.06L16.01,10.06A3.68,3.68 0,0 0 12.6,7.76L8.46,7.76A1.38,1.38 0,0 1 8.46,5Z" /></svg>
 );
