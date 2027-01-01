@@ -1946,9 +1946,8 @@ const parts = {
       // The Android app opens the browser, and the browser opens the app again. It may have been closed in between.
       for (const closed of [false, true]) {
         const inside = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce", serviceWorkers: "block" });
-        const app = await inside.newPage();
-        app.setDefaultTimeout(8000);
-        await app.addInitScript(phone, {});
+        const start = async () => { const one = await inside.newPage(); one.setDefaultTimeout(8000); await one.addInitScript(phone, {}); return one; };
+        let app = await start();
         let asked;
         await app.route("**/auth/v1/authorize*", (route) => { asked = route.request().url(); return route.abort(); });
         await app.goto(`${url}/login`);
@@ -1957,9 +1956,13 @@ const parts = {
         await page.goto(asked);
         const back = await page.getByRole("link", { name: email }).getAttribute("href");
         assert.ok(back.startsWith("io.github.pranaykumar02.spendly://login?code="), back);
-        await app.goto(`${url}/login`); // the aborted page is gone; on a phone the app simply stays open
-        if (closed) { await app.evaluate((x) => sessionStorage.setItem("launched-by", x), back); await app.reload(); }
-        else { await app.waitForLoadState("networkidle"); await app.evaluate((x) => window.pretendOpen(x), back); }
+        if (closed) { // a page that is still open would take the address, and the code works only once
+          await app.close();
+          app = await start();
+          await app.addInitScript((x) => sessionStorage.setItem("launched-by", x), back);
+        }
+        await app.goto(`${url}/login`); // when it was not closed, the aborted page is gone; on a phone the app simply stays open
+        if (!closed) { await app.waitForLoadState("networkidle"); await app.evaluate((x) => window.pretendOpen(x), back); }
         await app.waitForSelector(".today");
         await inside.close();
       }
