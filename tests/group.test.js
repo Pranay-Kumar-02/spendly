@@ -81,7 +81,7 @@ describe("the search over everything", () => {
     const to = (text, t) => find(text, t).pages.map((p) => p[0]);
     expect(to("petrol")).toEqual(["/vehicles"]);
     expect(to("emi")[0]).toBe("/loans");
-    expect(to("salary")).toEqual(["/income", "/needs", "/payday"]);
+    expect(to("salary").sort()).toEqual(["/income", "/needs", "/payday", "/salary"]);
     expect(to("लक्ष्य", (x) => (x === "Goals" ? "लक्ष्य" : x))).toEqual(["/goals"]);
     expect([find("  "), to("xyzzy")]).toEqual([null, []]);
   });

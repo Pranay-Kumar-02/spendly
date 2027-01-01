@@ -1606,6 +1606,64 @@ const parts = {
     await page.getByRole("heading", { name: "Renewals" }).first().waitFor();
     return [page, context];
   },
+  "the package of an offer letter becomes what reaches the bank": async () => {
+    const { page, context } = await open();
+    await go(page, "/salary");
+    const at = (text) => page.locator(".today").getByText(text, { exact: true }).waitFor();
+    await at("₹85,396"); // (12,00,000 - 72,000 - 28,846 - 2,400) / 12 - 6,000, and no tax below 12 lakh
+    await page.getByLabel("Provident fund (PF)").selectOption("limit"); // 12% of 25,000 is 3,000, twice
+    await at("₹91,396");
+    await page.getByLabel("Gratuity is part of the package").uncheck();
+    await at("₹93,800");
+    await page.getByLabel("Professional tax in a year").fill("3000");
+    await see(page, "At most ₹2,500 a year");
+    await see(page, "Correct the marked value to see the result.");
+    return [page, context];
+  },
+  "a no-cost EMI and a chit fund show what they really cost": async () => {
+    const { page, context } = await open();
+    const at = (text) => page.locator(".today").getByText(text, { exact: true }).waitFor();
+    await go(page, "/emi");
+    await at("₹2,235"); // 6 × 5,000 + 235 against 28,000
+    await see(page, "Like a loan at");
+    await page.getByLabel("Price if you pay at once, after every discount").first().fill("30235");
+    await see(page, "The EMI costs nothing more");
+    await page.getByLabel("All fees and taxes on top").fill("40000");
+    await see(page, "The fees are as high as the price");
+    await go(page, "/chit");
+    await see(page, "Worse than this interest by");
+    await see(page, "Like a deposit at");
+    await page.getByLabel("Compare with interest of").first().fill("0");
+    await at("₹3,000"); // 95,000 - 20 × 4,600
+    await see(page, "Better than this interest by");
+    await page.getByLabel("Month in which you get the money").first().fill("21");
+    await see(page, "Enter a month from 1 to 20");
+    return [page, context];
+  },
+  "a plan says in which month a card and a loan are paid back": async () => {
+    const { page, context, id } = await open({ now: "2026-12-20T06:00:00Z" });
+    await backend.db.query("insert into creditcards (user_id, card_name, \"limit\", used) values ($1, 'Blue card', 100000, 12000)", [id]);
+    await go(page, "/debts");
+    const fill = async (values) => { for (const [name, value] of Object.entries(values)) await page.locator("dialog").getByLabel(name).fill(value); await page.locator("dialog").getByRole("button", { name: "Save" }).click(); await page.locator("dialog").waitFor({ state: "detached" }); };
+    await page.getByRole("button", { name: "Add Blue card" }).click();
+    await fill({ "Interest a year": "0", "You pay each month": "1000" });
+    await see(page, "December 2027"); // twelve payments, the first one next month
+    await page.getByRole("button", { name: "Add a debt" }).click();
+    await fill({ Name: "Bike loan", "Still to pay back": "24000", "Interest a year": "12", "You pay each month": "200" }); // the interest alone is 240
+    await see(page, "The payment does not cover the interest.");
+    await page.getByLabel("Extra each month").fill("3000");
+    await see(page, "The other way costs"); // the loan has the higher interest
+    const before = await page.locator(".today .big").innerText();
+    await page.reload();
+    await page.locator(".today .big").getByText(before, { exact: true }).waitFor();
+    assert.equal(await page.getByLabel("Extra each month").inputValue(), "3000");
+    await page.getByRole("tab", { name: "Smallest debt" }).click();
+    await see(page, "The other way saves");
+    await page.getByRole("button", { name: "Delete Bike loan" }).click();
+    await page.getByRole("button", { name: "Undo" }).click();
+    await page.getByText("Bike loan").waitFor();
+    return [page, context];
+  },
   "reports download as Excel and CSV": async () => {
     await seed(backend, base).catch(() => {});
     const { page, context } = await open({ email: PERSON.email, make: false });
