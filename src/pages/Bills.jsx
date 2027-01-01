@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { actions, useRows } from "../data/index.js";
 import { daysBetween, nextDue, showDay, today } from "../lib/dates.js";
 import { rupees, total } from "../lib/money.js";
 import { CATEGORIES } from "../lib/summary.js";
 import { m, useT } from "../i18n/index.js";
-import { dueText } from "../ui/Alerts.jsx";
+import { rises } from "../lib/rises.js";
+import { dueText, riseText } from "../ui/Alerts.jsx";
 import { removeRow } from "../ui/EntryDialog.jsx";
 import { Emoji, Tile } from "../ui/emoji.jsx";
 import { FormDialog } from "../ui/Form.jsx";
@@ -23,8 +24,11 @@ const FIELDS = [
 export default function Bills() {
   const t = useT();
   const bills = useRows("bills");
+  const expenses = useRows("expenses");
   const [form, setForm] = useState(null);
   const day = today();
+  const higher = useMemo(() => new Map(rises({ bills, expenses }, day).filter((x) => x.bill).map((x) => [x.bill, x])), [bills, expenses, day]);
+  const note = (bill) => { const x = higher.get(bill.id); return x && <small className="warn">{riseText(t, { fixed: x.kind === "price", more: x.more })}</small>; };
   const open = bills.filter((b) => !b.is_paid).sort((a, b) => ((a.due_date || "9") < (b.due_date || "9") ? -1 : 1));
   const paid = bills.filter((b) => b.is_paid).sort((a, b) => ((a.due_date || "") < (b.due_date || "") ? 1 : -1));
 
@@ -55,12 +59,12 @@ export default function Bills() {
             return (
               <li key={b.id} className={soon ? "urgent" : ""}><div className="row">
                 <button type="button" className="tick" onClick={() => pay(b)} aria-label={t("Mark as paid")}><i>✓</i></button>
-                <div className="what"><strong>{b.name}</strong><small>{t(b.category || "Other")} • <span className={days < 0 ? "bad" : soon ? "warn" : ""}>{days === null ? t("No date") : days > 30 ? showDay(b.due_date, t.locale) : dueText(t, days)}{soon && <Emoji> ⚠️</Emoji>}</span></small></div>
+                <div className="what"><strong>{b.name}</strong><small>{t(b.category || "Other")} • <span className={days < 0 ? "bad" : soon ? "warn" : ""}>{days === null ? t("No date") : days > 30 ? showDay(b.due_date, t.locale) : dueText(t, days)}{soon && <Emoji> ⚠️</Emoji>}</span></small>{note(b)}</div>
                 <span className="amount num out">{rupees(b.amount)}</span>{tools(b)}</div></li>
             );
           })}</ul> : <p className="note">{t("Everything is paid.")}</p>}
           {paid.length > 0 && <><h2 className="heading" style={{ marginTop: 20 }}>{t("Paid")}</h2><ul className="cards">{paid.map((b) => (
-            <li key={b.id} className="done"><div className="row"><Tile>✅</Tile><div className="what"><strong>{b.name}</strong><small>{t(b.category || "Other")} • {showDay(b.due_date, t.locale) || t("No date")}</small></div><span className="amount num in">{rupees(b.amount)}</span>{tools(b)}</div>
+            <li key={b.id} className="done"><div className="row"><Tile>✅</Tile><div className="what"><strong>{b.name}</strong><small>{t(b.category || "Other")} • {showDay(b.due_date, t.locale) || t("No date")}</small>{note(b)}</div><span className="amount num in">{rupees(b.amount)}</span>{tools(b)}</div>
               <div className="row-actions"><button type="button" className="button" onClick={() => record(b)}>{t("Add to expenses")}</button><button type="button" className="button" onClick={() => again(b)}>{t("Repeat next month")}</button></div></li>))}</ul></>}
         </>
       )}

@@ -6,6 +6,7 @@ import { showDay, today } from "../lib/dates.js";
 import { shortage } from "../lib/forecast.js";
 import { withHelpers } from "../lib/helpers.js";
 import { number, rupees } from "../lib/money.js";
+import { rises } from "../lib/rises.js";
 import { alerts } from "../lib/summary.js";
 import { useT } from "../i18n/index.js";
 import { Dialog } from "./Dialog.jsx";
@@ -16,6 +17,8 @@ export const dueText = (t, days) => (days < -1 ? t("{count} days late", { count:
 export const trialText = (t, days) => (days <= 1 ? t("The free trial ends tomorrow") : t("The free trial ends in {count} days", { count: days }));
 
 export const endText = (t, days) => (days < -1 ? t("Ended {count} days ago", { count: -days }) : days === -1 ? t("Ended yesterday") : days === 0 ? t("Ends today") : days === 1 ? t("Ends tomorrow") : t("Ends in {count} days", { count: days }));
+
+export const riseText = (t, { fixed, more }) => (fixed ? t("{amount} more than before", { amount: rupees(more) }) : t("{amount} more than usual", { amount: rupees(more) }));
 
 export const serviceText = (t, left) => (left < 0 ? t("The service is {count} km late", { count: number(-left) }) : t("The next service is in {count} km", { count: number(left) }));
 
@@ -32,7 +35,8 @@ export function useAlerts() {
   const day = today();
   const rows = useMemo(() => withHelpers(stored, day), [stored, day]);
   const ahead = useMemo(() => shortage({ rows, budget: budget.total, today: day }), [rows, budget, day]);
-  return alerts({ ahead, expenses: rows.expenses, budget: budget.total, limits: budget.limits, bills: rows.bills, subscriptions: rows.subscriptions, cards: rows.creditcards, renewals: rows.renewals, vehicles: rows.vehicles, shares: rows.shares, shopping: rows.shopping, wishes: rows.wishes, today: day, prefs });
+  const higher = useMemo(() => rises(stored, day), [stored, day]);
+  return alerts({ ahead, higher, expenses: rows.expenses, budget: budget.total, limits: budget.limits, bills: rows.bills, subscriptions: rows.subscriptions, cards: rows.creditcards, renewals: rows.renewals, vehicles: rows.vehicles, shares: rows.shares, shopping: rows.shopping, wishes: rows.wishes, today: day, prefs });
 }
 export function AlertText({ a }) {
   const t = useT();
@@ -42,6 +46,7 @@ export function AlertText({ a }) {
   if (a.kind === "limitOver" || a.kind === "limitNear") return <><strong>{a.kind === "limitOver" ? t("{category} is over its limit", { category: t(a.name) }) : t("{category} is close to its limit", { category: t(a.name) })}</strong><small className="num">{rupees(a.amount)} {t("of {amount}", { amount: rupees(a.limit) })}</small></>;
   if (a.kind === "ends" || a.kind === "service") return <><strong>{a.name}</strong><small>{a.kind === "ends" ? endText(t, a.days) : serviceText(t, a.left)}</small></>;
   if (a.kind === "again" || a.kind === "wish") return <><strong>{a.name}</strong><small>{a.kind === "again" ? againText(t, a.left) : t("The wait is over. Do you still want it?")}</small></>;
+  if (a.kind === "rise") return <><strong>{a.fixed ? t("{name} costs more now", { name: a.name }) : t("{name} is higher than usual", { name: a.name })}</strong><small>{riseText(t, a)}{t.comma}<span className="num">{rupees(a.amount)}</span></small></>;
   if (a.kind === "refund") return <><strong>{t("Refund from {name}", { name: a.name })}</strong><small>{t("Not back after {count} days", { count: a.days })}{t.comma}<span className="num">{rupees(a.amount)}</span></small></>;
   return <><strong>{a.name}</strong><small>{a.kind === "trial" ? trialText(t, a.days) : dueText(t, a.days)}{t.comma}<span className="num">{rupees(a.amount)}</span></small></>;
 }

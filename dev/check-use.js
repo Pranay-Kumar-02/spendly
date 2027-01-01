@@ -1021,6 +1021,18 @@ const parts = {
     await see(page, "Touch and hold an empty place on the home screen");
     return [page, context];
   },
+  "a bill that went up is told in the alerts and on its page": async () => {
+    const { page, context, id, sql } = await open({ now: "2026-12-14T09:00:00+05:30" });
+    for (const [i, amount] of [900, 1000, 1100, 950, 1450].entries()) await sql("insert into bills (user_id, name, amount, category, due_date, is_paid) values ($1, 'Electricity', $2, 'Utilities', $3, $4)", [id, amount, `2026-${String(i + 8).padStart(2, "0")}-16`, i < 4]);
+    for (const [i, amount] of [499, 499, 499, 649].entries()) await sql("insert into expenses (user_id, amount, category, description, date) values ($1, $2, 'Entertainment', 'Netflix', $3)", [id, amount, `2026-${String(i + 9).padStart(2, "0")}-10`]);
+    await go(page, "/bills");
+    await see(page, "₹475 more than usual");
+    await page.getByRole("button", { name: "Alerts: 3" }).click();
+    await see(page, "Electricity is higher than usual");
+    await see(page, "Netflix costs more now");
+    await see(page, "₹150 more than before");
+    return [page, context];
+  },
   "the evening reminder is planned for a week, and a phone that forbids it is explained": async () => {
     const strict = await open({ android: {} });
     await go(strict.page, "/settings");

@@ -124,7 +124,7 @@ export function health({ income, expenses, budget, emergency, cards = [], today 
 }
 
 /** What the bell shows. Nothing here is stored; it is worked out from the data each time. */
-export function alerts({ expenses, budget, limits = {}, bills, subscriptions, cards, renewals, vehicles, shares, shopping, wishes, today, prefs = {}, ahead = null }) {
+export function alerts({ expenses, budget, limits = {}, bills, subscriptions, cards, renewals, vehicles, shares, shopping, wishes, today, prefs = {}, ahead = null, higher = [] }) {
   const list = [];
   const month = inMonth(expenses, monthOf(today));
   if (ahead && prefs.budget_alerts !== false) list.push({ ...ahead, id: "ahead", kind: "ahead", limit: ahead.kind, to: "/advisor" });
@@ -147,6 +147,7 @@ export function alerts({ expenses, budget, limits = {}, bills, subscriptions, ca
     for (const v of services(vehicles, expenses, today)) list.push({ id: `service-${v.id}`, kind: "service", name: v.name, left: v.left, to: "/vehicles" });
     for (const r of lateRefunds(shares, today)) list.push({ id: `refund-${r.id}`, kind: "refund", name: r.person, amount: r.amount, days: r.days, to: "/split" });
     for (const x of runningOut(shopping, expenses, today)) list.push({ id: `again-${x.item.id}`, kind: "again", name: x.item.name, left: x.left, to: "/shopping" });
+    for (const r of higher) list.push({ id: `rise-${r.key}`, kind: "rise", fixed: r.kind === "price", name: r.name, amount: r.amount, more: r.more, to: r.to });
     for (const w of sortWishes(wishes, today).over) list.push({ id: `wish-${w.id}`, kind: "wish", name: w.name, to: "/wishes" });
   }
   return list;
