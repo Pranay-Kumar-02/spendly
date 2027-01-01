@@ -35,7 +35,7 @@ export function Scan({ bill, onBill }) {
       const [ai, rows] = await Promise.all([loadAi(), readPicture(file, (s) => mine() && setState(s))]);
       if (!mine()) return;
       const { expenses, income } = store.get().rows;
-      const found = ai.understandBill(rows, { today: today(), sort: ai.sort, lesson: ai.learn({ expenses, income }) });
+      const found = ai.understandBill(rows, { today: today(), sort: ai.sort, lesson: ai.learn({ expenses, income, limits: store.get().budget.limits }) });
       if (!rows.length) setProblem(t("No writing was found in this picture. Take the photo from closer, in good light."));
       else onBill({ ...found, id: turn });
     } catch (error) {

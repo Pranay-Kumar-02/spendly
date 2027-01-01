@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { actions, useData } from "../data/index.js";
+import { actions, store, useData } from "../data/index.js";
 import { showDay } from "../lib/dates.js";
 import { rupees, total } from "../lib/money.js";
-import { CATEGORIES, INCOME_TYPES } from "../lib/summary.js";
+import { INCOME_TYPES } from "../lib/summary.js";
 import { readRows, readStatement } from "../lib/statement.js";
 import { loadAi } from "../ai/load.js";
 import { m, useT } from "../i18n/index.js";
+import { useCategories } from "../ui/category.js";
 import { emojiOf } from "../ui/emoji.jsx";
 import { Form } from "../ui/Form.jsx";
 import { Page, Section } from "../ui/Page.jsx";
@@ -26,6 +27,7 @@ async function readPdfRows(data, password) {
 export default function Import() {
   const t = useT();
   const rows = useData((s) => s.rows);
+  const categories = useCategories();
   const [list, setList] = useState(null);
   const [info, setInfo] = useState(null);
   const [problem, setProblem] = useState("");
@@ -62,7 +64,7 @@ export default function Import() {
   const show = async (name, { entries, skipped, checked, odd, problem: wrong }) => {
     if (wrong) { setProblem(wrong === "columns" ? t("No columns for the date and the amount were found in this file.") : t("No payments were found in this file.")); return; }
     let sorted = entries;
-    try { const ai = await loadAi(); sorted = ai.understandLines(entries, { sort: ai.sort, lesson: ai.learn(rows) }); } catch { /* the simple categories do as well */ }
+    try { const ai = await loadAi(); sorted = ai.understandLines(entries, { sort: ai.sort, lesson: ai.learn({ ...rows, limits: store.get().budget.limits }) }); } catch { /* the simple categories do as well */ }
     setList(sorted.map((e, id) => ({ ...e, id, on: !e.duplicate && !e.moved && !e.odd })));
     setInfo({ name, skipped, checked, odd, double: entries.filter((e) => e.duplicate).length });
     setShown(STEP);
@@ -103,7 +105,7 @@ export default function Import() {
           <tbody>{list.slice(0, shown).map((e) => <tr key={e.id} className={e.on ? "" : "off"}>
             <td><input type="checkbox" checked={e.on} aria-label={`${e.description || t("Entry")} ${rupees(e.amount)}`} onChange={(x) => change(e.id, { on: x.target.checked })} /></td>
             <td className="num" style={{ textAlign: "start" }}>{showDay(e.date, t.locale)}</td><td className="note">{e.description}{(e.duplicate || e.odd || e.moved) && <small className="warn"> {e.duplicate ? t("Already recorded") : e.odd ? t("Check this amount") : t("Card bill or own transfer, not spending")}</small>}</td>
-            <td><select className="input" aria-label={t("Category")} value={e.category || e.type} onChange={(x) => change(e.id, { [e.kind === "expenses" ? "category" : "type"]: x.target.value })}>{(e.kind === "expenses" ? CATEGORIES : INCOME_TYPES).map((c) => <option key={c} value={c}>{emojiOf(c)} {t(c)}</option>)}</select></td>
+            <td><select className="input" aria-label={t("Category")} value={e.category || e.type} onChange={(x) => change(e.id, { [e.kind === "expenses" ? "category" : "type"]: x.target.value })}>{(e.kind === "expenses" ? categories : INCOME_TYPES).map((c) => <option key={c} value={c}>{emojiOf(c)} {t(c)}</option>)}</select></td>
             <td className={`num ${e.kind === "income" ? "good" : ""}`}>{e.kind === "income" ? "+" : "−"}{rupees(e.amount)}</td></tr>)}</tbody></table></div>
         {list.length > shown && <p style={{ marginTop: "1rem" }}><button type="button" className="button" onClick={() => setShown(shown + STEP)}>{t("Show {count} more", { count: Math.min(STEP, list.length - shown) })}</button></p>}
         <div className="save-bar" style={{ alignItems: "center", flexWrap: "wrap" }}><button type="button" className="button main-action" disabled={busy || !chosen.length} onClick={save}>{busy ? t("Saving…") : t("Add {count} entries", { count: chosen.length })}</button><span className="soft">{t("Money in")} <bdi className="num">{rupees(total(chosen.filter((e) => e.kind === "income")))}</bdi>{t.comma}{t("Money out")} <bdi className="num">{rupees(total(chosen.filter((e) => e.kind === "expenses")))}</bdi></span></div>

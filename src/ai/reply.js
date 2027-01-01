@@ -8,7 +8,7 @@ import { afford } from "../lib/forecast.js";
 import { withHelpers } from "../lib/helpers.js";
 import { standing } from "../lib/shares.js";
 import { costs } from "../lib/trips.js";
-import { byCategory, inRange, totals } from "../lib/summary.js";
+import { CATEGORIES, byCategory, inRange, totals } from "../lib/summary.js";
 import { m } from "../i18n/index.js";
 import { alike, ask, settleWords } from "./ask.js";
 import { wordsOf } from "./features.js";
@@ -51,7 +51,7 @@ export const UNCLEAR = m("That question wasn't understood. Try one like “How m
  * behind it, and where to go on. `own` is a word of the app that has to be translated. Null when it is no question.
  */
 export function reply(question, { rows, budget, today, sort }) {
-  const all = { expenses: rows.expenses.map((r) => ({ ...r, heard: wordsOf(r.description || "") })), income: rows.income.map((r) => ({ ...r, heard: wordsOf(r.description || "") })) };
+  const all = { expenses: rows.expenses.map((r) => ({ ...r, heard: wordsOf(CATEGORIES.includes(r.category) ? r.description || "" : `${r.description || ""} ${r.category || ""}`) })), income: rows.income.map((r) => ({ ...r, heard: wordsOf(r.description || "") })) };
   let q = ask(question, today);
   if (!q) return { text: UNCLEAR, unclear: true };
   const incoming = Boolean(q.about?.income);

@@ -2,6 +2,7 @@
 // lesson, so a correction counts at once, also on another phone, and disappears with the entry.
 import { sound, wordsOf } from "./features.js";
 import { EMPTY, UNITS } from "./words.js";
+import { ownCategories } from "../lib/categories.js";
 
 const DULL = new Set([...EMPTY, ...UNITS].map(sound));
 DULL.delete(sound("tea")); // sounds like "thi", which means "was"
@@ -10,8 +11,8 @@ export const keyWords = (text) => wordsOf(text).filter((w) => !DULL.has(w) && !/
 
 const LATEST = 3000; // more would only slow it down
 
-/** `rows` are expenses and income as stored, newest first. */
-export function learn({ expenses = [], income = [] }) {
+/** Expenses and income as stored, newest first, and the limits of the budget, because an own category may only be there. */
+export function learn({ expenses = [], income = [], limits }) {
   const whole = new Map();
   const single = new Map();
   for (const [rows, field, sign] of [[expenses, "category", ""], [income, "type", "+"]]) {
@@ -30,6 +31,11 @@ export function learn({ expenses = [], income = [] }) {
         seen.set(label, (seen.get(label) || 0) + 1);
       }
     }
+  }
+  // The name of an own category says where it belongs, also when it was never written as a note.
+  for (const name of ownCategories(expenses, limits)) {
+    const key = keyWords(name).join(" ");
+    if (key && !whole.has(key)) whole.set(key, { label: name, at: "" });
   }
   return { whole, single };
 }

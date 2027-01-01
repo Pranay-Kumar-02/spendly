@@ -19,6 +19,8 @@ export const endText = (t, days) => (days < -1 ? t("Ended {count} days ago", { c
 
 export const serviceText = (t, left) => (left < 0 ? t("The service is {count} km late", { count: number(-left) }) : t("The next service is in {count} km", { count: number(left) }));
 
+export const againText = (t, left) => (left < 0 ? t("Probably used up already") : left === 0 ? t("Probably used up today") : left === 1 ? t("Lasts until about tomorrow") : t("Lasts about {count} more days", { count: left }));
+
 const dayText = (t, day) => showDay(day, t.locale, { day: "numeric", month: "short" });
 /** A tip in the person's language, with its gaps filled. */
 export const tipText = (t, { text, values }) => t(text, { ...values, ...(values.category && { category: t(values.category) }), ...(values.day && { day: dayText(t, values.day) }) });
@@ -30,7 +32,7 @@ export function useAlerts() {
   const day = today();
   const rows = useMemo(() => withHelpers(stored, day), [stored, day]);
   const ahead = useMemo(() => shortage({ rows, budget: budget.total, today: day }), [rows, budget, day]);
-  return alerts({ ahead, expenses: rows.expenses, budget: budget.total, limits: budget.limits, bills: rows.bills, subscriptions: rows.subscriptions, cards: rows.creditcards, renewals: rows.renewals, vehicles: rows.vehicles, today: day, prefs });
+  return alerts({ ahead, expenses: rows.expenses, budget: budget.total, limits: budget.limits, bills: rows.bills, subscriptions: rows.subscriptions, cards: rows.creditcards, renewals: rows.renewals, vehicles: rows.vehicles, shares: rows.shares, shopping: rows.shopping, wishes: rows.wishes, today: day, prefs });
 }
 export function AlertText({ a }) {
   const t = useT();
@@ -39,6 +41,8 @@ export function AlertText({ a }) {
   if (a.kind === "near") return <><strong>{t("Close to this month's budget")}</strong><small>{t("{percent}% used", { percent: Math.round(a.used) })}</small></>;
   if (a.kind === "limitOver" || a.kind === "limitNear") return <><strong>{a.kind === "limitOver" ? t("{category} is over its limit", { category: t(a.name) }) : t("{category} is close to its limit", { category: t(a.name) })}</strong><small className="num">{rupees(a.amount)} {t("of {amount}", { amount: rupees(a.limit) })}</small></>;
   if (a.kind === "ends" || a.kind === "service") return <><strong>{a.name}</strong><small>{a.kind === "ends" ? endText(t, a.days) : serviceText(t, a.left)}</small></>;
+  if (a.kind === "again" || a.kind === "wish") return <><strong>{a.name}</strong><small>{a.kind === "again" ? againText(t, a.left) : t("The wait is over. Do you still want it?")}</small></>;
+  if (a.kind === "refund") return <><strong>{t("Refund from {name}", { name: a.name })}</strong><small>{t("Not back after {count} days", { count: a.days })}{t.comma}<span className="num">{rupees(a.amount)}</span></small></>;
   return <><strong>{a.name}</strong><small>{a.kind === "trial" ? trialText(t, a.days) : dueText(t, a.days)}{t.comma}<span className="num">{rupees(a.amount)}</span></small></>;
 }
 export function AlertsButton() {

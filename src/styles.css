@@ -174,7 +174,7 @@ select.input { appearance: none; padding-inline-end: 2.25rem; background-image: 
 [dir="rtl"] select.input { background-position: 0.9rem 55%, 1.25rem 55%; }
 .form { display: grid; gap: 14px; }
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); gap: 12px; }
-.choices legend { margin-bottom: 0.5rem; padding: 0; }
+.choices legend { margin-bottom: 0.5rem; padding: 0; color: var(--soft); font-size: 0.8125rem; font-weight: 600; }
 .choices { display: flex; flex-wrap: wrap; gap: 8px; border: 0; padding: 0; margin: 0; }
 .choices > button, .choices label { position: relative; display: inline-flex; align-items: center; min-height: 36px; padding: 0.375rem 1rem; border: 1px solid var(--border); border-radius: 20px; background: var(--card-bg); color: var(--soft); font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
 .choices :is(label:has(:checked), [aria-pressed="true"]) { border-color: transparent; background: var(--gradient); color: #fff; }
@@ -245,7 +245,7 @@ dialog .ends { display: flex; gap: 10px; margin-top: 4px; } .ends .button { flex
 .cards > li { content-visibility: auto; contain-intrinsic-size: auto 66px; } /* rows off the screen wait */
 [data-look="dark"] .cards > li { border-color: var(--border); } .cards > li > .row { padding: 0; } .cards .what strong { font-weight: 600; }
 .cards > .urgent { border-color: #FCA5A5; } .cards > .done { opacity: 0.75; } .cards > li > .lines { margin-top: 10px; } .cards > li > :is(.meter, .row + p) { margin-top: 12px; } .cards > li > .meter ~ .soft, .section > .meter ~ .soft { margin-top: 4px; }
-.pick { max-height: 46vh; overflow-y: auto; overscroll-behavior: contain; } .pick .row { cursor: pointer; } .pick input { flex: none; width: 1.25rem; height: 1.25rem; accent-color: var(--primary); }
+.pick { max-height: 46vh; overflow-y: auto; overscroll-behavior: contain; } .pick.whole { max-height: none; } .pick .row .row { min-height: 44px; padding: 0; } .pick .row { cursor: pointer; } .pick input { flex: none; width: 1.25rem; height: 1.25rem; accent-color: var(--primary); }
 @media (max-width: 360px) { .row .what strong { -webkit-line-clamp: 4; } .tabs { padding-inline: 0; } .tabs a { letter-spacing: -0.03em; } .tabs a[aria-current="page"] { font-weight: 600; letter-spacing: -0.05em; } }
 @media (max-width: 480px) { .row { gap: 10px; } .cards > li { padding: 12px; } .cards .tile { width: 40px; height: 40px; } .cards .tools { gap: 4px; } .cards .tools .icon-button { width: 32px; height: 32px; } }
 @media (max-width: 359px) { .cards .row:has(.tools) { flex-wrap: wrap; } .cards .row:has(.tools) .tools { flex-basis: 100%; justify-content: flex-end; } th, td { padding-inline: 0.375rem !important; } th:first-child, td:first-child { min-width: 5.5rem; overflow-wrap: anywhere; } }
@@ -359,7 +359,7 @@ input[type="checkbox"]:not([role]) { width: 1.25rem; height: 1.25rem; accent-col
 .link { min-height: 32px; padding: 0.25rem 0; border: 0; background: none; color: var(--link); font-weight: 600; text-align: start; text-decoration: none; } .link:hover { text-decoration: underline; }
 .file { position: relative; cursor: pointer; } .file:focus-within { outline: 2px solid var(--link); outline-offset: 2px; }
 .step { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; } .step .flip svg { transform: scaleX(-1); }
-[dir="rtl"] .step svg { transform: scaleX(-1); } [dir="rtl"] .step .flip svg { transform: none; }
+[dir="rtl"] .step svg { transform: scaleX(-1); } [dir="rtl"] .step .flip svg { transform: none; } [dir="rtl"] .arrow { display: inline-block; transform: scaleX(-1); }
 .import td { vertical-align: middle; } .import .note { min-width: 12rem; max-width: 26rem; margin: 0; overflow-wrap: anywhere; } .import .off { opacity: 0.6; } .import select { min-width: 9rem; }
 .steps { list-style: decimal; padding-inline-start: 1.25rem; } .points { list-style: disc; padding-inline-start: 1.25rem; } :is(.steps, .points) li { padding: 0.25rem 0; }
 .profile { display: flex; align-items: center; gap: 16px; min-width: 0; } .profile > div { flex: 1; min-width: 0; } .profile strong { display: block; font-size: 1.125rem; font-weight: 600; overflow-wrap: anywhere; } .profile p { color: var(--soft); font-size: 0.8125rem; overflow-wrap: anywhere; }
@@ -446,3 +446,13 @@ input[type="checkbox"]:not([role]) { width: 1.25rem; height: 1.25rem; accent-col
 .month > button > i, .month-key > i { width: 6px; height: 6px; border-radius: 50%; background: var(--warning); } .month > button > i { position: absolute; top: 5px; inset-inline-end: 5px; } .month-key { margin-top: 10px; } .month-key > i { display: inline-block; vertical-align: middle; }
 .choices > output { display: inline-grid; place-items: center; min-width: 2.5rem; font-weight: 700; } .choices > button:disabled { opacity: 0.5; }
 .figures.in-card { margin: 12px 0; } .cards > li > .notice { margin: 12px 0 0; }
+.form.counts { grid-template-columns: repeat(3, minmax(0, 1fr)); } .form.counts > :not(.field) { grid-column: 1 / -1; }
+.packs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); gap: 12px; } .packs > div { display: grid; gap: 8px; align-content: start; padding: 12px; border: 1px solid var(--border); border-radius: 16px; } .packs > .best { border-color: var(--good); } .packs .size { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.qr { display: block; width: min(100%, 15rem); aspect-ratio: 1; border-radius: 16px; } /* always black on white, for the camera */
+.pay-code { display: grid; justify-items: center; gap: 6px; text-align: center; } .pay-code .big { font-size: 1.75rem; font-weight: 800; line-height: 1.35; } .pay-code bdi { font-weight: 600; overflow-wrap: anywhere; } .pay-code .row-actions { justify-content: center; }
+[data-look="light"] .qr { border: 1px solid var(--border); }
+.habit { margin-top: 12px; }
+.row.need { flex-wrap: wrap; } .row.need .what { flex-basis: 7rem; } .row.need .pills { margin-inline-start: auto; }
+.select-line { margin-bottom: 10px; text-align: end; }
+.several { position: sticky; z-index: 5; top: calc(var(--top) + var(--safe-top) + 8px); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--menu); box-shadow: var(--shadow-lg); }
+.several > strong { flex: 1; min-width: 0; font-size: 0.875rem; } .several > .row-actions { flex: 1 1 100%; margin-top: 0; }
