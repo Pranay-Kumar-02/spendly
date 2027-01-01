@@ -157,7 +157,7 @@ function Upcoming({ day }) {
     ...rows.creditcards.filter((c) => c.due_amount > 0).map((c) => ({ id: c.id, name: c.card_name, amount: c.due_amount, date: c.due_date, to: "/creditcard" })),
     ...rows.subscriptions.map((s) => ({ id: s.id, name: s.name, amount: s.amount, date: s.next_date, to: "/subscriptions", trial: isFree(s, day) })),
     ...rows.renewals.filter((r) => r.end_date >= day).map((r) => ({ id: r.id, name: r.name, date: r.end_date, to: "/renewals", ends: true })),
-  ].filter((x) => x.date && x.date <= until).sort((a, b) => (a.date < b.date ? -1 : 1)).slice(0, 6);
+  ].filter((x) => x.date && x.date <= until).sort((a, b) => (a.date < b.date ? -1 : 1)).slice(0, 4);
   if (!list.length) return null;
   return (
     <Section icon="📅" title={t("Coming up")} side={<Link to="/calendar">{t("Money calendar")}</Link>}>
@@ -202,22 +202,22 @@ export default function Home() {
       <Caught />
       <Favourites />
       {on("talk") && <Section icon="🎤" title={t("Tell Spendly")} side={<button type="button" className="button small" onClick={() => openAdd("expenses")}><Emoji>📷</Emoji> {t("Scan a bill")}</button>}><Talk /></Section>}
+      {on("budget") && <MonthlyBudget day={day} />}
       <NewSalary day={day} />
       {on("trip") && <TripNow day={day} />}
       {on("family") && <FamilyNow day={day} />}
       {on("helpers") && <HelpersToday day={day} />}
       {on("shopping") && <ToBuy />}
-      {on("story") && +day.slice(8) <= 7 && <LastMonth month={addMonths(month, -1)} day={day} />}
-      {on("story") && <ThisYear day={day} />}
-      {on("accounts") && <Accounts day={day} />}
-      {on("week") && daysBetween(startOfWeek(day), day) < 3 && <LastWeek />}
-      {on("budget") && <MonthlyBudget day={day} />}
-      <QuietNow day={day} />
+      {on("upcoming") && <Upcoming day={day} />}
       {on("categories") && categories.length > 0 && <Section title={t("Spending by Category")} side={<span className="soft small">{showMonth(month, t.locale)}</span>}><Ring rows={categories} /><RingNames rows={categories} limits={budget.limits} /></Section>}
       {on("recent") && <Section title={t("Recent Transactions")} side={recent.length > 0 && <Link to="/expenses">{t("All expenses")}</Link>}>
         {recent.length ? <Ledger rows={recent} tools={false} /> : <Empty icon="😊" title={t("Nothing recorded yet")} action={<button type="button" className="button main-action" onClick={() => openAdd()}>{t("Add the first expense")}</button>}>{t("Add what you spend and earn, or bring in a bank statement.")} <Link to="/import">{t("Import a statement")}</Link></Empty>}
       </Section>}
-      {on("upcoming") && <Upcoming day={day} />}
+      {on("accounts") && <Accounts day={day} />}
+      {on("story") && +day.slice(8) <= 7 && <LastMonth month={addMonths(month, -1)} day={day} />}
+      {on("story") && <ThisYear day={day} />}
+      {on("week") && daysBetween(startOfWeek(day), day) < 3 && <LastWeek />}
+      <QuietNow day={day} />
       {rows.expenses.length > 0 && <>
         {on("forecast") && <Section icon="🔮" title={t("Will my money last?")} side={<Link to="/advisor">{t("See the forecast")}</Link>}><Outlook /></Section>}
         {on("month") && <Section title={t("Spent this month")} side={<strong className="num">{rupees(total(inMonth(rows.expenses, month)))}</strong>}><Ruler expenses={rows.expenses} day={day} perDay={budget.total > 0 ? budget.total / daysInMonth(month) : 0} /></Section>}

@@ -1811,6 +1811,23 @@ const parts = {
     await page.getByRole("heading", { name: "Renewals" }).first().waitFor();
     return [page, context];
   },
+  "More shows the most used pages first, and a long group stays open once it was opened": async () => {
+    const { page, context } = await open();
+    await go(page, "/more");
+    const calculators = page.locator(".menu section", { hasText: "Calculators" });
+    assert.deepEqual(await calculators.getByRole("link").evaluateAll((list) => list.map((a) => a.getAttribute("href"))), ["/loans", "/sip", "/emi"]);
+    await calculators.getByRole("button", { name: "Show 6 more" }).click();
+    await calculators.getByRole("link", { name: "GST" }).waitFor();
+    assert.equal(await calculators.getByRole("button").count(), 0);
+    await page.reload();
+    await calculators.getByRole("link", { name: "GST" }).click();
+    await page.getByRole("heading", { name: "GST" }).first().waitFor();
+    await go(page, "/more");
+    await page.getByLabel("Search everything").fill("petrol"); // what is not in the short list is found all the same
+    await page.locator(".menu").getByRole("link", { name: "Vehicles and fuel" }).click();
+    await page.getByRole("heading", { name: "Vehicles" }).first().waitFor();
+    return [page, context];
+  },
   "Home shows what the person chose, and favourites are one tap away": async () => {
     const { page, context } = await open({ now: "2026-12-20T06:00:00Z" });
     await see(page, "Tip of the day");

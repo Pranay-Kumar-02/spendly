@@ -332,6 +332,9 @@ async function language(code) {
   await check(more, "/more favourites form");
   await more.locator("dialog[open] .main-action").click();
   await check(more, "/more favourites");
+  const longer = more.locator(".menu .choose button");
+  while (await longer.count()) await longer.first().click();
+  await check(more, "/more open");
   await more.goto(`${url}/`);
   await named("Choose what Home shows").click();
   await more.locator("dialog[open] input").first().uncheck();

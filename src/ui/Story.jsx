@@ -141,7 +141,7 @@ export function ThisYear({ day }) {
   const which = date >= "12-20" ? year : date <= "01-14" ? String(year - 1) : "";
   const told = useMemo(() => which && story(rows, which, day), [rows, which, day]);
   if (!told) return null;
-  return <Section icon="🎆" title={t("Your {year} in money", { year: which })}><p style={{ marginBottom: 12 }}>{t("Your most expensive month, what you kept and what you bought most often.")}</p><StoryButton month={which} day={day} className="button main-action" /></Section>;
+  return <Section icon="🎆" title={t("Your {year} in money", { year: which })} side={<StoryButton month={which} day={day} className="link" />} />;
 }
 /** On Home, in the first days of a new month. */
 export function LastMonth({ month, day }) {
@@ -149,5 +149,5 @@ export function LastMonth({ month, day }) {
   const rows = useData((s) => s.rows);
   const told = useMemo(() => story(rows, month, day), [rows, month, day]);
   if (!told) return null;
-  return <Section icon="✨" title={showMonth(month, t.locale)}><p style={{ marginBottom: 12 }}>{t("The month is over. See where your money went.")}</p><StoryButton month={month} day={day} className="button main-action" /></Section>;
+  return <Section icon="✨" title={showMonth(month, t.locale)} side={<StoryButton month={month} day={day} className="link" />} />;
 }

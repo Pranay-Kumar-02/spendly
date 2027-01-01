@@ -8,8 +8,8 @@ import { Dialog } from "./Dialog.jsx";
 import { Section, Switch } from "./Page.jsx";
 
 // In the order in which they stand on Home. The balance and the buttons are always there.
-const PARTS = [["tip", "✨", m("Tip of the day")], ["talk", "🎤", m("Tell Spendly")], ["trip", "🧳", m("Trips and events")], ["family", "🏡", m("Family budget")], ["helpers", "🥛", m("Milk, maid and more")], ["shopping", "🛒", m("Shopping list")], ["story", "🎬", m("Story of the month")],
-  ["accounts", "🏦", m("My accounts")], ["week", "🗓️", m("Your last week")], ["budget", "🎯", m("Monthly budget")], ["categories", "🍩", m("Spending by Category")], ["recent", "🧾", m("Recent Transactions")], ["upcoming", "📅", m("Coming up")], ["forecast", "🔮", m("Will my money last?")], ["month", "📊", m("Spent this month")]];
+const PARTS = [["tip", "✨", m("Tip of the day")], ["talk", "🎤", m("Tell Spendly")], ["budget", "🎯", m("Monthly budget")], ["trip", "🧳", m("Trips and events")], ["family", "🏡", m("Family budget")], ["helpers", "🥛", m("Milk, maid and more")], ["shopping", "🛒", m("Shopping list")], ["upcoming", "📅", m("Coming up")],
+  ["categories", "🍩", m("Spending by Category")], ["recent", "🧾", m("Recent Transactions")], ["accounts", "🏦", m("My accounts")], ["story", "🎬", m("Story of the month")], ["week", "🗓️", m("Your last week")], ["forecast", "🔮", m("Will my money last?")], ["month", "📊", m("Spent this month")]];
 const MOST = 8;
 const PAGES = GROUPS.flatMap(([, links]) => links);
 

@@ -228,7 +228,7 @@ dialog .ends { display: flex; gap: 10px; margin-top: 4px; } .ends .button { flex
   [data-accent^="particle-"] { --card-bg: color-mix(in srgb, var(--menu) 88%, transparent) !important; }
   dialog::backdrop { background: rgb(0 0 0 / 0.68); backdrop-filter: none; }
 }
-.section > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin-bottom: 14px; }
+.section > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin-bottom: 14px; } .section > header:only-child { margin-bottom: 0; }
 .section > header a { display: inline-flex; align-items: center; min-height: 32px; margin: -6px 0; color: var(--link); font-size: 0.8125rem; font-weight: 600; text-decoration: none; }
 .section > p, .section .points, .section .steps { font-size: 0.875rem; }
 .heading { margin: 0 0 14px; font-size: 0.9375rem; font-weight: 600; }
@@ -355,7 +355,7 @@ input[type="checkbox"]:not([role]) { width: 1.25rem; height: 1.25rem; accent-col
 .menu .tile { width: 38px; height: 38px; border-radius: 10px; background: color-mix(in srgb, var(--own) 9%, transparent); font-size: 1.125rem; }
 .quick { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr)); gap: 12px 6px; } .quick a { display: grid; justify-items: center; gap: 6px; color: var(--text); font-size: 0.75rem; font-weight: 500; text-align: center; text-decoration: none; overflow-wrap: anywhere; hyphens: auto; }
 .page .quick a:not([class]) { color: var(--text); font-weight: 500; } .section > header .link { font-size: 0.8125rem; }
-.quick .tile { background: color-mix(in srgb, var(--own) 12%, transparent); } .choose { margin: 4px 0; text-align: center; }
+.quick .tile { background: color-mix(in srgb, var(--own) 12%, transparent); } .choose { margin: 4px 0; text-align: center; } .menu .choose { margin-top: 12px; }
 .sign-out { width: 100%; margin: 32px 0 4px; padding: 14px; border: 0; border-radius: 14px; background: var(--rose); color: #EF4444; font-size: 0.875rem; font-weight: 600; } [data-look="dark"] .sign-out { color: #FCA5A5; }
 .top-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; } .top-row h2 { font-size: 1.5rem; font-weight: 800; }
 .pills { display: flex; gap: 6px; } .pills button { min-height: 32px; padding: 0.25rem 0.75rem; border: 0; border-radius: 20px; background: var(--background); color: var(--soft); font-size: 0.75rem; font-weight: 500; } .pills [aria-pressed="true"] { background: var(--gradient); color: #fff; font-weight: 600; }
