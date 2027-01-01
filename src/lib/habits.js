@@ -1,8 +1,8 @@
 // What is usual for one person, worked out on the device: entries they add often, amounts that look
 // like a mistake, and a budget that fits how they really spend.
-import { addDays, addMonths, dayOf, monthOf } from "./dates.js";
+import { addDays, addMonths, dayOf, daysBetween, monthOf } from "./dates.js";
 import { median, plain, regular } from "./forecast.js";
-import { total } from "./money.js";
+import { add, total } from "./money.js";
 import { byCategory, inMonth } from "./summary.js";
 
 const DAYS = 60;
@@ -42,6 +42,65 @@ export function doubt({ amount, category, description, date }, expenses, today) 
   const peers = same.length >= 4 ? same : own.length >= 8 ? own : null;
   const top = peers && Math.max(...peers.map((r) => r.amount));
   return top && amount > top * 4 ? { kind: "large", most: top } : null;
+}
+
+const LOOK_BACK = 120; // payments that come every month are known for about as long
+/**
+ * Days on which nothing was spent by choice: { month, streak, best, now }. Rent and subscriptions would come anyway, so
+ * they do not count. Today is not over yet: `now` says whether it is still one. Null before the second day.
+ */
+export function quietDays(expenses, today) {
+  const first = expenses.reduce((min, r) => (r.date && r.date < min ? r.date : min), today);
+  if (first === today) return null;
+  const monthly = new Set(regular(expenses, today).flatMap((r) => r.rows));
+  const spent = new Set(expenses.filter((r) => !r.subscription_id && !monthly.has(r)).map((r) => r.date));
+  let [month, streak, best] = [0, 0, 0];
+  for (let day = daysBetween(first, today) > LOOK_BACK ? addDays(today, -LOOK_BACK) : first; day < today; day = addDays(day, 1)) {
+    if (spent.has(day)) { streak = 0; continue; }
+    best = Math.max(best, ++streak);
+    if (monthOf(day) === monthOf(today)) month++;
+  }
+  return { month, streak, best, now: !spent.has(today) };
+}
+
+const EVENING = 20;
+/** The next evenings on which the phone asks for the entries: a week, so somebody who stopped is not asked for ever. */
+export function evenings(rows, now, days = 7) {
+  const today = dayOf(now);
+  const written = [...rows.expenses, ...rows.income].some((r) => r.date === today || (r.created_at && dayOf(new Date(r.created_at)) === today));
+  return Array.from({ length: days }, (_, i) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, EVENING)).filter((at, i) => at > now && !(i === 0 && written));
+}
+
+const WINDOW = 90;
+const SHORTEST = 28; // days to go by before anything is said about a year
+const AGAIN = 6; // on so many different days
+const MUST = ["Rent", "Health", "Education", "Utilities"]; // nobody stops these to save money
+/**
+ * What is bought again and again, and what it comes to in a year: { days, list: [{ key, name, category, times, perMonth,
+ * each, year }] }, the dearest first. What comes once a month is not a habit. Null while there are too few days.
+ */
+export function habits(expenses, today, most = 12) {
+  const past = expenses.filter((r) => r.date && r.date <= today);
+  const first = past.reduce((min, r) => (r.date < min ? r.date : min), today);
+  const days = Math.min(WINDOW, daysBetween(first, today) + 1);
+  if (days < SHORTEST) return null;
+  const from = addDays(today, 1 - days);
+  const monthly = new Set(regular(expenses, today).flatMap((r) => r.rows));
+  const groups = new Map();
+  for (const row of past) {
+    const name = plain(row.description);
+    if (row.date < from || !name || MUST.includes(row.category) || row.subscription_id || monthly.has(row)) continue;
+    if (!groups.has(name)) groups.set(name, { key: name, name: row.description.trim(), category: row.category, last: row.date, spent: 0, times: 0, days: new Set() });
+    const group = groups.get(name);
+    group.spent = add(group.spent, row.amount);
+    group.times++;
+    group.days.add(row.date);
+    if (row.date >= group.last) Object.assign(group, { last: row.date, name: row.description.trim(), category: row.category });
+  }
+  const list = [...groups.values()].filter((g) => g.days.size >= AGAIN).map(({ key, name, category, spent, times }) => ({
+    key, name, category, times, perMonth: Math.round((times / days) * 30.4), each: Math.round(spent / times), year: Math.round((spent / days) * 365),
+  }));
+  return { days, list: list.sort((a, b) => b.year - a.year).slice(0, most) };
 }
 
 const up = (value) => { const step = value > 5000 ? 500 : 100; return Math.ceil(value / step - 1e-9) * step; };
