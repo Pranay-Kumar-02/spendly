@@ -10,6 +10,7 @@ import { m, useT } from "../i18n/index.js";
 import { Bars, Columns, Line, Ring } from "../ui/charts.jsx";
 import { Emoji } from "../ui/emoji.jsx";
 import { Icon } from "../ui/icons.jsx";
+import { LastWeek } from "../ui/LastWeek.jsx";
 import { Ledger } from "../ui/Ledger.jsx";
 import { Empty, Figures, Meter, Page, Section, Segment } from "../ui/Page.jsx";
 import { say } from "../ui/say.js";
@@ -171,7 +172,7 @@ export default function Reports() {
       <Link className="button main-action" to="/budget"><Emoji>⚙️</Emoji>{t("Set Budget")}</Link>      <button type="button" className="button" disabled={busy} onClick={() => save("xlsx")}><Emoji>📊</Emoji>Excel</button><button type="button" className="button" disabled={busy} onClick={() => save("csv")}><Emoji>📄</Emoji>CSV</button><button type="button" className="button wide-only" onClick={() => window.print()}><Emoji>🖨️</Emoji>{t("Print or PDF")}</button></>}>
       {empty ? <Empty icon="📊" title={t("Nothing to report yet")}>{t("Reports appear after the first expense or income.")}</Empty> : <>
         <Segment label={t("Report")} value={view} onChange={setView} options={[["week", t("Weekly")], ["month", t("Monthly")], ["year", t("Yearly")], ["dates", t("Dates")], ["balance", t("Balance")], ["health", t("Health")]]} />
-        {view === "week" ? <Week rows={rows} day={day} /> : view === "month" ? <Month rows={rows} day={day} /> : view === "year" ? <Year rows={rows} day={day} /> : view === "balance" ? <Balance rows={rows} day={day} /> : view === "health" ? <Health rows={rows} day={day} /> : <Dates rows={rows} range={range} setRange={setRange} />}
+        {view === "week" ? <><LastWeek /><Week rows={rows} day={day} /></> : view === "month" ? <Month rows={rows} day={day} /> : view === "year" ? <Year rows={rows} day={day} /> : view === "balance" ? <Balance rows={rows} day={day} /> : view === "health" ? <Health rows={rows} day={day} /> : <Dates rows={rows} range={range} setRange={setRange} />}
       </>}
     </Page>
   );

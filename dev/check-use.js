@@ -85,6 +85,173 @@ const parts = {
     assert.deepEqual(await sql("select amount::int a, type t, description d from income where user_id = $1"), [{ a: 500, t: "Freelance", d: "Ravi Kumar" }]);
     return [page, context];
   },
+  "a dinner is split with friends, one is reminded, and a payment settles the share": async () => {
+    const { page, sql, context, email } = await open({ android: { allowed: true } });
+    const spent = () => sql("select amount::float a, category c, description d from expenses where user_id = $1 order by amount");
+    const shares = () => sql("select person p, amount::float a, owed_to_me o, settled s from shares where user_id = $1 order by person, amount");
+    await add(page, "1200", { category: "Food" });
+    await see(page, "₹1,200 saved");
+    await go(page, "/expenses");
+    await page.getByRole("button", { name: "Change Food" }).click();
+    await page.getByRole("button", { name: "Split with friends" }).click();
+    await page.getByLabel("With whom?").fill("Ravi 1200, Asha");
+    await page.locator("dialog button[type=submit]").click();
+    await see(page, "These shares leave nothing for you");
+    await page.getByLabel("With whom?").fill("Ravi 500, Asha");
+    await page.getByLabel("Note").fill("Dinner");
+    await page.locator("dialog button[type=submit]").click();
+    await see(page, "Split. Your share is ₹350.");
+    assert.deepEqual(await spent(), [{ a: 350, c: "Food", d: "Dinner" }]);
+    assert.deepEqual(await shares(), [{ p: "Asha", a: 350, o: true, s: false }, { p: "Ravi", a: 500, o: true, s: false }]);
+    await go(page, "/split");
+    await see(page, "₹850");
+    await page.getByRole("button", { name: "Someone paid for you" }).click();
+    await page.getByLabel("Who paid?").fill("Meena");
+    await page.getByLabel("Your share").fill("90");
+    await page.locator("dialog button[type=submit]").click();
+    await page.locator("dialog").waitFor({ state: "detached" });
+    await see(page, "Meena");
+    assert.deepEqual((await shares())[1], { p: "Meena", a: 90, o: false, s: false });
+    const card = (name) => page.locator("ul.cards > li").filter({ hasText: name });
+    await card("Ravi").getByRole("button", { name: "Send a reminder" }).click();
+    await page.waitForFunction(() => window.shared === "Hi Ravi, ₹500 is still open for: Dinner");
+    const desk = await open({ email, make: false }); // a browser that cannot share copies it
+    await desk.page.addInitScript(() => { Object.defineProperty(navigator, "share", { value: undefined }); Object.defineProperty(navigator, "clipboard", { value: { writeText: async (x) => { window.copied = x; } } }); });
+    await go(desk.page, "/split");
+    await desk.page.locator("ul.cards > li").filter({ hasText: "Ravi" }).getByRole("button", { name: "Send a reminder" }).click();
+    await see(desk.page, "Copied. Paste it into a chat.");
+    assert.equal(await desk.page.evaluate(() => window.copied), "Hi Ravi, ₹500 is still open for: Dinner");
+    await desk.context.close();
+    await card("Asha").getByRole("button", { name: "Mark as paid" }).click();
+    await see(page, "Settled with Asha");
+    await page.getByRole("button", { name: "Undo" }).click();
+    await card("Asha").getByRole("button", { name: "Mark as paid" }).waitFor();
+    assert.equal((await shares()).some((x) => x.s), false);
+    // Ravi pays back: the notification settles the share and is no income.
+    await go(page, "/settings");
+    await page.getByText("Read payment notifications").click();
+    await page.getByRole("button", { name: "Switch on" }).click();
+    await page.locator("dialog").waitFor({ state: "detached" });
+    await go(page, "/");
+    await page.evaluate((at) => window.pretendNotice({ id: "9", app: "com.phonepe.app", title: "Payment Received", text: "Received ₹500 from Ravi Kumar", at }), Date.now() + 1000);
+    await see(page, "Settles a shared bill");
+    await page.getByRole("button", { name: "Add 1 entry" }).click();
+    await see(page, "Shared bills settled: 1");
+    assert.deepEqual((await shares()).filter((x) => x.s).map((x) => x.p), ["Ravi"]);
+    assert.equal((await sql("select 1 from income where user_id = $1")).length, 0);
+    return [page, context];
+  },
+  "money that is lent waits, and a part of it can come back": async () => {
+    const { page, sql, context } = await open();
+    await go(page, "/split");
+    await page.getByRole("button", { name: "Lent or borrowed" }).click();
+    await page.getByLabel("Amount").fill("2000");
+    await page.getByLabel("Who?").fill("Kiran");
+    await page.locator("dialog button[type=submit]").click();
+    await page.locator("dialog").waitFor({ state: "detached" });
+    await page.getByRole("button", { name: "Part payment", exact: true }).click();
+    await see(page, "₹2,000 is open with Kiran.");
+    await page.getByLabel("Amount").fill("2500");
+    await page.locator("dialog button[type=submit]").click();
+    await see(page, "This is more than what is open.");
+    await page.getByLabel("Amount").fill("500");
+    await page.locator("dialog button[type=submit]").click();
+    await see(page, "₹1,500");
+    assert.deepEqual(await sql("select amount::int a, owed_to_me o from shares where user_id = $1 order by amount"), [{ a: 500, o: false }, { a: 2000, o: true }]);
+    await page.getByRole("button", { name: "Part payment", exact: true }).click();
+    await page.getByLabel("Amount").fill("1500");
+    await page.locator("dialog button[type=submit]").click();
+    await see(page, "Settled with Kiran");
+    assert.deepEqual(await sql("select settled s from shares where user_id = $1"), [{ s: true }, { s: true }]);
+    assert.equal((await sql("select 1 from expenses where user_id = $1")).length + (await sql("select 1 from income where user_id = $1")).length, 0);
+    return [page, context];
+  },
+  "a usual entry is saved with one tap, and a slip is noticed": async () => {
+    const { page, sql, context, id } = await open();
+    await sql("insert into expenses (user_id, amount, category, description, date) select $1, 20, 'Food', 'Tea', $2::date - n from generate_series(1, 8) n", [id, today]);
+    await page.reload();
+    await page.getByRole("button", { name: "Add expense or income" }).click();
+    await page.getByRole("button", { name: /Tea.*₹20/ }).click();
+    await see(page, "₹20 saved");
+    const now = () => sql("select amount::int a, category c, description d from expenses where user_id = $1 and date::date = $2::date", [id, today]);
+    assert.deepEqual(await now(), [{ a: 20, c: "Food", d: "Tea" }]);
+    await page.getByRole("button", { name: "Undo" }).click();
+    await page.waitForLoadState("networkidle");
+    assert.deepEqual(await now(), []);
+    await page.getByRole("button", { name: "Add expense or income" }).click();
+    await page.getByLabel("Amount").fill("2000");
+    await page.getByLabel("Note").fill("tea");
+    await see(page, "the most so far was ₹20");
+    await page.getByLabel("Amount").fill("25");
+    await page.getByText("the most so far was").waitFor({ state: "detached" });
+    await page.locator("dialog button[type=submit]").click();
+    await see(page, "₹25 saved");
+    await page.getByRole("button", { name: "Add expense or income" }).click();
+    await page.getByLabel("Amount").fill("25");
+    await see(page, "The same amount is already recorded for this day.");
+    return [page, context];
+  },
+  "a budget is suggested from the last months, can be changed, and taken back": async () => {
+    const { page, sql, context, id } = await open();
+    for (const back of [1, 2, 3]) await sql("insert into expenses (user_id, amount, category, date) values ($1, 16000, 'Rent', $2), ($1, 3040, 'Food', $2)", [id, `${addMonths(monthOf(today), -back)}-03`]);
+    await go(page, "/budget");
+    await page.getByRole("button", { name: "Suggest a budget" }).click();
+    assert.equal(await page.getByRole("textbox", { name: "Monthly budget" }).inputValue(), "19500");
+    await page.getByRole("textbox", { name: "Food" }).fill("2500");
+    await page.getByRole("button", { name: "Use this budget" }).click();
+    await see(page, "Budget saved");
+    const saved = async () => (await sql("select total_budget::int t, categories c from budgets where id = $1"))[0];
+    assert.deepEqual(await saved(), { t: 19500, c: { Rent: 16000, Food: 2500 } });
+    await page.getByRole("button", { name: "Undo" }).click();
+    await page.waitForLoadState("networkidle");
+    assert.deepEqual(await saved(), { t: 0, c: {} });
+    await go(page, "/loans");
+    await page.getByRole("textbox", { name: "Extra each month" }).fill("2000");
+    await see(page, "Interest saved");
+    return [page, context];
+  },
+  "a payment that comes back every month is found, added, or turned down for good": async () => {
+    const { page, sql, context, id } = await open();
+    for (const [name, category, amounts] of [["Netflix", "Entertainment", [799, 649, 649]], ["Gym", "Health", [500, 500, 500]]])
+      for (const [i, amount] of amounts.entries()) await backend.db.query("insert into expenses (user_id, amount, category, description, date) values ($1, $2, $3, $4, $5)", [id, amount, category, name, `${addMonths(monthOf(today), -i - 1)}-10`]);
+    await page.reload();
+    await see(page, "seems to come back every month");
+    await go(page, "/subscriptions");
+    const found = (name) => page.locator("section", { hasText: "Found in your expenses" }).locator("li", { hasText: name });
+    await found("Netflix").getByText("₹150 more than before").waitFor();
+    await found("Gym").getByRole("button", { name: "Not this one" }).click();
+    await found("Gym").waitFor({ state: "detached" });
+    await found("Netflix").getByRole("button", { name: "Add subscription" }).click();
+    assert.equal(await page.getByLabel("Name").inputValue(), "Netflix");
+    await page.locator("dialog button[type=submit]").click();
+    await page.getByText("Found in your expenses").waitFor({ state: "detached" });
+    assert.deepEqual(await sql("select name n, amount::int a, cycle c from subscriptions where user_id = $1"), [{ n: "Netflix", a: 799, c: "Monthly" }]);
+    await page.reload();
+    await see(page, "Netflix");
+    await page.waitForLoadState("networkidle");
+    assert.equal(await page.getByText("Found in your expenses").count(), 0);
+    return [page, context];
+  },
+  "the money warning and last week's summary show on Home when they matter": async () => {
+    const { page, context, id } = await open({ now: "2026-12-14T06:00:00Z", make: true }); // a Monday
+    await backend.db.query("insert into budgets (id, total_budget) values ($1, 11000) on conflict (id) do update set total_budget = 11000", [id]);
+    await backend.db.query("insert into expenses (user_id, amount, category, description, date) select $1, 500, 'Food', 'Lunch', date '2026-12-14' - n from generate_series(0, 60) n", [id]);
+    await page.reload();
+    await see(page, "₹3,500 spent");
+    await see(page, "The same as the week before.");
+    await see(page, "The budget runs out around 23 Dec.");
+    await page.getByRole("button", { name: /Alerts/ }).last().click();
+    await see(page, /Spending ₹\d+ less a day would keep it\./);
+    await page.clock.setFixedTime(new Date("2026-12-17T06:00:00Z"));
+    await page.reload();
+    await page.waitForSelector(".today");
+    await page.waitForLoadState("networkidle");
+    assert.equal(await page.getByText("Your last week").count(), 0);
+    await go(page, "/reports");
+    await page.getByText("Weekly", { exact: true }).click();
+    await see(page, "Your last week");
+    return [page, context];
+  },
   "a new person adds, changes, deletes and takes the delete back": async () => {
     const { page, sql, context } = await open();
     await see(page, "Nothing recorded yet");

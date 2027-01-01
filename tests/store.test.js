@@ -119,6 +119,37 @@ describe("loading", () => {
     expect(rows[0].n).toBe(1);
     expect(store.get().rows.subscriptions[0].next_date > today()).toBe(true);
   });
+  it("splits an expense: the own share stays an expense, the rest is open until it is settled", async () => {
+    const { store, add } = await person();
+    const { row } = await add.addEntry("expenses", food(1200));
+    const own = { amount: 400, category: "Food", description: "Dinner", date: today() };
+    await add.split({ row, expense: own, others: [{ person: "Ravi", amount: 400 }, { person: "Asha", amount: 400 }] });
+    await add.refresh();
+    expect(store.get().rows.expenses).toMatchObject([{ id: row.id, amount: 400 }]);
+    expect(store.get().rows.shares.map((x) => [x.person, x.amount, x.owed_to_me, x.note, x.settled]).sort()).toEqual([["Asha", 400, true, "Dinner", false], ["Ravi", 400, true, "Dinner", false]]);
+    await add.settle(store.get().rows.shares.map((x) => x.id));
+    await add.split({ expense: { ...own, amount: 90 }, others: [{ person: "Ravi", amount: 90 }], toMe: false });
+    await add.refresh();
+    expect(store.get().rows.shares.filter((x) => !x.settled)).toMatchObject([{ person: "Ravi", amount: 90, owed_to_me: false }]);
+    expect(store.get().rows.expenses).toHaveLength(2);
+  });
+  it("leaves nothing behind when the expense of a split bill is refused", async () => {
+    const { store, id, add } = await person();
+    await expect(add.split({ expense: { ...food(0) }, others: [{ person: "Ravi", amount: 5 }] })).rejects.toThrow();
+    expect((await backend.db.query("select 1 from shares where user_id = $1", [id])).rows).toEqual([]);
+    expect(store.get().rows.shares).toEqual([]);
+  });
+  it("works with a database that does not know shared bills yet", async () => {
+    const { store, add } = await person();
+    await backend.db.query("alter table shares rename to later");
+    try {
+      await add.addEntry("expenses", food(7));
+      await add.refresh();
+      expect(store.get()).toMatchObject({ status: "ready", stale: false, rows: { shares: [] } });
+      await add.clearData();
+      expect(store.get().rows.expenses).toEqual([]);
+    } finally { await backend.db.query("alter table later rename to shares"); }
+  });
   it("does not undo a change made while it was loading", async () => {
     const { store, add } = await person();
     const slow = add.refresh();
@@ -130,7 +161,7 @@ describe("loading", () => {
     const { add } = await person();
     backend.log.length = 0;
     await add.refresh();
-    expect(backend.log.length).toBeLessThanOrEqual(11);
+    expect(backend.log.length).toBeLessThanOrEqual(12);
   });
 });
 

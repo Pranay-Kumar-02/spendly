@@ -109,6 +109,6 @@ for _ in $(seq 1 15); do
   caught=$("$adb" shell run-as $app cat shared_prefs/notices.xml || true)
   grep -q "Rs.340.00" <<<"$caught" && break
 done
-grep -q "Rs.340.00" <<<"$caught" || { echo "$caught"; "$adb" shell dumpsys notification --noredact | grep -iE "NoticeService|messaging|android.text" | head -20; echo "The SMS was not caught"; exit 1; }
+grep -q "Rs.340.00" <<<"$caught" || { echo "$caught"; "$adb" shell dumpsys notification --noredact | grep -iE "NoticeService|messaging|android.text" | head -20; "$adb" shell dumpsys notification | grep -A 12 -i "notification listeners" | head -30; "$adb" logcat -d | grep -E "NoticeService|FATAL EXCEPTION|ManagedServices.*spendly" | tail -20; echo "The SMS was not caught"; exit 1; }
 ! grep -q "482913" <<<"$caught" || { echo "A code was kept"; exit 1; }
 echo "An SMS from a bank is caught, a code is not"

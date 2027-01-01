@@ -13,6 +13,8 @@ export const TABLES = {
   subscriptions: { columns: "id,name,amount,category,cycle,next_date,billing_day,created_at", order: "created_at" },
   emergency: { columns: "id,target,saved,monthly_expense,created_at,updated_at", order: "created_at" },
   networth: { columns: "id,assets,liabilities,updated_at", order: "updated_at" },
+  // Newer than the rest: while the database does not have it yet, the app works without it.
+  shares: { columns: "id,person,amount,owed_to_me,note,date,settled,client_id,created_at", order: "created_at", late: true },
 };
 const DAYS = ["date", "due_date", "next_date", "deadline"];
 const NUMBERS = ["amount", "target", "saved", "limit", "used", "due_amount", "monthly_expense", "total_budget"];
@@ -49,6 +51,9 @@ export const tidy = (row) => {
   return clean;
 };
 
+/** Goes on without a table that this database does not have yet. */
+const orNone = (table, work, none) => work.catch((error) => { if (TABLES[table].late && error.kind === "setup") return none; throw error; });
+
 const ask = async (query) => {
   let answer;
   try { answer = await query; } catch (error) { throw explain(error, 0); }
@@ -58,17 +63,18 @@ const ask = async (query) => {
 
 export function makeApi(client, userId) {
   const from = (table) => client.from(table);
+  async function readAll(table) {
+    const { columns, order } = TABLES[table];
+    const rows = [];
+    for (;;) {
+      const part = await ask(from(table).select(columns).eq("user_id", userId)
+        .order(order, { ascending: false }).order("id").range(rows.length, rows.length + PAGE - 1));
+      rows.push(...part);
+      if (part.length < PAGE) return rows.map(tidy);
+    }
+  }
   return {
-    async list(table) {
-      const { columns, order } = TABLES[table];
-      const rows = [];
-      for (;;) {
-        const part = await ask(from(table).select(columns).eq("user_id", userId)
-          .order(order, { ascending: false }).order("id").range(rows.length, rows.length + PAGE - 1));
-        rows.push(...part);
-        if (part.length < PAGE) return rows.map(tidy);
-      }
-    },
+    list: (table) => orNone(table, readAll(table), []),
     one: async (table, columns) => {
       const row = await ask(from(table).select(columns).eq("id", userId).maybeSingle());
       return row && tidy(row);
@@ -93,7 +99,7 @@ export function makeApi(client, userId) {
     remove: (table, id) => ask(from(table).delete().eq("id", id).eq("user_id", userId)),
     saveOwn: (table, change) => ask(from(table).upsert({ id: userId, ...change })),
     clear: async () => {
-      for (const table of Object.keys(TABLES)) await ask(from(table).delete().eq("user_id", userId));
+      for (const table of Object.keys(TABLES)) await orNone(table, ask(from(table).delete().eq("user_id", userId)));
       await ask(from("budgets").delete().eq("id", userId));
     },
     deleteAccount: () => ask(client.rpc("delete_account")),

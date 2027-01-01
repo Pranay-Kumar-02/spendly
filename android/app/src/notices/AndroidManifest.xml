@@ -3,6 +3,12 @@
      app that names this service when its file comes from a browser, a chat or a file manager, so the edition that
      everybody downloads must not have it. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Since Android 11 the phone does not say which app shows its SMS, unless this is asked for here. -->
+    <queries>
+        <intent>
+            <action android:name="android.provider.Telephony.SMS_DELIVER" />
+        </intent>
+    </queries>
     <application>
         <service
             android:name="io.github.pranaykumar02.spendly.NoticeService"

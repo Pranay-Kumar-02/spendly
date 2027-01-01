@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useData } from "../data/index.js";
-import { today } from "../lib/dates.js";
+import { RUNS_OUT } from "../lib/advice.js";
+import { showDay, today } from "../lib/dates.js";
+import { shortage } from "../lib/forecast.js";
 import { rupees } from "../lib/money.js";
 import { alerts } from "../lib/summary.js";
 import { useT } from "../i18n/index.js";
@@ -10,14 +12,21 @@ import { Emoji } from "./emoji.jsx";
 
 export const dueText = (t, days) => (days < -1 ? t("{count} days late", { count: -days }) : days === -1 ? t("1 day late") : days === 0 ? t("Due today") : days === 1 ? t("Due tomorrow") : t("Due in {count} days", { count: days }));
 
+const dayText = (t, day) => showDay(day, t.locale, { day: "numeric", month: "short" });
+/** A tip in the person's language, with its gaps filled. */
+export const tipText = (t, { text, values }) => t(text, { ...values, ...(values.category && { category: t(values.category) }), ...(values.day && { day: dayText(t, values.day) }) });
+
 export function useAlerts() {
   const rows = useData((s) => s.rows);
   const budget = useData((s) => s.budget);
   const prefs = useData((s) => s.settings);
-  return alerts({ expenses: rows.expenses, budget: budget.total, limits: budget.limits, bills: rows.bills, subscriptions: rows.subscriptions, cards: rows.creditcards, today: today(), prefs });
+  const day = today();
+  const ahead = useMemo(() => shortage({ rows, budget: budget.total, today: day }), [rows, budget, day]);
+  return alerts({ ahead, expenses: rows.expenses, budget: budget.total, limits: budget.limits, bills: rows.bills, subscriptions: rows.subscriptions, cards: rows.creditcards, today: day, prefs });
 }
 export function AlertText({ a }) {
   const t = useT();
+  if (a.kind === "ahead") return <><strong>{t(RUNS_OUT[a.limit], { day: dayText(t, a.runsOut) })}</strong><small>{a.lessPerDay > 0 ? t("Spending {amount} less a day would keep it.", { amount: rupees(a.lessPerDay) }) : t("See the forecast")}</small></>;
   if (a.kind === "over") return <><strong>{t("Over this month's budget")}</strong><small>{t("{percent}% used", { percent: Math.round(a.used) })}</small></>;
   if (a.kind === "near") return <><strong>{t("Close to this month's budget")}</strong><small>{t("{percent}% used", { percent: Math.round(a.used) })}</small></>;
   if (a.kind === "limitOver" || a.kind === "limitNear") return <><strong>{a.kind === "limitOver" ? t("{category} is over its limit", { category: t(a.name) }) : t("{category} is close to its limit", { category: t(a.name) })}</strong><small className="num">{rupees(a.amount)} {t("of {amount}", { amount: rupees(a.limit) })}</small></>;

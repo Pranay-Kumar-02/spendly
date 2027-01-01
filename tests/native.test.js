@@ -35,6 +35,21 @@ it("plans reminders without the amount, and drops them once the bill is paid or 
   expect(done.pending).toEqual([]);
   stop();
 });
+it("says once a month that the money is running out, without an amount", async () => {
+  vi.setSystemTime(new Date(2026, 11, 14, 12));
+  const spent = Array.from({ length: 60 }, (_, i) => ({ id: String(i), amount: 543, category: "Food", date: new Date(Date.UTC(2026, 11, 14 - i)).toISOString().slice(0, 10) }));
+  const s = signedIn();
+  s.set({ budget: { total: 11000, limits: {} }, rows: { ...s.get().rows, bills: [], income: [], expenses: spent } });
+  const stop = start(s, () => {});
+  await vi.advanceTimersByTimeAsync(2000);
+  expect(done.pending).toMatchObject([{ title: "Spendly", schedule: { at: new Date(2026, 11, 15, 9) }, extra: { to: "/advisor" } }]);
+  expect(done.pending[0].body).toMatch(/^The budget runs out around \d+ Dec\.$/);
+  vi.setSystemTime(new Date(2026, 11, 16, 12));
+  s.set({ rows: { ...s.get().rows, expenses: [...spent] } });
+  await vi.advanceTimersByTimeAsync(2000);
+  expect(done.pending).toEqual([]);
+  stop();
+});
 it("asks for nothing when there is nothing to remind of, and respects a no", async () => {
   const s = signedIn();
   s.set({ rows: { ...s.get().rows, bills: [] } });

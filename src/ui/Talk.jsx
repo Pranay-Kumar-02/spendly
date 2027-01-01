@@ -36,7 +36,7 @@ export function Line({ entry, change }) {
     <li className={entry.off ? "off" : ""}>
       <div className="row">
         <Tile of={entry.label.replace("+", "")} />
-        <div className="what"><strong>{name}</strong>{entry.known ? <small>{t("Already recorded")}</small> : entry.moved && <small>{t("Money moved, not spent")}</small>}</div>
+        <div className="what"><strong>{name}</strong>{entry.known ? <small>{t("Already recorded")}</small> : entry.back ? <small>{t("Settles a shared bill")}</small> : entry.moved && <small>{t("Money moved, not spent")}</small>}</div>
         <span className={`amount num ${entry.label.startsWith("+") ? "in" : "out"}`}>{entry.label.startsWith("+") ? "+" : "−"}{rupees(entry.amount)}</span>
         <span className="tools"><button type="button" className="icon-button" aria-label={entry.off ? t("Put back {name}", { name }) : t("Leave out {name}", { name })} onClick={() => change({ off: !entry.off })}><Icon name={entry.off ? "plus" : "close"} /></button></span>
       </div>
@@ -48,7 +48,7 @@ export function Line({ entry, change }) {
         <label className="told-day"><span aria-hidden="true">{entry.date === day ? t("Today") : entry.date === addDays(day, -1) ? t("Yesterday") : showDay(entry.date, t.locale, { day: "numeric", month: "short", ...(entry.date.slice(0, 4) !== day.slice(0, 4) && { year: "numeric" }) })}</span><input type="date" aria-label={t("Date of {name}", { name })} value={entry.date} min="1970-01-01" max="2099-12-31" onChange={(e) => e.target.value && change({ date: e.target.value })} onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch { /* the field itself still works */ } }} /></label>
       </div>}
       {!entry.off && entry.doubt && <p className="warn small">{t("The message has more than one amount. Check this one.")}</p>}
-      {!entry.off && !entry.sure && <div className="told-ideas" role="group" aria-label={t("Which category is {name}?", { name })}><span className="warn">{entry.ideas.length ? t("Not sure. Maybe") : t("Not sure. Check the category.")}</span>{entry.ideas.map((x) => <button key={x} type="button" className="button" onClick={() => choose(x)}>{t(x.replace("+", ""))}</button>)}</div>}
+      {!entry.off && !entry.sure && !entry.back && <div className="told-ideas" role="group" aria-label={t("Which category is {name}?", { name })}><span className="warn">{entry.ideas.length ? t("Not sure. Maybe") : t("Not sure. Check the category.")}</span>{entry.ideas.map((x) => <button key={x} type="button" className="button" onClick={() => choose(x)}>{t(x.replace("+", ""))}</button>)}</div>}
     </li>
   );
 }

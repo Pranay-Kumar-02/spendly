@@ -34,6 +34,14 @@ The Android app from the file says when a newer version is ready.
 
 - **Tell Spendly:** write or say `chai 20, auto 150, kal Swiggy 340` and get three entries to check and save. English, Hindi, Telugu and mixed, in both scripts. It runs on the device, also offline, and learns from the entries you save.
 - **Share a bank message:** share, or paste, one SMS and check the entry it becomes. Codes, failed payments and reminders give no entry.
+- **A warning before the money runs out:** Home and Alerts name the day, and how much less a day would keep the budget. The Android app says it once a month, also when you don't open it.
+- **Split bills:** share a dinner or a trip with friends, see who still owes you, send a reminder, and tick it off. Only your own share counts as your expense.
+- **Lent and borrowed money** waits beside the shared bills, with part payments, and counts neither as an expense nor as income.
+- **Usual entries with one tap:** what you often buy for the same price, the likeliest at this hour first. A note appears when the same amount is recorded already, or looks like a zero too many.
+- **A budget suggested from your last months,** which you can change before you use it.
+- **Loans:** see what a little more each month saves in interest and time.
+- **Payments that come back every month** are found in your expenses, with a note when the price went up, and become a subscription with one tap.
+- **Your last week:** what you spent compared with the week before, on Home from Monday to Wednesday and always in the weekly report.
 - **Payments from notifications:** a second edition of the Android app can read the payment notifications of your SMS, bank and UPI apps, if you switch that on. Clear payments are added, the rest waits on Home. The website and the usual app cannot do this. See [Two editions](#two-editions).
 - **Will my money last?** What the month will probably cost, with a low and a high estimate, and the day the budget would run out.
 - **Can I afford it?** Now, from savings, later, or in instalments, worked out from your own entries on the device.
@@ -112,7 +120,7 @@ To use your own Supabase project, run the files in `supabase/migrations` in its 
 ```
 npm run lint
 npm test              # sums, dates, tax, database rules, offline queue, advice
-npm run check:use     # uses the site in Chrome like a person: 29 tasks from start to end
+npm run check:use     # uses the site in Chrome like a person: 35 tasks from start to end
 npm run check:languages  # every page and form in 13 languages on a very small phone
 npm run check:pages   # opens every page in four sizes and looks for errors and hard to read text
 ```
@@ -151,6 +159,8 @@ npm run ai:score      # the scores for each language
 ## How good is the forecast?
 
 Measured on 400 simulated people, not on real ones: on day 8, 15 and 22 of a month it misses the month's total by 11%, 9% and 6% on average. Taking last month's total instead misses by 17%. The real total ends inside the shown range in 78% to 85% of the months. `node dev/forecast-score.js 400 5000` shows these numbers.
+
+The warning that the budget runs out was measured on 200 other simulated people, once, with budgets between 75% and 125% of what they really spent: about 8 in 10 warnings were right, and most of the others ended within 5% of the budget. It saw about two thirds of the months that went over. Run it with `node dev/warning-score.js`.
 
 ## Android
 

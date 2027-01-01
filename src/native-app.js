@@ -6,6 +6,9 @@ import { loadAi } from "./ai/load.js";
 import { createCaught, putCaught } from "./data/caught.js";
 import { keep, kept } from "./data/device.js";
 import { t } from "./i18n/index.js";
+import { RUNS_OUT } from "./lib/advice.js";
+import { monthOf, showDay, today } from "./lib/dates.js";
+import { shortage } from "./lib/forecast.js";
 import { reminders } from "./lib/summary.js";
 import { openAdd } from "./ui/EntryDialog.jsx";
 import { say } from "./ui/say.js";
@@ -16,16 +19,31 @@ const Notices = registerPlugin("Notices");
 
 const text = (before) => (before === 0 ? t("Due today") : t("Due in {count} days", { count: before }));
 
+/** The next morning says once a month that the money is running out, also when nobody opens the app. */
+async function warning({ user, rows, settings, budget }) {
+  const day = today();
+  const ahead = user && settings.budget_alerts !== false && shortage({ rows, budget: budget?.total, today: day });
+  if (!ahead) return [];
+  const told = await kept(`warned:${user.id}`);
+  if (told?.month === monthOf(day) && told.at <= Date.now()) return [];
+  const at = new Date();
+  at.setDate(at.getDate() + 1);
+  at.setHours(9, 0, 0, 0);
+  await keep(`warned:${user.id}`, { month: monthOf(day), at: at.getTime() });
+  return [{ title: "Spendly", body: t(RUNS_OUT[ahead.kind], { day: showDay(ahead.runsOut, t.locale, { day: "numeric", month: "short" }) }), at, to: "/advisor" }];
+}
+
 /** Replaces what was planned before. Amounts stay out, because reminders show on a locked screen. */
-async function plan({ user, rows, settings }) {
+async function plan({ user, rows, settings, budget }) {
   const { notifications: old } = await LocalNotifications.getPending();
   if (old.length) await LocalNotifications.cancel({ notifications: old.map(({ id }) => ({ id })) });
-  const list = user ? reminders({ bills: rows.bills, subscriptions: rows.subscriptions, cards: rows.creditcards }, settings, new Date()) : [];
+  const due = user ? reminders({ bills: rows.bills, subscriptions: rows.subscriptions, cards: rows.creditcards }, settings, new Date()) : [];
+  const list = [...(await warning({ user, rows, settings, budget })), ...due.map((x) => ({ ...x, title: x.name, body: text(x.before) }))];
   if (!list.length) return;
   let { display } = await LocalNotifications.checkPermissions();
   if (display.startsWith("prompt")) ({ display } = await LocalNotifications.requestPermissions());
   if (display !== "granted") return;
-  await LocalNotifications.schedule({ notifications: list.map((x, i) => ({ id: i + 1, title: x.name, body: text(x.before), isExactNotification: false, schedule: { at: x.at }, extra: { to: x.to } })) });
+  await LocalNotifications.schedule({ notifications: list.map((x, i) => ({ id: i + 1, title: x.title, body: x.body, isExactNotification: false, schedule: { at: x.at }, extra: { to: x.to } })) });
 }
 
 export function start(store, go) {
@@ -34,7 +52,7 @@ export function start(store, go) {
   let work = Promise.resolve();
   const look = () => {
     const now = store.get();
-    const same = seen && ["bills", "subscriptions", "creditcards"].every((k) => seen.rows[k] === now.rows[k]) && seen.settings === now.settings && seen.user === now.user;
+    const same = seen && ["bills", "subscriptions", "creditcards", "expenses", "income"].every((k) => seen.rows[k] === now.rows[k]) && seen.budget === now.budget && seen.settings === now.settings && seen.user === now.user;
     if (same) return;
     seen = now;
     clearTimeout(timer);

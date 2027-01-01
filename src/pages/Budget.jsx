@@ -1,11 +1,13 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { actions, useData, useRows } from "../data/index.js";
 import { monthOf, showMonth, today } from "../lib/dates.js";
+import { suggestBudget } from "../lib/habits.js";
 import { percent, rupees, total } from "../lib/money.js";
 import { CATEGORIES, byCategory, inMonth } from "../lib/summary.js";
 import { m, useT } from "../i18n/index.js";
-import { Tile, colourOf } from "../ui/emoji.jsx";
-import { Form } from "../ui/Form.jsx";
+import { Emoji, Tile, colourOf } from "../ui/emoji.jsx";
+import { Form, FormDialog } from "../ui/Form.jsx";
+import { say } from "../ui/say.js";
 import { toast } from "../ui/toast.jsx";
 import { Hero, Meter, Page } from "../ui/Page.jsx";
 
@@ -13,7 +15,11 @@ export default function Budget() {
   const t = useT();
   const budget = useData((s) => s.budget);
   const month = monthOf(today());
-  const mine = inMonth(useRows("expenses"), month);
+  const expenses = useRows("expenses");
+  const mine = inMonth(expenses, month);
+  const day = today();
+  const idea = useMemo(() => suggestBudget(expenses, day), [expenses, day]);
+  const [asked, setAsked] = useState(false);
   const spent = total(mine);
   const groups = new Map(byCategory(mine).map((c) => [c.name, c.amount]));
   const names = [...new Set([...CATEGORIES, ...Object.keys(budget.limits), ...groups.keys()])];
@@ -27,12 +33,21 @@ export default function Budget() {
     setOpen(null);
     toast(t("Budget saved"));
   };
+  const ideas = idea && Object.entries(idea.limits).sort((a, b) => b[1] - a[1]);
+  const take = async (values) => {
+    const limits = { ...budget.limits };
+    for (const [i, [name]] of ideas.entries()) { if (values[`c${i}`] > 0) limits[name] = values[`c${i}`]; else delete limits[name]; }
+    const before = budget;
+    await actions.saveBudget({ total: values.total, limits });
+    toast(t("Budget saved"), { undo: () => actions.saveBudget(before).catch((error) => toast(say(error))) });
+  };
   const edit = (key, label, value) => open === key && (
     <div className="edit-line"><Form key={key} fields={[{ name: "amount", label, type: "money", focus: true, zero: true, optional: false }]} start={{ amount: value ? String(value) : "" }} submit={t("Save budget")} onSave={save(key)} onClose={() => setOpen(null)} /></div>
   );
   const button = (key, name) => <button type="button" className="button" style={{ border: 0, background: "var(--background)", color: "var(--link)", minHeight: 38 }} aria-expanded={open === key} aria-label={t("Change {name}", { name })} onClick={() => setOpen(open === key ? null : key)}>{t("Edit")}</button>;
   return (
-    <Page title={t("Budget")} hero={<Hero label={t("Total Monthly Budget")} value={rupees(budget.total)}>{budget.total > 0 && <p>{spent > budget.total ? t("Over this month's budget") : t("{left} left in {month}", { left: rupees(budget.total - spent), month: showMonth(month, t.locale) })}</p>}</Hero>}>
+    <Page title={t("Budget")} hero={<Hero label={t("Total Monthly Budget")} value={rupees(budget.total)}>{budget.total > 0 && <p>{spent > budget.total ? t("Over this month's budget") : t("{left} left in {month}", { left: rupees(budget.total - spent), month: showMonth(month, t.locale) })}</p>}</Hero>}
+      actions={idea && <button type="button" className="button" onClick={() => setAsked(true)}><Emoji>✨</Emoji>{t("Suggest a budget")}</button>}>
       <ul className="cards">
         <li>
           <div className="row"><Tile>🏦</Tile><div className="what"><strong>{t("Monthly budget")}</strong><small className="num">{t("{amount} spent", { amount: rupees(spent) })}</small></div>{button("total", t("Monthly budget"))}</div>
@@ -54,6 +69,10 @@ export default function Budget() {
           );
         })}
       </ul>
+      {asked && <FormDialog title={t("Suggest a budget")} submit={t("Use this budget")} onClose={() => setAsked(false)} onSave={take}
+        intro={<span className="soft small">{t("This is what you usually spend, from your last full months ({count}), rounded up. Lower what you want to save on.", { count: idea.months })}</span>}
+        fields={[{ name: "total", label: m("Monthly budget"), type: "money", required: true, big: true }, ...ideas.map(([name], i) => ({ name: `c${i}`, label: name, type: "money", zero: true, optional: false }))]}
+        start={{ total: String(idea.total), ...Object.fromEntries(ideas.map(([, amount], i) => [`c${i}`, String(amount)])) }} />}
     </Page>
   );
 }

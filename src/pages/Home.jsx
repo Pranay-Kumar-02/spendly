@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useData } from "../data/index.js";
-import { addDays, daysBetween, daysInMonth, monthOf, showDay, showMonth, today } from "../lib/dates.js";
+import { addDays, daysBetween, daysInMonth, monthOf, showDay, showMonth, startOfWeek, today } from "../lib/dates.js";
 import { add, percent, rupees, total } from "../lib/money.js";
 import { byCategory, inMonth, safeToSpend, totals } from "../lib/summary.js";
 import { tips } from "../lib/advice.js";
 import { m, useT } from "../i18n/index.js";
-import { dueText } from "../ui/Alerts.jsx";
+import { dueText, tipText } from "../ui/Alerts.jsx";
 import { Ring, RingNames } from "../ui/charts.jsx";
 import { Emoji, Tile } from "../ui/emoji.jsx";
 import { openAdd } from "../ui/EntryDialog.jsx";
@@ -15,6 +15,8 @@ import { count, grow } from "../ui/motion.js";
 import { Outlook } from "../ui/Forecast.jsx";
 import { Talk } from "../ui/Talk.jsx";
 import { Caught } from "../ui/Caught.jsx";
+import { LastWeek } from "../ui/LastWeek.jsx";
+import { useRepeats } from "../ui/Repeats.jsx";
 import { Empty, Meter, Page, Section } from "../ui/Page.jsx";
 
 m("{amount} is safe to spend today. {days} days are left this month.");
@@ -48,7 +50,7 @@ function Tip({ advice }) {
   return (
     <section className="tip-card">
       <Emoji>🤖</Emoji>
-      <div aria-live="polite"><h2><Emoji>✨</Emoji> {t("Tip of the day")}</h2><p><Link to={a.to}><Emoji>💡</Emoji> {t(a.text, { ...a.values, ...(a.values.category && { category: t(a.values.category) }) })}</Link></p></div>
+      <div aria-live="polite"><h2><Emoji>✨</Emoji> {t("Tip of the day")}</h2><p><Link to={a.to}><Emoji>💡</Emoji> {tipText(t, a)}</Link></p></div>
       <button type="button" onClick={() => setAt(at + 1)} aria-label={t("Next tip")}><Emoji>🔄</Emoji></button>
     </section>
   );
@@ -138,7 +140,14 @@ export default function Home() {
     // Eight colours: the rest shares the last one.
     return list.length > 8 ? [...list.slice(0, 7), { name: m("All others"), amount: total(list.slice(7)) }] : list;
   }, [rows.expenses, month]);
-  const advice = useMemo(() => tips({ rows, budget, today: day }), [rows, budget, day]);
+  const { list: [found] } = useRepeats();
+  const advice = useMemo(() => {
+    const list = tips({ rows, budget, today: day });
+    if (!found) return list;
+    const tip = { id: "found", text: m("{name} seems to come back every month. Add it to your subscriptions?"), values: { name: found.name }, to: "/subscriptions" };
+    const urgent = list.filter((a) => ["over", "more", "ahead"].includes(a.id));
+    return [...urgent, tip, ...list.filter((a) => !urgent.includes(a))];
+  }, [rows, budget, day, found]);
   return (
     <Page name="">
       <div className="greeting"><p>{hello} <Emoji>👋</Emoji></p><h1 tabIndex={-1}>{name || "Spendly"}</h1></div>
@@ -147,6 +156,7 @@ export default function Home() {
       <div className="actions"><button type="button" className="button mint" onClick={() => openAdd("expenses")}><Emoji>🛍️</Emoji>{t("Add Transaction")}</button><Link to="/budget" className="button lilac"><Emoji>🏦</Emoji>{t("Set Budget")}</Link></div>
       <Caught />
       <Section icon="🎤" title={t("Tell Spendly")}><Talk /></Section>
+      {daysBetween(startOfWeek(day), day) < 3 && <LastWeek />}
       <MonthlyBudget day={day} />
       {categories.length > 0 && <Section title={t("Spending by Category")} side={<span className="soft small">{showMonth(month, t.locale)}</span>}><Ring rows={categories} /><RingNames rows={categories} limits={budget.limits} /></Section>}
       <Section title={t("Recent Transactions")} side={recent.length > 0 && <Link to="/expenses">{t("All expenses")}</Link>}>

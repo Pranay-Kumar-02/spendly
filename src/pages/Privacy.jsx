@@ -15,7 +15,7 @@ export default function Privacy() {
         {list(t("Spendly has no ads and no trackers, and your data is not sold."), t("Spendly reads payment notifications only if you switch that on in the Android app. Everything else it sees only when you give it, and it reads all of it on your device."), t("You can delete your account with everything in it at any time."))}
       </Section>
       <Section icon="👤" title={t("In your account")}>
-        {list(t("Your email address and name, and a photo if you add one."), t("The expenses, income, budgets, bills, goals and other figures you enter."), t("Your settings, such as the language and the theme."), t("Your password, but only scrambled, so nobody can read it back."))}
+        {list(t("Your email address and name, and a photo if you add one."), t("The expenses, income, budgets, bills, goals and other figures you enter."), t("The names you type when you split a bill or lend money. Those people are not told."), t("Your settings, such as the language and the theme."), t("Your password, but only scrambled, so nobody can read it back."))}
         <p className="soft" style={{ marginTop: "0.75rem" }}>{t("The account is kept in a database in Mumbai, India. Other users cannot see it. The developer runs the database and could technically open it, as with most online services.")}</p>
       </Section>
       <Section icon="📱" title={t("Only on your device")}>

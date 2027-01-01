@@ -9,3 +9,12 @@ export async function saveFile(name, blob) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 10000);
 }
+/** Offers a text to other apps. Where that is not possible it is copied, and the answer is "copied". */
+export async function shareText(text) {
+  try {
+    if (isApp()) await (await import("../native-files.js")).shareText(text);
+    else if (navigator.share) await navigator.share({ text });
+    else { await navigator.clipboard.writeText(text); return "copied"; }
+  } catch (error) { if (error.name !== "AbortError" && !/cancel/i.test(error.message)) throw error; } // closed without choosing
+  return "shared";
+}

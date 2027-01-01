@@ -195,6 +195,29 @@ export function createStore(client, { storedUser = () => null } = {}) {
       }
       return result;
     },
+    /**
+     * A bill that is shared with others. Only the own part, `expense.amount`, is an expense. `others` are
+     * [{ person, amount }]; `toMe` is false when that person paid. `row` is an expense that is split afterwards.
+     */
+    async split({ row, expense, others, toMe = true }) {
+      const calls = need();
+      const mine = visit;
+      const shares = await calls.insertOnce("shares", others.map((x) => ({ ...x, owed_to_me: toMe, note: expense.description || expense.category, date: expense.date, client_id: crypto.randomUUID() })));
+      let saved;
+      try {
+        saved = row ? await calls.update("expenses", row.id, expense) : (await calls.insertOnce("expenses", [{ ...expense, client_id: crypto.randomUUID() }]))[0];
+      } catch (error) {
+        // Both or nothing: without the smaller expense the shares would be counted twice.
+        for (const { id } of shares) await calls.remove("shares", id).catch(() => {});
+        throw error;
+      }
+      if (mine !== visit) return;
+      setRows("shares", (rows) => [...shares, ...rows]);
+      setRows("expenses", (rows) => [saved, ...rows.filter((r) => r.id !== saved.id)]);
+    },
+    async settle(ids, settled = true) {
+      for (const id of ids) await actions.save("shares", id, { settled });
+    },
     async addMany(table, list) {
       const saved = await need().insertOnce(table, list.map((row) => ({ ...row, client_id: crypto.randomUUID() })));
       setRows(table, (rows) => [...saved, ...rows]);
