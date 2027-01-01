@@ -16,6 +16,18 @@ const EMPTY = { user: null, rows: NO_ROWS, budget: { total: 0, limits: {} }, set
 
 const newest = (a, b) => (a.date === b.date ? (a.created_at < b.created_at ? 1 : -1) : a.date < b.date ? 1 : -1);
 const sorted = (table, rows) => (table === "expenses" || table === "income" ? [...rows].sort(newest) : rows);
+/** Keeps every part that is still the same, so that the pages do not sum up and draw everything again after each look at the server. */
+const alike = (a, b) => a === b || (typeof a === "object" && typeof b === "object" && JSON.stringify(a) === JSON.stringify(b));
+const sameRow = (a, b) => { const names = Object.keys(b); return Object.keys(a).length === names.length && names.every((name) => alike(a[name], b[name])); };
+function keepSame(old, list) {
+  const had = new Map(old.map((r) => [r.id, r]));
+  const next = list.map((r) => { const before = had.get(r.id); return before && sameRow(before, r) ? before : r; });
+  return next.length === old.length && next.every((r, i) => r === old[i]) ? old : next;
+}
+function keepSameRows(old, rows) {
+  const next = Object.fromEntries(LISTS.map((name) => [name, keepSame(old[name], rows[name])]));
+  return LISTS.every((name) => next[name] === old[name]) ? old : next;
+}
 const readBudget = (row) => ({
   total: row?.total_budget || 0,
   limits: Object.fromEntries(Object.entries(row?.categories || {}).map(([k, v]) => [k, Number(v) || 0]).filter(([, v]) => v > 0)),
@@ -91,7 +103,8 @@ export function createStore(client, { storedUser = () => null } = {}) {
       } while (before !== edits && ++tries < 4);
       const queue = (await kept(queueKey())) || [];
       if (mine !== visit) return;
-      set({ ...data, booked, rows: withWaiting(data.rows, queue), status: "ready", problem: null, stale: false, refreshing: false });
+      for (const part of ["settings", "budget", "family"]) if (alike(state[part], data[part])) data[part] = state[part];
+      set({ ...data, booked, rows: keepSameRows(state.rows, withWaiting(data.rows, queue)), status: "ready", problem: null, stale: false, refreshing: false });
       remember();
     } catch (error) {
       if (mine !== visit) return;

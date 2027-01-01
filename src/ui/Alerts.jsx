@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useData } from "../data/index.js";
 import { RUNS_OUT } from "../lib/advice.js";
@@ -7,6 +7,7 @@ import { shortage } from "../lib/forecast.js";
 import { withHelpers } from "../lib/helpers.js";
 import { number, rupees } from "../lib/money.js";
 import { rises } from "../lib/rises.js";
+import { once } from "../lib/once.js";
 import { alerts } from "../lib/summary.js";
 import { useT } from "../i18n/index.js";
 import { Dialog } from "./Dialog.jsx";
@@ -28,16 +29,14 @@ const dayText = (t, day) => showDay(day, t.locale, { day: "numeric", month: "sho
 /** A tip in the person's language, with its gaps filled. */
 export const tipText = (t, { text, values }) => t(text, { ...values, ...(values.category && { category: t(values.category) }), ...(values.day && { day: dayText(t, values.day) }) });
 
-export function useAlerts() {
-  const stored = useData((s) => s.rows);
-  const budget = useData((s) => s.budget);
-  const prefs = useData((s) => s.settings);
-  const day = today();
-  const rows = useMemo(() => withHelpers(stored, day), [stored, day]);
-  const ahead = useMemo(() => shortage({ rows, budget: budget.total, today: day }), [rows, budget, day]);
-  const higher = useMemo(() => rises(stored, day), [stored, day]);
+// The bell is on every page, and nothing changes from one page to the next.
+const alertsOf = once((stored, budget, prefs, day) => {
+  const rows = withHelpers(stored, day);
+  const ahead = shortage({ rows, budget: budget.total, today: day });
+  const higher = rises(stored, day);
   return alerts({ ahead, higher, expenses: rows.expenses, budget: budget.total, limits: budget.limits, bills: rows.bills, subscriptions: rows.subscriptions, cards: rows.creditcards, renewals: rows.renewals, vehicles: rows.vehicles, shares: rows.shares, shopping: rows.shopping, wishes: rows.wishes, today: day, prefs });
-}
+});
+export const useAlerts = () => alertsOf(useData((s) => s.rows), useData((s) => s.budget), useData((s) => s.settings), today());
 export function AlertText({ a }) {
   const t = useT();
   if (a.kind === "ahead") return <><strong>{t(RUNS_OUT[a.limit], { day: dayText(t, a.runsOut) })}</strong><small>{a.lessPerDay > 0 ? t("Spending {amount} less a day would keep it.", { amount: rupees(a.lessPerDay) }) : t("See the forecast")}</small></>;

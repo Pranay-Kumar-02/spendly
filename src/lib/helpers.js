@@ -2,6 +2,7 @@
 // different are written down, and the sum for the month follows from them.
 import { addDays, addMonths, daysInMonth, monthOf } from "./dates.js";
 import { add, total } from "./money.js";
+import { once } from "./once.js";
 
 /** Kind: its picture, the category of the payment, and whether it is paid by the month. */
 export const KINDS = {
@@ -58,12 +59,12 @@ export function unpaid(h, today) {
 }
 
 /** The same rows, with what is owed for past months among the bills. So the budget, the forecast and the reminders know it. */
-export function withHelpers(rows, today) {
+export const withHelpers = once((rows, today) => {
   const owed = (rows.helpers || []).flatMap((h) => unpaid(h, today).map((x) => ({
     id: `${h.id}-${x.month}`, name: h.name, amount: x.full.amount, category: categoryOf(h.kind), is_paid: false, to: "/helpers", due_date: `${addMonths(x.month, 1)}-0${PAY_BY}`,
   })));
   return owed.length ? { ...rows, bills: [...rows.bills, ...owed] } : rows;
-}
+});
 
 /** All of them together: what this month has cost so far, and what is still owed for the months before. */
 export function together(helpers, today) {

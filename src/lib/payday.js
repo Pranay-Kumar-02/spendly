@@ -22,7 +22,7 @@ export function perMonth(goal, day) {
 /** The last salary and the day of the next one: { last, next, amount }. Null when no income looks like a salary. */
 export function payday(income, today) {
   const past = income.filter((r) => r.date && r.date <= today);
-  const [steady] = regular(past, today).sort((a, b) => (b.kind === "Salary") - (a.kind === "Salary") || b.amount - a.amount);
+  const [steady] = [...regular(past, today)].sort((a, b) => (b.kind === "Salary") - (a.kind === "Salary") || b.amount - a.amount);
   const newest = (rows) => rows.reduce((a, b) => (!a || b.date > a.date ? b : a), null);
   const last = steady ? newest(steady.rows) : newest(past.filter((r) => r.type === "Salary" && daysBetween(r.date, today) <= 45));
   if (!last) return null;

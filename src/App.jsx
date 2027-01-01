@@ -15,6 +15,7 @@ import { startNative } from "./native.js";
 import { say } from "./ui/say.js";
 import { Toasts, toast } from "./ui/toast.jsx";
 import { toTop } from "./ui/motion.js";
+import { warm } from "./ui/warm.js";
 
 // After a new version is published, an open page can ask for a file that is gone. Loading again fixes it.
 // A page that is already here opens at once, without a moment of "Loading…".
@@ -83,7 +84,7 @@ const Waiting = () => { const t = useT(); return <><Navbar /><p className="page 
 /** Fetches the pages of the bar one by one while nothing else happens, so that a tap opens them at once. */
 function fetchAhead() {
   const wait = window.requestIdleCallback || ((run) => setTimeout(run, 300));
-  const next = ([path, ...rest]) => path && wait(() => { fetchPage(PAGES[path]).then(() => next(rest), () => {}); });
+  const next = ([path, ...rest]) => (path ? wait(() => { fetchPage(PAGES[path]).then(() => next(rest), () => {}); }) : warm());
   next(["/", "/expenses", "/reports", "/more"]);
 }
 

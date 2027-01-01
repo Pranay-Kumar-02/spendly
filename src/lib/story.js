@@ -2,12 +2,13 @@
 // anything to say is left out.
 import { add, percent, total } from "./money.js";
 import { addDays, addMonths, daysInMonth, monthOf } from "./dates.js";
+import { once } from "./once.js";
 import { byCategory, totals } from "./summary.js";
 
 const plain = (text) => (text || "").trim().toLowerCase();
 
 /** Gives { month, over, spent, cards } or null when nothing was spent. `month` is "2026-12" or a whole year, "2026". One that is still running is told up to today. */
-export function story({ expenses, income }, month, today) {
+export const story = once(({ expenses, income }, month, today) => {
   const year = month.length === 4;
   const within = (rows, time) => rows.filter((r) => r.date?.startsWith(time) && r.date <= today);
   const mine = within(expenses, month);
@@ -53,4 +54,4 @@ export function story({ expenses, income }, month, today) {
 
   if (earned > 0) cards.push({ kind: "kept", amount: left, share: percent(left, earned) });
   return { month, over, spent, cards };
-}
+});

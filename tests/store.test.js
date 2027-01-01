@@ -37,6 +37,35 @@ afterEach(async () => { stop?.(); await forgetAll(); });
 
 const food = (amount, date = today()) => ({ amount, date, category: "Food", description: "" });
 
+describe("looking at the server again", () => {
+  it("keeps everything that is still the same, so that nothing is summed up and drawn again", async () => {
+    const { store, add } = await person();
+    await add.addEntry("expenses", food(40));
+    await add.addEntry("expenses", food(50));
+    await add.refresh();
+    const before = store.get();
+    await add.refresh();
+    const after = store.get();
+    for (const part of ["rows", "budget", "settings", "family"]) expect(after[part]).toBe(before[part]);
+  });
+  it("takes over what another device changed, added or removed", async () => {
+    const { store, add, id } = await person();
+    for (const amount of [40, 50, 60]) await add.addEntry("expenses", food(amount));
+    await add.refresh();
+    const before = store.get().rows;
+    const row = (amount) => before.expenses.find((r) => r.amount === amount);
+    await backend.db.query("update expenses set amount = 45 where id = $1", [row(40).id]);
+    await backend.db.query("delete from expenses where id = $1", [row(50).id]);
+    await backend.db.query("insert into expenses (user_id, amount, category, date) values ($1, 70, 'Food', $2)", [id, today()]);
+    await add.refresh();
+    const after = store.get().rows;
+    expect(after.expenses.map((r) => r.amount).sort()).toEqual([45, 60, 70]);
+    expect(after.expenses.find((r) => r.amount === 60)).toBe(row(60)); // the untouched one is not drawn again
+    expect(after.income).toBe(before.income);
+    expect((await kept(`copy:${id}`)).rows.expenses.map((r) => r.amount).sort()).toEqual([45, 60, 70]);
+  });
+});
+
 describe("a family budget", () => {
   const month = today().slice(0, 7);
   const two = async () => {

@@ -25,11 +25,13 @@ async function run(mode, work) {
 }
 
 export async function keep(key, value) {
-  memory.set(key, structuredClone(value));
-  await run("readwrite", (store) => store.put(value, key)).catch(() => {});
+  // IndexedDB makes its own copy. A second one in the memory takes time, so there is one only while it may be needed.
+  if (!ready) memory.set(key, structuredClone(value));
+  const done = await run("readwrite", (store) => store.put(value, key)).catch(() => undefined);
+  if (done === undefined) memory.set(key, structuredClone(value)); else memory.delete(key);
 }
 export async function kept(key) {
-  return (await run("readonly", (store) => store.get(key)).catch(() => undefined)) ?? structuredClone(memory.get(key));
+  return structuredClone(memory.get(key)) ?? run("readonly", (store) => store.get(key)).catch(() => undefined);
 }
 export async function forgetAll() {
   memory.clear();
