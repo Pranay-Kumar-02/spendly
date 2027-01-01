@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { useData } from "../data/index.js";
+import { myName, useData } from "../data/index.js";
 import { addDays, addMonths, daysBetween, daysInMonth, monthOf, showDay, showMonth, startOfWeek, today } from "../lib/dates.js";
 import { add, percent, rupees, total } from "../lib/money.js";
 import { byCategory, inMonth, safeToSpend, totals } from "../lib/summary.js";
@@ -170,7 +170,7 @@ export default function Home() {
   const t = useT();
   const rows = useData((s) => s.rows);
   const budget = useData((s) => s.budget);
-  const name = useData((s) => s.settings.display_name || s.user?.user_metadata?.display_name || "");
+  const name = useData(myName);
   const day = today();
   const month = monthOf(day);
   const hour = new Date().getHours();

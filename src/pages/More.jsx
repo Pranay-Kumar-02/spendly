@@ -1,6 +1,6 @@
 import { useDeferredValue, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { actions, useData } from "../data/index.js";
+import { actions, myName, useData } from "../data/index.js";
 import { rupees, total } from "../lib/money.js";
 import { removePin } from "../lib/pin.js";
 import { findAll } from "../lib/search.js";
@@ -15,7 +15,7 @@ import { Empty, Page } from "../ui/Page.jsx";
 export function Face({ large }) {
   const settings = useData((s) => s.settings);
   const user = useData((s) => s.user);
-  const name = settings.display_name || user?.user_metadata?.display_name || user?.email || "?";
+  const name = myName({ settings, user }) || user?.email || "?";
   return <span className={`face ${large ? "large" : ""}`} aria-hidden="true">{settings.profile_pic ? <img src={settings.profile_pic} alt="" width="80" height="80" /> : name[0].toUpperCase()}</span>;
 }
 export function SignOut({ onClose }) {
@@ -50,7 +50,7 @@ function Found({ typed }) {
 
 export default function More() {
   const t = useT();
-  const name = useData((s) => s.settings.display_name || s.user?.user_metadata?.display_name || "");
+  const name = useData(myName);
   const email = useData((s) => s.user?.email);
   const [leaving, setLeaving] = useState(false);
   const [typed, setTyped] = useState("");

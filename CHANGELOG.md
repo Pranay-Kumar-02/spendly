@@ -5,6 +5,7 @@
 The first published version of the new Spendly, for the web and for Android 8 and newer.
 
 - **Only real email addresses:** a new account needs the 6-digit code from the email. A forgotten password is changed with a code too, and a mistyped `gmial.com` is noticed.
+- **Continue with Google:** sign in without another password, once it is switched on for the website.
 - **Welcome guide:** a new person is asked for language, income, budget and what they want to use, and Home shows only that. It can be skipped, and opened again in Settings.
 - **Home-screen widget (Android):** see what is safe to spend today and write down an expense without opening Spendly. The amount can be hidden.
 - **Safe to spend today:** how much is left for the day after the budget, the bills and the subscriptions.

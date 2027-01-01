@@ -1908,6 +1908,65 @@ const parts = {
     for (const tab of ["Weekly", "Yearly", "Dates", "Balance", "Health"]) { await page.getByRole("tab", { name: tab }).click(); await page.waitForSelector(".figures, .today, .score"); }
     return [page, context];
   },
+  "somebody signs in with Google, has no password here, and can delete the account": async () => {
+    const email = "google@example.test";
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce", serviceWorkers: "block" });
+    const page = await context.newPage();
+    page.setDefaultTimeout(8000);
+    page.failures = [];
+    page.on("pageerror", (e) => page.failures.push(e.message));
+    const google = page.getByRole("button", { name: "Continue with Google" });
+    await page.goto(`${url}/login`);
+    await page.waitForLoadState("networkidle");
+    assert.equal(await google.count(), 0); // not before it is switched on
+    backend.google.push({ email, name: "Gita Google" });
+    try {
+      await page.reload();
+      await google.click();
+      await page.getByRole("link", { name: "Cancel" }).click();
+      await see(page, "Signing in with Google was not finished. Try again.");
+      assert.equal(new URL(page.url()).search, "");
+      await google.click();
+      await page.getByRole("link", { name: email }).click();
+      await page.locator(".welcome .later").click();
+      await page.waitForSelector(".today");
+      assert.equal(new URL(page.url()).pathname, "/");
+      await go(page, "/settings");
+      await see(page, "Gita Google");
+      await see(page, "You sign in with Google, so Spendly has no password of yours.");
+      for (const name of ["Change email", "Change password"]) assert.equal(await page.getByRole("button", { name }).count(), 0);
+      await page.getByRole("button", { name: "Delete account" }).click();
+      const dialog = page.locator("dialog");
+      assert.ok(await dialog.getByRole("button", { name: "Delete account" }).isDisabled());
+      await dialog.getByRole("textbox").fill("delete");
+      await dialog.getByRole("button", { name: "Delete account" }).click();
+      await page.waitForURL("**/login");
+      assert.deepEqual((await backend.db.query("select 1 from auth.users where email = $1", [email])).rows, []);
+
+      // The Android app opens the browser, and the browser opens the app again. It may have been closed in between.
+      for (const closed of [false, true]) {
+        const inside = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce", serviceWorkers: "block" });
+        const app = await inside.newPage();
+        app.setDefaultTimeout(8000);
+        await app.addInitScript(phone, {});
+        let asked;
+        await app.route("**/auth/v1/authorize*", (route) => { asked = route.request().url(); return route.abort(); });
+        await app.goto(`${url}/login`);
+        await app.getByRole("button", { name: "Continue with Google" }).click();
+        for (let i = 0; !asked && i < 100; i++) await app.waitForTimeout(20);
+        await page.goto(asked);
+        const back = await page.getByRole("link", { name: email }).getAttribute("href");
+        assert.ok(back.startsWith("io.github.pranaykumar02.spendly://login?code="), back);
+        await app.goto(`${url}/login`); // the aborted page is gone; on a phone the app simply stays open
+        if (closed) { await app.evaluate((x) => sessionStorage.setItem("launched-by", x), back); await app.reload(); }
+        else { await app.waitForLoadState("networkidle"); await app.evaluate((x) => window.pretendOpen(x), back); }
+        await app.waitForSelector(".today");
+        await inside.close();
+      }
+      await page.goto(`${url}/login`);
+    } finally { backend.google.length = 0; }
+    return [page, context];
+  },
   "an account needs the code from the email, and a forgotten password too": async () => {
     const email = "new@example.test";
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce", serviceWorkers: "block" });

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { actions, useData, useRows } from "../data/index.js";
+import { actions, myName, useData, useRows } from "../data/index.js";
 import { addMonths, dayOf, monthOf, showDay, showMonth, today } from "../lib/dates.js";
 import { showCode } from "../lib/family.js";
 import { shareText } from "../lib/files.js";
@@ -29,7 +29,7 @@ const CODE = { name: "invite", label: m("Code"), type: "text", required: true, f
 /** The first time: begin a family budget, or come into one. */
 function Begin() {
   const t = useT();
-  const name = useData((s) => s.settings.display_name || s.user?.user_metadata?.display_name || "");
+  const name = useData(myName);
   const [form, setForm] = useState(null);
   const begin = (v) => actions.family("family_create", { ...v, monthly: v.monthly || 0 });
   const join = async (v) => {

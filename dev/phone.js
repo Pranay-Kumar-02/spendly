@@ -21,10 +21,11 @@ export function phone({ notices = [], allowed = true, notify = false, pin = true
       done: ({ ids }) => change({ typed: (load().typed || []).filter((x) => !ids.includes(x.id)) }),
     },
     Finger: { state: () => ({ ready: true }), ask: () => ({ ok: sessionStorage.getItem("finger") !== "no" }) },
+    App: { getLaunchUrl: () => ({ url: sessionStorage.getItem("launched-by") || undefined }) },
     Share: { share: ({ text }) => { window.shared = text; } },
     LocalNotifications: { getPending: () => ({ notifications: [] }), checkPermissions: () => ({ display: notify ? "granted" : "denied" }), schedule: ({ notifications }) => { window.planned = notifications; } },
   };
-  const names = { Notices: ["state", "turn", "open", "list", "done"], Widget: ["state", "pin", "show", "list", "done"], LocalNotifications: ["getPending", "checkPermissions", "schedule", "cancel"], App: ["exitApp"], Share: ["share"], Shared: ["forgetPhotos"], Finger: ["state", "ask"], SystemBars: ["setStyle"], Speech: ["listen"] };
+  const names = { Notices: ["state", "turn", "open", "list", "done"], Widget: ["state", "pin", "show", "list", "done"], LocalNotifications: ["getPending", "checkPermissions", "schedule", "cancel"], App: ["exitApp", "getLaunchUrl"], Share: ["share"], Shared: ["forgetPhotos"], Finger: ["state", "ask"], SystemBars: ["setStyle"], Speech: ["listen"] };
   window.androidBridge = {};
   window.Capacitor = {
     PluginHeaders: Object.entries(names).map(([name, list]) => ({ name, methods: [...list.map((x) => ({ name: x, rtype: "promise" })), { name: "addListener", rtype: "callback" }, { name: "removeListener" }] })),
@@ -33,5 +34,6 @@ export function phone({ notices = [], allowed = true, notify = false, pin = true
   };
   window.pretendWidget = (one) => { change({ typed: [...(load().typed || []), one] }); listeners["Widget.added"]?.({}); };
   window.onTheWidget = () => load().widget;
+  window.pretendOpen = (url) => listeners["App.appUrlOpen"]?.({ url });
   window.pretendNotice = (one) => { change({ notices: [...load().notices, one] }); listeners["Notices.caught"]?.({}); };
 }

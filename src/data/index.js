@@ -9,6 +9,8 @@ export const actions = store.actions;
 
 /** Reads one part of the data. The screen draws again only when that part changes. */
 export const useData = (pick) => useSyncExternalStore(store.listen, () => pick(store.get()));
+/** What the person is called: the name from Settings, from the new account, or from Google. */
+export const myName = ({ settings, user }) => settings.display_name || user?.user_metadata?.display_name || user?.user_metadata?.full_name || "";
 export const useRows = (table) => useData((s) => s.rows[table]);
 /** Something small that stays on this device until the person signs out. The third value says whether the device was asked already. */
 const readers = new Map(); // key -> the places that show it, so all of them follow a change at once

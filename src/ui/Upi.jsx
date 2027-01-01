@@ -1,6 +1,6 @@
 import qrcode from "qrcode-generator";
 import { useMemo, useState } from "react";
-import { useData, useKept } from "../data/index.js";
+import { myName, useData, useKept } from "../data/index.js";
 import { shareText } from "../lib/files.js";
 import { rupees } from "../lib/money.js";
 import { readUpi, upiLink } from "../lib/upi.js";
@@ -39,7 +39,7 @@ export function UpiForm({ start, onSave, onClose }) {
 /** The code with what it asks for, and the ID under it to compare. */
 export function PayCode({ id, amount, note, onChange }) {
   const t = useT();
-  const name = useData((s) => s.settings.display_name || s.user?.user_metadata?.display_name || "");
+  const name = useData(myName);
   const send = async () => {
     const text = amount > 0 ? t("Please pay {amount} by UPI to {id}", { amount: rupees(amount), id }) : t("Pay by UPI: {id}", { id });
     try { if ((await shareText(text)) === "copied") toast(t("Copied. Paste it into a chat.")); } catch { toast(text); }
