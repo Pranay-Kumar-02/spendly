@@ -3,6 +3,7 @@
 import { loan } from "./calculators.js";
 import { addDays, addMonths, daysBetween, daysInMonth, monthOf, startOfWeek } from "./dates.js";
 import { add, total } from "./money.js";
+import { once } from "./once.js";
 import { byCategory, inMonth, inRange, totals } from "./summary.js";
 
 const DAYS = 84; // everyday spending is measured over twelve weeks, so each weekday counts equally
@@ -12,7 +13,7 @@ export const plain = (text) => String(text || "").toLowerCase().replace(/[\d\s.,
 const on = (month, day) => `${month}-${String(Math.min(day, daysInMonth(month))).padStart(2, "0")}`;
 
 /** Entries that come back once a month with a similar amount: rent, school fees, a salary. */
-export function regular(rows, today) {
+export const regular = once((rows, today) => {
   const month = monthOf(today);
   const from = addMonths(month, -4);
   const groups = new Map();
@@ -36,7 +37,7 @@ export function regular(rows, today) {
     found.push({ name, kind, amount: Math.round(amount * 100) / 100, day, done: months.has(month), rows: list });
   }
   return found;
-}
+});
 
 /** Payments that are already known for the days after today, each counted once. */
 function known({ bills = [], subscriptions = [] }, monthly, today, end) {
@@ -59,7 +60,8 @@ function known({ bills = [], subscriptions = [] }, monthly, today, end) {
  * What the month will probably cost. `limit` is the budget, or else this month's income.
  * Null when there are fewer than two weeks of entries to go by.
  */
-export function forecast({ rows, budget = 0, today }) {
+export const forecast = ({ rows, budget = 0, today }) => lookAhead(rows, budget, today);
+const lookAhead = once((rows, budget, today) => {
   const month = monthOf(today);
   const end = on(month, 31);
   const past = rows.expenses.filter((r) => r.date && r.date <= today);
@@ -112,7 +114,7 @@ export function forecast({ rows, budget = 0, today }) {
     result.lessPerDay = less <= perDay ? less : 0; // not possible by spending less each day alone
   }
   return result;
-}
+});
 
 const EARLY = 5; // in the first days of a month a guess is too rough for a warning
 const CLEAR = 1.05; // and it has to be missed by more than a little

@@ -14,8 +14,20 @@ export function toDay(value) {
   return date.getTime() % 86400000 === 0 ? date.toISOString().slice(0, 10) : dayOf(date);
 }
 
-const number = (day) => Date.parse(`${day}T00:00:00Z`) / 86400000;
-export const addDays = (day, count) => new Date((number(day) + count) * 86400000).toISOString().slice(0, 10);
+// The same few days are asked for thousands of times while a page is drawn.
+const numbers = new Map();
+const texts = new Map();
+const number = (day) => {
+  let n = numbers.get(day);
+  if (n === undefined) numbers.set(day, (n = Date.parse(`${day}T00:00:00Z`) / 86400000));
+  return n;
+};
+export const addDays = (day, count) => {
+  const n = number(day) + count;
+  let text = texts.get(n);
+  if (text === undefined) texts.set(n, (text = new Date(n * 86400000).toISOString().slice(0, 10)));
+  return text;
+};
 export const daysBetween = (from, to) => number(to) - number(from);
 export const monthOf = (day) => day.slice(0, 7);
 export const daysInMonth = (month) => new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7), 0)).getUTCDate();
