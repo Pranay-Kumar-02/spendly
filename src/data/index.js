@@ -11,11 +11,18 @@ export const actions = store.actions;
 export const useData = (pick) => useSyncExternalStore(store.listen, () => pick(store.get()));
 export const useRows = (table) => useData((s) => s.rows[table]);
 /** Something small that stays on this device until the person signs out. The third value says whether the device was asked already. */
+const readers = new Map(); // key -> the places that show it, so all of them follow a change at once
 export function useKept(name, start) {
   const key = `${name}:${useData((s) => s.user?.id)}`;
   const [value, setValue] = useState(start);
   const touched = useRef(false); // a tap counts more than what is still being read
   const [asked, setAsked] = useState(false);
   useEffect(() => { let here = true; touched.current = false; kept(key).then((x) => { if (!here) return; if (x !== undefined && !touched.current) setValue(x); setAsked(true); }); return () => { here = false; }; }, [key]);
-  return [value, (next) => { touched.current = true; setValue(next); return keep(key, next); }, asked];
+  useEffect(() => {
+    const take = (next) => { touched.current = true; setValue(next); };
+    if (!readers.has(key)) readers.set(key, new Set());
+    readers.get(key).add(take);
+    return () => readers.get(key).delete(take);
+  }, [key]);
+  return [value, (next) => { touched.current = true; setValue(next); readers.get(key)?.forEach((take) => take(next)); return keep(key, next); }, asked];
 }

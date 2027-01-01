@@ -121,7 +121,9 @@ function Entry({ start }) {
     </Dialog>
   );
 }
+const useOpen = () => useSyncExternalStore((f) => { listeners.add(f); return () => listeners.delete(f); }, () => open);
+export const useAdding = () => Boolean(useOpen());
 export function EntryDialog() {
-  const start = useSyncExternalStore((f) => { listeners.add(f); return () => listeners.delete(f); }, () => open);
+  const start = useOpen();
   return start && <Entry key={start.text} start={start} />;
 }

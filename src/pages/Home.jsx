@@ -16,6 +16,7 @@ import { Ledger } from "../ui/Ledger.jsx";
 import { count, grow } from "../ui/motion.js";
 import { Outlook } from "../ui/Forecast.jsx";
 import { Talk } from "../ui/Talk.jsx";
+import { Welcome } from "../ui/Welcome.jsx";
 import { Caught } from "../ui/Caught.jsx";
 import { LastWeek } from "../ui/LastWeek.jsx";
 import { ChooseHome, Favourites, useHome } from "../ui/Mine.jsx";
@@ -220,6 +221,7 @@ export default function Home() {
         {on("month") && <Section title={t("Spent this month")} side={<strong className="num">{rupees(total(inMonth(rows.expenses, month)))}</strong>}><Ruler expenses={rows.expenses} day={day} perDay={budget.total > 0 ? budget.total / daysInMonth(month) : 0} /></Section>}
       </>}
       <p className="choose"><button type="button" className="button" onClick={() => setChoosing(true)}>{t("Choose what Home shows")}</button></p>
+      <Welcome />
       {choosing && <ChooseHome hidden={hidden} setHidden={setHidden} onClose={() => setChoosing(false)} />}
     </Page>
   );

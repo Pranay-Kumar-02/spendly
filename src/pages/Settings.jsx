@@ -5,7 +5,7 @@ import { actions, client, useData } from "../data/index.js";
 import { canFinger, turnOnFinger } from "../lib/finger.js";
 import { allowFinger, fingerAllowed, hasPin, removePin, setPin } from "../lib/pin.js";
 import { THEMES, applyLook, isLive, savedLook, useLook } from "../look.js";
-import { LANGUAGES, covered, m, nameOf, useT } from "../i18n/index.js";
+import { covered, m, nameOf, useT } from "../i18n/index.js";
 import { API, BACK } from "../server.js";
 import { Backup } from "../ui/Backup.jsx";
 import { Confirm } from "../ui/Dialog.jsx";
@@ -13,10 +13,12 @@ import { CaughtSettings } from "../ui/Caught.jsx";
 import { Emoji, Tile } from "../ui/emoji.jsx";
 import { Evening } from "../ui/Evening.jsx";
 import { FormDialog } from "../ui/Form.jsx";
+import { Languages } from "../ui/Languages.jsx";
 import { Figures, Page, Section, Switch } from "../ui/Page.jsx";
 import { reveal } from "../ui/motion.js";
 import { say } from "../ui/say.js";
 import { toast } from "../ui/toast.jsx";
+import { Guide } from "../ui/Welcome.jsx";
 import { authText } from "./Login.jsx";
 import { Face, SignOut } from "./More.jsx";
 
@@ -29,7 +31,6 @@ async function smallPhoto(file) {
   picture.close();
   return canvas.toDataURL("image/jpeg", 0.85);
 }
-const FLAGS = { en: "🇬🇧", bn: "🇧🇩", fr: "🇫🇷", es: "🇪🇸", de: "🇩🇪", ar: "🇸🇦" };
 
 /** The ten colours and the ten moving themes, as round samples. */
 function Themes({ wear }) {
@@ -122,7 +123,7 @@ export default function Settings() {
         <Switch icon={look.mode === "dark" ? "🌙" : "☀️"} label={t("Dark mode")} hint={isLive(look.accent) ? t("3D Live themes move behind every page. They are always dark.") : look.mode === "dark" ? t("Dark theme is active") : t("Light theme is active")} on={look.mode === "dark" || isLive(look.accent)} off={isLive(look.accent)} onChange={(e) => wear({ mode: e.target.checked ? "dark" : "light" })(e)} />
       </Section>
       <Section icon="🌐" title={t("Language")}>
-        <div className="tongues" role="group" aria-label={t("Language")}>{LANGUAGES.map(([code, label]) => <button key={code} type="button" lang={code} aria-pressed={look.language === code} onClick={() => { applyLook({ language: code }); save({ language: code }); }}><Emoji>{FLAGS[code] || "🇮🇳"}</Emoji><span>{label}{covered(code) < 100 ? ` (${covered(code)}%)` : ""}</span>{look.language === code && <Emoji>✓</Emoji>}</button>)}</div>
+        <Languages />
         {covered(look.language) < 100 && <p className="soft small" style={{ marginTop: "0.5rem" }}>{t("{percent}% of the app is translated into {language}. The rest is in English.", { percent: covered(look.language), language: nameOf(look.language) })}</p>}
       </Section>
       <Section icon="🔔" title={t("Alerts")}>
@@ -143,7 +144,7 @@ export default function Settings() {
         <Backup />
         <button type="button" className="button danger" onClick={() => setOpen("clear")}><Emoji>🗑️</Emoji>{t("Delete all entries")}</button><button type="button" className="button danger" onClick={() => setOpen("gone")}>{t("Delete account")}</button>
       </Section>
-      <Section icon="ℹ️" title={t("About")}><Status /><p style={{ marginTop: "0.75rem" }}><Link to="/developer">{t("About the developer")}</Link></p></Section>
+      <Section icon="ℹ️" title={t("About")}><Status /><div className="setting" style={{ marginTop: 16 }}><div>{t("Welcome guide")}<small>{t("Income, budget and what Home shows, step by step")}</small></div><button type="button" className="button" onClick={() => setOpen("guide")} aria-label={t("Open the welcome guide")}>{t("Open")}</button></div><p style={{ marginTop: "0.75rem" }}><Link to="/developer">{t("About the developer")}</Link></p></Section>
       <button type="button" className="sign-out" onClick={() => setOpen("leave")}><Emoji>🚪</Emoji> {t("Sign out")}</button>
 
       {open === "name" && <FormDialog title={t("Change name")} submit={t("Save changes")} start={{ name }} fields={[{ name: "name", label: m("Your name"), type: "text", required: true, focus: true, max: 80 }]} onClose={close} onSave={(v) => actions.saveSettings({ display_name: v.name })} />}
@@ -153,6 +154,7 @@ export default function Settings() {
       {open === "clear" && <Confirm title={t("Delete all entries")} text={t("This deletes all expenses, income, bills, shared bills, goals, trips, cards, subscriptions, accounts, deliveries and helpers, vehicles, renewals, shopping and wish lists, the budget, the emergency fund and net worth from the server. It cannot be undone. Export them first if you may need them.")} action={t("Delete everything")} word="DELETE" onClose={close} onConfirm={async () => { await actions.clearData(); toast(t("All entries are deleted")); }} />}
       {open === "gone" && <SecretDialog danger title={t("Delete account")} submit={t("Delete account")} text={t("This deletes your account, your photo and everything you entered, from the server and from this device. It cannot be undone. Export your entries first if you may need them.")} fields={[["now", t("Current password"), "current-password"]]} onClose={close} onSave={async (v) => { await confirmPassword(v.now); await actions.deleteAccount(); removePin(); toast(t("Your account is deleted")); go("/login", { replace: true }); }} />}
       {open === "leave" && <SignOut onClose={close} />}
+      {open === "guide" && <Guide onClose={close} />}
     </Page>
   );
 }

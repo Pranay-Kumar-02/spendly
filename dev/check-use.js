@@ -26,7 +26,7 @@ await new Promise((done) => site.listen(54391, "127.0.0.1", done));
 const url = "http://127.0.0.1:54391";
 let people = 0;
 
-async function open({ email = `p${++people}@example.test`, now, timezoneId = "Asia/Kolkata", serviceWorkers = "block", make = true, locale = "en-IN", android } = {}) {
+async function open({ email = `p${++people}@example.test`, now, timezoneId = "Asia/Kolkata", serviceWorkers = "block", make = true, guide = false, locale = "en-IN", android } = {}) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: "reduce", timezoneId, locale, serviceWorkers, acceptDownloads: true });
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
@@ -44,6 +44,11 @@ async function open({ email = `p${++people}@example.test`, now, timezoneId = "As
   await page.fill('input[type="password"]', PERSON.password);
   await page.click("form button");
   await page.waitForSelector(".today");
+  if (!guide) {
+    // A new account is greeted by the welcome guide. Only its own tasks go through it.
+    if (make) { await page.click(".welcome .later"); await page.locator("dialog").waitFor({ state: "detached" }); }
+    await page.addLocatorHandler(page.locator(".welcome .later"), (skip) => skip.click());
+  }
   return { page, context, id, email, sql: (text, values = [id]) => backend.db.query(text, values).then((r) => r.rows) };
 }
 const see = (page, text, options = {}) => page.getByText(text, options).first().waitFor();
@@ -59,6 +64,66 @@ const now = new Date();
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(now);
 
 const parts = {
+  "a new person is asked a few things once, and Home shows only what they chose": async () => {
+    const { page, sql, context } = await open({ guide: true });
+    const dialog = page.locator("dialog");
+    await dialog.getByText("Step 1 of 4").waitFor();
+    await dialog.getByRole("button", { name: "Next" }).click();
+    await dialog.getByLabel("Salary or other income in a month").fill("50,000");
+    await dialog.getByText("It has come in this month").click();
+    await dialog.getByRole("button", { name: "Next" }).click();
+    assert.equal(await dialog.getByLabel("Monthly budget").inputValue(), "40000");
+    await dialog.getByText("This leaves ₹10,000 a month to save, 20% of your income.").waitFor();
+    await dialog.getByLabel("Monthly budget").fill("60000");
+    await dialog.getByText("This is ₹10,000 more than comes in.").waitFor();
+    // Back and forth again must not write the income down twice
+    await dialog.getByRole("button", { name: "Back" }).click();
+    assert.equal(await dialog.getByLabel("Salary or other income in a month").inputValue(), "50000");
+    await dialog.getByRole("button", { name: "Next" }).click();
+    await dialog.getByLabel("Monthly budget").fill("42000");
+    await dialog.getByRole("button", { name: "Next" }).click();
+    await dialog.getByText("Bills and subscriptions").click();
+    await dialog.getByText("Shopping list").click();
+    await dialog.getByRole("button", { name: "Done" }).click();
+    await dialog.getByText("You are ready").waitFor();
+    await dialog.getByRole("button", { name: "Look around" }).click();
+    await dialog.waitFor({ state: "detached" });
+    await see(page, "Your favourites"); // without loading again
+    for (const name of ["Bills", "Subscriptions", "Shopping list"]) await page.locator(".quick").getByRole("link", { name, exact: true }).waitFor();
+    assert.deepEqual(await sql("select amount::float, type from income where user_id = $1"), [{ amount: 50000, type: "Salary" }]);
+    assert.deepEqual(await sql("select total_budget::float as total from budgets where id = $1"), [{ total: 42000 }]);
+    await page.getByRole("button", { name: "Choose what Home shows" }).click();
+    assert.equal(await dialog.getByRole("switch", { name: "Trips and events" }).isChecked(), false);
+    assert.equal(await dialog.getByRole("switch", { name: "Shopping list" }).isChecked(), true);
+    await page.reload();
+    await page.waitForSelector(".today");
+    await page.waitForLoadState("networkidle");
+    assert.equal(await page.locator(".welcome").count(), 0);
+    // It can be opened again, and knows the answers
+    await go(page, "/settings");
+    await page.getByRole("button", { name: "Open the welcome guide" }).click();
+    for (let i = 0; i < 3; i++) await dialog.getByRole("button", { name: "Next" }).click();
+    assert.equal(await dialog.getByLabel("Bills and subscriptions").isChecked(), true);
+    assert.equal(await dialog.getByLabel("Trips and events").isChecked(), false);
+    return [page, context];
+  },
+  "the welcome guide can be skipped, and does not come back or show to somebody with entries": async () => {
+    const { page, context } = await open();
+    await page.reload();
+    await page.waitForSelector(".today");
+    await page.waitForLoadState("networkidle");
+    assert.equal(await page.locator(".welcome").count(), 0);
+    await context.close();
+    const other = await open({ guide: true });
+    await other.page.keyboard.press("Escape");
+    await other.page.locator("dialog").waitFor({ state: "detached" });
+    await backend.db.query("insert into expenses (user_id, amount, category, date) values ($1, 10, 'Food', $2)", [other.id, today]);
+    await other.context.close();
+    const again = await open({ email: other.email, make: false, guide: true });
+    await again.page.waitForLoadState("networkidle");
+    assert.equal(await again.page.locator(".welcome").count(), 0);
+    return [again.page, again.context];
+  },
   "the Android app turns payment notifications into entries, once each, and leaves the rest alone": async () => {
     const at = now.getTime() + 1000;
     const { page, sql, context, id } = await open({ android: { allowed: false } });

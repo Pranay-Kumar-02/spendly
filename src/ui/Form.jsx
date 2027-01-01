@@ -78,7 +78,7 @@ export function Field({ field, value, error, onChange }) {
   );
 }
 
-export function Form({ fields, start = {}, submit, danger, waiting = danger, intro, className = "", onSave, onClose, children }) {
+export function Form({ fields, start = {}, submit, leave, danger, waiting = danger, intro, className = "", onSave, onClose, children }) {
   const t = useT();
   const [values, setValues] = useState(() => Object.fromEntries(fields.map((f) => [f.name, start[f.name] ?? f.start ?? (f.type === "select" || f.type === "choice" ? f.options[0] : "")])));
   const [errors, setErrors] = useState({});
@@ -110,7 +110,7 @@ export function Form({ fields, start = {}, submit, danger, waiting = danger, int
       {typeof children === "function" ? children(values) : children}
       {problem && <p className="form-error" role="alert">{problem}</p>}
       <div className="ends">
-        {onClose && <button type="button" className="button quiet" onClick={onClose}>{t("Cancel")}</button>}
+        {onClose && <button type="button" className="button quiet" onClick={onClose}>{leave || t("Cancel")}</button>}
         <button type="submit" className={`button ${danger ? "danger" : "main-action"}`} disabled={busy}>{busy ? (waiting ? t("One moment…") : t("Saving…")) : submit}</button>
       </div>
     </form>
