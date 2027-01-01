@@ -1,8 +1,9 @@
-// Draws the PNG icons from public/icons/icon.svg with the installed Chrome. Run after changing the SVG.
+// Draws the PNG icons from public/icons/icon.svg, and the one for browser tabs from tab.svg, with the installed Chrome. Run after changing an SVG.
 import { readFile, writeFile } from "node:fs/promises";
 import { chromium } from "playwright-core";
 
 const svg = await readFile("public/icons/icon.svg", "utf8");
+const tab = await readFile("public/icons/tab.svg", "utf8"); // without the square, so the sign is larger where there is little room
 const full = svg.replace(' rx="7"', "");
 const round = svg.replace('rx="7"', 'rx="16"');
 const inner = svg.replace(/<rect[^>]*>/, ""); // only the sign, for the icon that phones cut to their own shape
@@ -20,7 +21,7 @@ await writeFile("public/icons/apple-touch-icon.png", await draw(180, full));
 const PHONE = "android/app/src/main/res/mipmap-xxxhdpi"; // Android 7; newer ones use the drawings in res/drawable
 await writeFile(`${PHONE}/ic_launcher.png`, await draw(192, svg));
 await writeFile(`${PHONE}/ic_launcher_round.png`, await draw(192, round));
-const small = await draw(48, svg);
+const small = await draw(48, tab);
 const head = Buffer.alloc(22); // an .ico file that holds one PNG
 head.writeUInt16LE(1, 2); head.writeUInt16LE(1, 4); head[6] = 48; head[7] = 48; head.writeUInt16LE(1, 10); head.writeUInt16LE(32, 12); head.writeUInt32LE(small.length, 14); head.writeUInt32LE(22, 18);
 await writeFile("public/favicon.ico", Buffer.concat([head, small]));
