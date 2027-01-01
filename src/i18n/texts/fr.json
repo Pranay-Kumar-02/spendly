@@ -121,6 +121,7 @@
  "Amounts that do not fit the balance in the statement: {count}. They are not ticked. Compare them with the file.": "Montants qui ne correspondent pas au solde du relevé : {count}. Ils ne sont pas cochés. Comparez-les avec le fichier.",
  "An estimate from your last twelve weeks, and payments that come back each month.": "Une estimation à partir de vos douze dernières semaines et des paiements qui reviennent chaque mois.",
  "Android app as a file": "Application Android, sous forme de fichier",
+ "Android can hide a payment message when a one-time code comes with it. If a payment is missing, add it yourself or share the message with Spendly.": "Android peut masquer un message de paiement quand un code à usage unique arrive en même temps. S’il manque un paiement, ajoutez-le vous-même ou partagez le message avec Spendly.",
  "Another device loses its copy soon after it is next online.": "Une copie sur un autre appareil disparaît peu après son prochain passage en ligne.",
  "Another place": "Autre lieu",
  "Answers": "Répond",

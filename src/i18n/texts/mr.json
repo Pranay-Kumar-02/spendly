@@ -121,6 +121,7 @@
  "Amounts that do not fit the balance in the statement: {count}. They are not ticked. Compare them with the file.": "स्टेटमेंटमधील शिल्लकेशी न जुळणाऱ्या रकमा: {count}. त्यांवर टिक नाही. फाइलशी ताडून पाहा.",
  "An estimate from your last twelve weeks, and payments that come back each month.": "तुमचे मागील बारा आठवडे आणि दर महिन्याला येणारी पेमेंट यांवरून काढलेला अंदाज.",
  "Android app as a file": "Android ॲप, फाइल म्हणून",
+ "Android can hide a payment message when a one-time code comes with it. If a payment is missing, add it yourself or share the message with Spendly.": "पेमेंटच्या मेसेजसोबत वन-टाइम कोड (OTP) आला, तर Android तो मेसेज लपवू शकते. एखादे पेमेंट दिसत नसेल, तर ते स्वतः जोडा किंवा मेसेज Spendly सोबत शेअर करा.",
  "Another device loses its copy soon after it is next online.": "दुसऱ्या डिव्हाइसवरील प्रत, ते पुढच्या वेळी ऑनलाइन आल्यावर थोड्याच वेळात काढली जाते.",
  "Another place": "दुसरे ठिकाण",
  "Answers": "प्रतिसाद देत आहे",

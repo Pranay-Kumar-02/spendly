@@ -131,8 +131,10 @@ const parts = {
     await go(page, "/settings");
     await page.getByText("Read payment notifications").click();
     await see(page, "Codes, chats and all other apps are left out.");
+    await see(page, "Android can hide a payment message when a one-time code comes with it.");
     await page.getByRole("button", { name: "Switch on" }).click();
     await page.locator("dialog").waitFor({ state: "detached" });
+    await see(page, "Android can hide a payment message when a one-time code comes with it.");
     await go(page, "/");
     const send = (one) => page.evaluate((x) => window.pretendNotice(x), one);
     const swiggy = { id: "1", app: "sms", sms: true, title: "VM-HDFCBK", text: "Rs.340.00 debited from A/c XX1234 to SWIGGY via UPI Ref 635912345678", at };

@@ -121,6 +121,7 @@
  "Amounts that do not fit the balance in the statement: {count}. They are not ticked. Compare them with the file.": "مبالغ لا تتوافق مع الرصيد في الكشف: {count}. لم تُحدَّد. قارنها بالملف.",
  "An estimate from your last twelve weeks, and payments that come back each month.": "تقدير مبني على آخر اثني عشر أسبوعًا وعلى الدفعات التي تتكرر كل شهر.",
  "Android app as a file": "تطبيق Android، على شكل ملف",
+ "Android can hide a payment message when a one-time code comes with it. If a payment is missing, add it yourself or share the message with Spendly.": "قد يخفي Android رسالة الدفع إذا وصل معها رمز لمرة واحدة. إذا غابت دفعة، فأضفها بنفسك أو شارك الرسالة مع Spendly.",
  "Another device loses its copy soon after it is next online.": "تُحذف النسخة الموجودة على جهاز آخر بعد وقت قصير من اتصاله بالإنترنت مجددًا.",
  "Another place": "مكان آخر",
  "Answers": "يستجيب",
