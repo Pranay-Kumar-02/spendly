@@ -1,6 +1,6 @@
 // A pretend Android phone for the browser checks: it runs in the page and answers like the app's own plugins.
 // Usage: await page.addInitScript(phone, { notices: [...], allowed: true })
-export function phone({ notices = [], allowed = true } = {}) {
+export function phone({ notices = [], allowed = true, notify = false } = {}) {
   const load = () => JSON.parse(localStorage.getItem("pretend-phone")) || { on: false, notices };
   const change = (value) => localStorage.setItem("pretend-phone", JSON.stringify({ ...load(), ...value }));
   const listeners = {};
@@ -15,7 +15,7 @@ export function phone({ notices = [], allowed = true } = {}) {
     Shared: { forgetPhotos: () => { window.photosForgotten = (window.photosForgotten || 0) + 1; } },
     Finger: { state: () => ({ ready: true }), ask: () => ({ ok: sessionStorage.getItem("finger") !== "no" }) },
     Share: { share: ({ text }) => { window.shared = text; } },
-    LocalNotifications: { getPending: () => ({ notifications: [] }), checkPermissions: () => ({ display: "denied" }) },
+    LocalNotifications: { getPending: () => ({ notifications: [] }), checkPermissions: () => ({ display: notify ? "granted" : "denied" }), schedule: ({ notifications }) => { window.planned = notifications; } },
   };
   const names = { Notices: ["state", "turn", "open", "list", "done"], LocalNotifications: ["getPending", "checkPermissions", "schedule", "cancel"], App: ["exitApp"], Share: ["share"], Shared: ["forgetPhotos"], Finger: ["state", "ask"], SystemBars: ["setStyle"], Speech: ["listen"] };
   window.androidBridge = {};

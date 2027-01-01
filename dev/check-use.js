@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
+import jsqr from "jsqr";
 import { chromium } from "playwright-core";
 import { addDays, addMonths, daysInMonth, monthOf } from "../src/lib/dates.js";
 import { createBackend } from "./backend/server.js";
@@ -816,6 +817,116 @@ const parts = {
     assert.match(await save(), /₹7,777/);
     return [page, context];
   },
+  "one search finds pages, people and entries, and an entry can be changed right there": async () => {
+    const { page, context, id, sql } = await open();
+    await backend.db.query("insert into expenses (user_id, amount, description, category, date) values ($1, 340, 'Swiggy dinner', 'Food', $2), ($1, 60, 'Swiggy tea', 'Food', $2)", [id, today]);
+    await backend.db.query("insert into shares (user_id, person, amount, owed_to_me, date, note) values ($1, 'Ravi', 500, true, $2, 'Hotel')", [id, today]);
+    await go(page, "/more");
+    const box = page.getByLabel("Search everything");
+    await box.fill("swiggy");
+    await see(page, "Entries: 2 • ₹400 spent");
+    assert.equal(await page.getByText("SIP Calculator").count(), 0);
+    await page.getByRole("button", { name: "Change Swiggy tea" }).click();
+    await page.getByLabel("Amount").fill("80");
+    await page.locator("dialog button[type=submit]").click();
+    await see(page, "Entries: 2 • ₹420 spent");
+    assert.equal(Number((await sql("select amount from expenses where user_id = $1 and description = 'Swiggy tea'"))[0].amount), 80);
+    await box.fill("zzzz");
+    await see(page, "Nothing matches");
+    await box.fill("petrol"); // a page is found by what people call it
+    await page.getByRole("link", { name: "Vehicles and fuel" }).waitFor();
+    await box.fill("ravi");
+    await page.getByRole("link", { name: "Ravi" }).click();
+    await page.getByRole("heading", { name: "Split bills" }).waitFor();
+    return [page, context];
+  },
+  "a group is settled with few payments, sent to the others and saved once": async () => {
+    const { page, context, sql } = await open({ android: {} });
+    await go(page, "/group");
+    await page.getByLabel("Names", { exact: true }).fill("Ravi, Asha, me, ravi");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    const pay = async (amount, who, note, without) => {
+      await page.getByRole("button", { name: "Add a payment" }).click();
+      const form = page.locator("dialog[open]");
+      await form.getByLabel("Amount").fill(amount);
+      await form.getByLabel("Who paid?").selectOption({ label: who });
+      await form.getByLabel("Note").fill(note);
+      if (without) await form.getByRole("button", { name: without, exact: true }).click();
+      await form.getByRole("button", { name: "Save" }).click();
+      await form.waitFor({ state: "detached" });
+    };
+    await pay("9,000", "You", "Hotel");
+    await pay("1200", "Ravi", "Boat", "Asha");
+    await see(page, "₹10,200");
+    await page.reload(); // the list stays on this device
+    await see(page, "Paid ₹1,200, share ₹3,600");
+    const list = () => page.locator("section", { has: page.getByRole("heading", { name: "Who pays whom" }) }).locator("li").allInnerTexts();
+    await see(page, "Who pays whom");
+    assert.deepEqual((await list()).map((x) => x.replace(/\s+/g, " ").trim()), ["Asha → You ₹3,000 📲", "Ravi → You ₹2,400 📲"]);
+    await page.getByRole("button", { name: "Send to the group" }).click();
+    await page.waitForFunction(() => window.shared);
+    assert.match((await page.evaluate(() => window.shared)).replace(/[\u2066-\u2069]/g, ""), /Ravi → Asha Example: ₹2,400/);
+    await page.getByRole("button", { name: "Save in Spendly" }).click();
+    await page.locator("dialog[open]").getByRole("button", { name: "Save" }).click();
+    await see(page, "Saved in Spendly on");
+    assert.equal(await page.getByRole("button", { name: "Save in Spendly" }).count(), 0);
+    assert.deepEqual(await sql("select amount::float, category from expenses where user_id = $1"), [{ amount: 3600, category: "Travel" }]);
+    assert.deepEqual(await sql("select person, amount::float, owed_to_me from shares where user_id = $1 order by person"), [{ person: "Asha", amount: 3000, owed_to_me: true }, { person: "Ravi", amount: 2400, owed_to_me: true }]);
+    await page.getByRole("button", { name: "Start a new group" }).click();
+    await page.locator("dialog[open]").getByRole("button", { name: "Start a new group" }).click();
+    await page.getByText("Ravi").first().waitFor({ state: "detached" });
+    return [page, context];
+  },
+  "a goal for days without spending is kept on the device and shown on Home": async () => {
+    const { page, context, id } = await open({ now: "2026-12-11T06:00:00Z" });
+    await backend.db.query("insert into expenses (user_id, amount, description, category, date) values ($1, 50, 'Tea', 'Food', '2026-11-28'), ($1, 50, 'Tea', 'Food', '2026-12-05'), ($1, 50, 'Tea', 'Food', '2026-12-08')", [id]);
+    await go(page, "/");
+    assert.equal(await page.getByText("Days without spending").count(), 0);
+    await go(page, "/calendar");
+    await page.getByRole("button", { name: "10 days", exact: true }).click();
+    await see(page, "8 of 10");
+    await go(page, "/");
+    await see(page, "8 of 10");
+    await see(page, "Nothing spent so far today.");
+    await add(page, "30");
+    await see(page, "Today does not count, because something was spent.");
+    return [page, context];
+  },
+  "the story of the year waits on Home at the end of December, and only its cards move": async () => {
+    const { page, context, id } = await open({ now: "2026-12-28T06:00:00Z" });
+    await backend.db.query("insert into expenses (user_id, amount, description, category, date) values ($1, 7000, 'Shoes', 'Shopping', '2026-03-04'), ($1, 500, 'Tea', 'Food', '2026-12-04'), ($1, 900, 'Older', 'Food', '2025-12-04')", [id]);
+    await go(page, "/");
+    await see(page, "Your 2026 in money");
+    await page.getByRole("button", { name: "Story of the year" }).click();
+    const place = () => page.locator("dialog[open] h2").first().evaluate((n) => n.getBoundingClientRect().left);
+    const at = await place();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await page.locator(".story-track > .now", { hasText: "Most expensive month" }).getByText("March").waitFor();
+    assert.equal(await place(), at);
+    return [page, context];
+  },
+  "the evening reminder is planned for a week, and a phone that forbids it is explained": async () => {
+    const strict = await open({ android: {} });
+    await go(strict.page, "/settings");
+    await strict.page.getByLabel("Evening reminder").click();
+    await see(strict.page, "Your phone does not allow notifications from Spendly.");
+    assert.equal(await strict.page.getByLabel("Evening reminder").isChecked(), false);
+    await strict.context.close();
+    const { page, context } = await open({ android: { notify: true } });
+    await go(page, "/settings");
+    await page.getByLabel("Evening reminder").click();
+    await page.waitForFunction(() => window.planned?.length >= 6);
+    const planned = await page.evaluate(() => window.planned.map((x) => [new Date(x.schedule.at).getHours(), x.body]));
+    assert.ok(planned.length <= 7 && planned.every(([hour, body]) => hour === 20 && body.startsWith("Did you spend something today?")), JSON.stringify(planned));
+    await page.reload();
+    await page.waitForFunction(() => window.planned?.length >= 6); // still on after a restart
+    const web = await open();
+    await go(web.page, "/settings");
+    assert.equal(await web.page.getByLabel("Evening reminder").count(), 0); // a website cannot do it
+    await web.context.close();
+    return [page, context];
+  },
   "a fingerprint opens the lock when it is switched on, else the PIN does": async () => {
     const { page, context } = await open({ android: {} });
     await go(page, "/settings");
@@ -1083,6 +1194,416 @@ const parts = {
     await scan("Compare it with the bill before you save.");
     assert.equal(await page.getByLabel("Amount").inputValue(), String(made.total));
     await context.setOffline(false);
+    return [page, context];
+  },
+  "a shopping list is written, ticked, bought as one expense, and sent": async () => {
+    const { page, sql, context, id } = await open();
+    await page.addInitScript(() => { Object.defineProperty(navigator, "share", { value: undefined }); Object.defineProperty(navigator, "clipboard", { value: { writeText: async (x) => { window.copied = x; } } }); });
+    await backend.db.query("insert into shopping (user_id, name, quantity, price, wanted, bought) values ($1, 'Milk', '1', 30, false, $2), ($1, 'Gas cylinder', '1', 900, false, $3)", [id, { [addDays(today, -3)]: { price: 30, quantity: "1" } }, Object.fromEntries([-119, -79, -39].map((n) => [addDays(today, n), { price: 900, quantity: "1" }]))]);
+    await go(page, "/shopping");
+    await page.getByLabel("What do you need?").fill("milk 2, Atta 5 kg");
+    await page.getByRole("button", { name: "Add to the list" }).click();
+    await see(page, "Atta");
+    const box = (name) => page.locator(".pick li", { hasText: name }).getByRole("checkbox");
+    await box("Milk").waitFor(); // the same thing as before, so it is not there twice
+    await page.getByLabel("What do you need?").fill(" , ");
+    await page.getByRole("button", { name: "Add to the list" }).click();
+    await see(page, "Write what you need, like");
+    await page.getByRole("button", { name: "Send the list" }).click();
+    await see(page, "Copied. Paste it into a chat.");
+    const sent = await page.evaluate(() => window.copied);
+    assert.ok(sent.startsWith("Shopping list\n") && sent.includes("• Milk 2") && sent.includes("• Atta 5 kg"), sent);
+    await page.locator("li", { hasText: "Gas cylinder" }).getByRole("button", { name: "Add" }).click(); // it lasts 40 days, and 39 have passed
+    await box("Gas cylinder").waitFor();
+    await box("Milk").check();
+    await box("Atta").check();
+    await go(page, "/shopping");
+    await page.getByRole("button", { name: "Bought: 2" }).click(); // the ticks are still there
+    const dialog = page.locator("dialog");
+    assert.equal(await dialog.getByLabel("Milk, 2").inputValue(), "30");
+    await dialog.getByLabel("Milk, 2").fill("");
+    await dialog.locator("button[type=submit]").click();
+    await dialog.locator(".error").waitFor(); // nothing is known about what it cost
+    await dialog.getByLabel("Milk, 2").fill("62.50");
+    await dialog.getByLabel("Atta, 5 kg").fill("285");
+    await dialog.locator("button[type=submit]").click();
+    await see(page, "₹347.50 added to expenses");
+    const [spent, ...more] = await sql("select amount, category, description from expenses where user_id = $1");
+    assert.equal(more.length, 0);
+    assert.deepEqual([Number(spent.amount), spent.category, spent.description.split(", ").sort()], [347.5, "Groceries", ["Atta", "Milk"]]);
+    const rows = await sql("select name, wanted, price, bought from shopping where user_id = $1 order by name");
+    assert.deepEqual(rows.map((x) => [x.name, x.wanted, Number(x.price), Object.keys(x.bought).length]), [["Atta", false, 285, 1], ["Gas cylinder", true, 900, 3], ["Milk", false, 62.5, 2]]);
+    await go(page, "/");
+    await see(page, "Open the list");
+    return [page, context];
+  },
+  "a wish waits, and what is not bought counts as kept": async () => {
+    const { page, sql, context, id } = await open();
+    await backend.db.query("insert into wishes (user_id, name, price, wait_until) values ($1, 'Shoes', 2799, $2)", [id, addDays(today, -1)]);
+    await go(page, "/wishes");
+    await see(page, "The wait is over. Do you still want it?");
+    await page.getByRole("button", { name: "Add a wish" }).click();
+    await page.getByLabel("What would you like?").fill("Phone");
+    await page.getByLabel("Price").fill("20000");
+    await page.locator("dialog button[type=submit]").click();
+    await see(page, "Wait 30 more days");
+    const card = (name) => page.locator(".cards > li", { hasText: name });
+    await card("Phone").getByRole("button", { name: "No longer want it" }).click();
+    await see(page, "₹20,000 kept");
+    assert.match(await page.locator(".today").innerText(), /₹20,000/);
+    await page.getByRole("button", { name: "Undo" }).click();
+    await see(page, "Wait 30 more days");
+    assert.equal(await page.locator(".today").count(), 0);
+    await card("Shoes").getByRole("button", { name: "Bought it" }).click();
+    await page.getByLabel("What it cost").fill("2500");
+    await page.locator("dialog button[type=submit]").click();
+    await see(page, "₹2,500 added to expenses");
+    assert.deepEqual(await sql("select amount::float, category, description from expenses where user_id = $1"), [{ amount: 2500, category: "Shopping", description: "Shoes" }]);
+    assert.deepEqual((await sql("select name, state from wishes where user_id = $1 order by name")).map((x) => x.state), ["waiting", "bought"]);
+    return [page, context];
+  },
+  "money for something sent back leaves the expense, waits, and comes in once": async () => {
+    const { page, sql, context, id } = await open();
+    await backend.db.query("insert into expenses (user_id, amount, description, category, date) values ($1, 1500, 'Shoe shop', 'Shopping', $2)", [id, addDays(today, -20)]);
+    await go(page, "/expenses");
+    await page.locator(".icon-button[aria-label*='Shoe shop']").first().click();
+    await page.getByRole("button", { name: "Money comes back" }).click();
+    const dialog = page.locator("dialog");
+    await dialog.getByLabel("Amount").fill("1600");
+    await dialog.locator("button[type=submit]").click();
+    await see(page, "This is more than the expense.");
+    await dialog.getByLabel("Amount").fill("500");
+    await dialog.getByLabel("Sent back on").fill(addDays(today, -12));
+    await dialog.locator("button[type=submit]").click();
+    await see(page, "Waiting for ₹500 from Shoe shop");
+    assert.deepEqual(await sql("select amount::float from expenses where user_id = $1"), [{ amount: 1000 }]);
+    await go(page, "/split");
+    await see(page, "Not back after 12 days");
+    assert.equal(await page.getByRole("button", { name: "Send a reminder" }).count(), 0);
+    await page.getByRole("button", { name: "The money is back" }).click();
+    if (await dialog.count()) await dialog.locator("button[type=submit]").click();
+    await page.getByText("Not back after 12 days").waitFor({ state: "detached" });
+    assert.deepEqual(await sql("select amount::float, settled from shares where user_id = $1"), [{ amount: 500, settled: true }]);
+    assert.deepEqual(await sql("select amount::float from expenses where user_id = $1"), [{ amount: 1000 }]);
+    return [page, context];
+  },
+  "rent receipts become a PDF on the device, and nothing about the landlord is sent": async () => {
+    const { page, context, id } = await open({ now: "2026-07-10T09:00:00+05:30" });
+    for (const day of ["2026-04-03", "2026-05-03"]) await backend.db.query("insert into expenses (user_id, amount, description, category, date) values ($1, 16000, 'Rent', 'Rent', $2)", [id, day]);
+    const sent = [];
+    page.on("request", (r) => sent.push(`${r.url()} ${r.postData() ?? ""}`));
+    await go(page, "/rent");
+    await page.getByRole("button", { name: "Enter the rent details" }).click();
+    const dialog = page.locator("dialog");
+    assert.equal(await dialog.getByLabel("Rent for a month").inputValue(), "16000");
+    await dialog.getByLabel("Landlord's name").fill("Ramesh Landlord");
+    await dialog.getByLabel("Address of the home").fill("Flat 4, Example Road, Hyderabad");
+    await dialog.getByLabel("Landlord's PAN").fill("12345");
+    await dialog.locator("button[type=submit]").click();
+    await see(page, "A PAN has 5 letters");
+    await dialog.getByLabel("Landlord's PAN").fill("abcde1234f");
+    await dialog.locator("button[type=submit]").click();
+    await dialog.waitFor({ state: "detached" });
+    assert.deepEqual(await page.locator(".pick input").evaluateAll((all) => all.map((x) => x.checked)), [true, true, false, false]); // only what was paid
+    const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save or share the PDF" }).click()]);
+    assert.equal(file.suggestedFilename(), "rent-receipts-2026-27.pdf");
+    assert.equal(readFileSync(await file.path()).subarray(0, 5).toString(), "%PDF-");
+    await go(page, "/rent");
+    await see(page, "Ramesh Landlord");
+    assert.ok(!sent.some((x) => /Ramesh|ABCDE1234F|Example Road/i.test(decodeURIComponent(x))));
+    for (const [label, value] of [[/Basic salary/, "50000"], [/House rent allowance/, "20000"]]) await page.getByLabel(label).fill(value);
+    await page.getByLabel("Rent for a month").fill("18000");
+    await see(page, "₹1,56,000"); // 2,16,000 of rent less a tenth of 6,00,000
+    return [page, context];
+  },
+  "an own category is made, understood, renamed and joined with another": async () => {
+    const { page, sql, context } = await open();
+    const kinds = () => sql("select category c, count(*)::int n from expenses where user_id = $1 group by 1 order by 1");
+    await page.getByRole("button", { name: "Add expense or income" }).click();
+    const dialog = page.locator("dialog");
+    await dialog.getByLabel("Amount").fill("450");
+    await dialog.getByLabel("Category", { exact: true }).selectOption({ label: "➕ New category…" });
+    await dialog.locator("button[type=submit]").click(); // without a name nothing is saved
+    await dialog.locator(".error").first().waitFor();
+    await dialog.getByLabel("Name of the new one").fill(" cricket  club ");
+    await dialog.locator("button[type=submit]").click();
+    await see(page, "₹450 saved");
+    assert.deepEqual(await kinds(), [{ c: "Cricket club", n: 1 }]);
+    await go(page, "/budget");
+    await page.getByRole("button", { name: "New category" }).click();
+    await dialog.getByRole("button", { name: "Pets" }).click();
+    await dialog.getByLabel("Limit for each month").fill("1000");
+    await dialog.getByRole("button", { name: "Add category" }).click();
+    await see(page, "Pets added");
+    await go(page, "/");
+    await page.getByLabel("What did you spend or receive?").fill("pets 300, cricket club 200");
+    await page.getByRole("button", { name: /^Add 2 entries/ }).click();
+    await see(page, "Entries added: 2");
+    assert.deepEqual(await kinds(), [{ c: "Cricket club", n: 2 }, { c: "Pets", n: 1 }]);
+    await go(page, "/budget");
+    await page.getByRole("button", { name: /Cricket club/ }).first().click();
+    await page.getByRole("button", { name: "Change the name" }).click();
+    await dialog.getByLabel("New name").fill("PETS");
+    await dialog.locator("button[type=submit]").click();
+    await see(page, "Name changed");
+    assert.deepEqual(await kinds(), [{ c: "Pets", n: 3 }]);
+    await go(page, "/advisor");
+    await page.getByLabel("Ask about your money", { exact: true }).fill("how much did I spend on pets this month?");
+    await page.keyboard.press("Enter");
+    await page.locator(".bubble", { hasText: "₹950" }).waitFor();
+    return [page, context];
+  },
+  "a backup is saved, and comes back after deleting everything and in another account": async () => {
+    const { page, sql, context, id } = await open();
+    const purse = "00000000-0000-4000-8000-0000000000a1";
+    await backend.db.query("insert into accounts (id, user_id, name, kind, balance) values ($1, $2, 'Purse', 'Cash', 900)", [purse, id]);
+    await backend.db.query("insert into expenses (user_id, amount, description, category, date, account_id) values ($1, 40, 'Tea', 'Food', $2, $3), ($1, 60, 'Bus', 'Transport', $2, null)", [id, today, purse]);
+    await backend.db.query("insert into goals (user_id, name, target, saved) values ($1, 'Bike', 90000, 5000)", [id]);
+    const all = (who) => sql("select e.amount::int a, e.description d, a.name n from expenses e left join accounts a on a.id = e.account_id and a.user_id = e.user_id where e.user_id = $1 order by 1", [who]);
+    const before = await all(id);
+    await go(page, "/settings");
+    const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save a backup" }).click()]);
+    assert.equal(file.suggestedFilename(), `spendly-backup-${today}.json`);
+    await see(page, "Last saved on this device");
+    const saved = { name: "backup.json", mimeType: "application/json", buffer: readFileSync(await file.path()) };
+    const choose = (on, one) => on.locator('input[type=file][accept*="json"]').setInputFiles(one);
+    await choose(page, { ...saved, buffer: Buffer.from("{}") });
+    await see(page, "This is not a Spendly backup");
+    await choose(page, saved);
+    await see(page, "Everything in this file is already here.");
+    await page.locator("dialog").getByRole("button", { name: "Close" }).last().click();
+    for (const table of ["expenses", "goals", "accounts"]) await backend.db.query(`delete from ${table} where user_id = $1`, [id]);
+    await go(page, "/settings");
+    const back = async (on) => {
+      await choose(on, saved);
+      await see(on, "Only what is missing is added");
+      await on.getByRole("button", { name: "Restore", exact: true }).click();
+      await see(on, "Restored: 4");
+    };
+    await back(page);
+    assert.deepEqual(await all(id), before);
+    const other = await open();
+    await go(other.page, "/settings");
+    await back(other.page);
+    assert.deepEqual(await all(other.id), before);
+    assert.deepEqual(await all(id), before); // the first account keeps its own
+    assert.deepEqual(other.page.failures, []);
+    await other.context.close();
+    return [page, context];
+  },
+  "the payday plan shows what is promised and what is left a day": async () => {
+    const { page, context, id } = await open({ now: "2026-12-02T06:00:00Z" });
+    await backend.db.query("insert into income (user_id, amount, type, date) values ($1, 50000, 'Salary', '2026-10-01'), ($1, 50000, 'Salary', '2026-11-01'), ($1, 50000, 'Salary', '2026-12-01')", [id]);
+    await backend.db.query("insert into expenses (user_id, amount, description, category, date) values ($1, 2000, 'Food for the month', 'Food', '2026-12-01')", [id]);
+    await backend.db.query("insert into bills (user_id, name, amount, due_date) values ($1, 'Electricity', 1800, '2026-12-10'), ($1, 'Next year', 999, '2027-01-10')", [id]);
+    await backend.db.query("insert into goals (user_id, name, target, saved, deadline) values ($1, 'Bike', 90000, 0, '2027-06-02')", [id]);
+    await go(page, "/");
+    await see(page, "Your salary is here");
+    await page.getByRole("link", { name: "Make a plan" }).click();
+    await see(page, "For each day until 1 Jan");
+    assert.equal(await page.getByLabel("Money you have now").inputValue(), "48000");
+    assert.equal(await page.getByText("Next year").count(), 0);
+    const each = async (text) => { await page.locator(".hero, .today").getByText(text, { exact: true }).first().waitFor(); };
+    await each(`₹${Math.floor((48000 - 1800 - Math.ceil(90000 / (182 / 30.44))) / 30).toLocaleString("en-IN")}`);
+    await page.getByRole("checkbox").uncheck();
+    await each("₹1,540"); // 46,200 for 30 days
+    await page.getByLabel("Money you have now").fill("800");
+    await see(page, "Missing until 1 Jan");
+    await each("₹1,000");
+    await page.reload(); // the tick stays on this device
+    await each("₹1,540");
+    return [page, context];
+  },
+  "the cash is counted, and the difference becomes an expense or a new balance": async () => {
+    const { page, sql, context, id } = await open();
+    await backend.db.query("insert into accounts (user_id, name, kind, balance, balance_at) values ($1, 'Purse', 'Cash', 1300, now() - interval '1 hour')", [id]);
+    const count = async (notes) => {
+      await go(page, "/accounts");
+      await page.getByRole("button", { name: "Count your cash" }).click();
+      for (const [note, n] of notes) await page.getByLabel(`₹${note}`, { exact: true }).fill(String(n));
+    };
+    await count([[500, 2], [100, 1], [5, 3]]);
+    await see(page, "₹185 less than expected");
+    await page.locator("dialog button[type=submit]").click();
+    await see(page, "₹185 added to expenses");
+    assert.deepEqual(await sql("select amount::int a, category c, description d from expenses where user_id = $1"), [{ a: 185, c: "Other", d: "Cash count" }]);
+    await count([[500, 2], [100, 1], [5, 3]]);
+    await see(page, "It is exactly right.");
+    await page.getByLabel("₹200", { exact: true }).fill("1");
+    await see(page, "₹200 more than expected.");
+    await page.locator("dialog button[type=submit]").click();
+    await see(page, "₹1,315 saved");
+    assert.deepEqual(await sql("select balance::int b from accounts where user_id = $1"), [{ b: 1315 }]);
+    return [page, context];
+  },
+  "two packs are compared by the price of the same amount": async () => {
+    const { page, context } = await open();
+    await go(page, "/shopping");
+    const pack = (n) => page.getByRole("group", { name: `Pack ${n}` });
+    const fill = async (n, price, size, unit) => { await pack(n).getByLabel("Price").fill(price); await pack(n).getByLabel("How much").fill(size); await pack(n).getByLabel("Unit").selectOption(unit); };
+    await see(page, "Enter the price and the amount of two packs.");
+    await fill(1, "48", "500", "g");
+    await fill(2, "90", "1", "kg");
+    await see(page, "Pack 2 is 6% cheaper.");
+    await page.getByRole("button", { name: "Add a third pack" }).click();
+    await fill(3, "400", "5", "kg");
+    await see(page, "Pack 3 is 17% cheaper.");
+    await fill(3, "400", "5", "l");
+    await see(page, "cannot be compared with each other");
+    return [page, context];
+  },
+  "a UPI ID is saved, the code on the screen asks for the right amount, and signing out removes it": async () => {
+    const { page, context, id } = await open({ android: {} });
+    await backend.db.query("insert into shares (user_id, person, amount, note, date, owed_to_me) values ($1, 'Ravi', 450.50, 'Dinner & chai', $2, true), ($1, 'Meena', 300, 'Groceries', $2, false)", [id, today]);
+    // Reads the picture as a camera would, from what the browser really drew.
+    const read = async () => {
+      const code = page.locator(".qr:visible");
+      await code.scrollIntoViewIfNeeded();
+      const shot = [...await code.screenshot()];
+      const { width, height, data } = await page.evaluate(async (bytes) => {
+        const image = await createImageBitmap(new Blob([new Uint8Array(bytes)]));
+        const pen = new OffscreenCanvas(image.width, image.height).getContext("2d");
+        pen.drawImage(image, 0, 0);
+        return { width: image.width, height: image.height, data: [...pen.getImageData(0, 0, image.width, image.height).data] };
+      }, shot);
+      const found = jsqr(Uint8ClampedArray.from(data), width, height);
+      assert.ok(found, "the code cannot be read");
+      assert.ok(found.data.startsWith("upi://pay?"), found.data);
+      return Object.fromEntries(new URLSearchParams(found.data.split("?")[1]));
+    };
+    await go(page, "/upi");
+    await page.getByLabel("Your UPI ID").fill("asha@example.test"); // a mail address
+    await page.getByRole("button", { name: "Save" }).click();
+    await see(page, "A UPI ID looks like name@bank.");
+    await page.getByLabel("Your UPI ID").fill(" Asha.1@Bank ");
+    await page.getByRole("button", { name: "Save" }).click();
+    await see(page, "asha.1@bank");
+    assert.deepEqual(await read(), { pa: "asha.1@bank", pn: "Asha Example", cu: "INR" });
+    await page.getByLabel("Amount, or leave it empty").fill("1250.5");
+    await page.getByLabel("Note").fill("Rent & food");
+    await see(page, "₹1,250.50");
+    assert.deepEqual(await read(), { pa: "asha.1@bank", pn: "Asha Example", am: "1250.50", cu: "INR", tn: "Rent & food" });
+    await go(page, "/split");
+    const card = (name) => page.locator("ul.cards > li").filter({ hasText: name });
+    assert.equal(await card("Meena").getByRole("button", { name: "QR code" }).count(), 0); // the money goes the other way
+    await card("Ravi").getByRole("button", { name: "QR code" }).click();
+    await see(page, "Ravi pays you");
+    assert.deepEqual(await read(), { pa: "asha.1@bank", pn: "Asha Example", am: "450.50", cu: "INR", tn: "Dinner & chai" });
+    await page.keyboard.press("Escape");
+    await card("Ravi").getByRole("button", { name: "Send a reminder" }).click();
+    await page.waitForFunction(() => window.shared);
+    assert.match((await page.evaluate(() => window.shared)).replace(/[\u2066-\u2069]/g, ""), /₹450\.50 is still open[^]*Pay by UPI: asha\.1@bank/);
+    await go(page, "/settings");
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.locator("dialog").getByRole("button", { name: "Sign out" }).click();
+    await page.getByRole("heading", { name: "Sign in" }).waitFor();
+    const left = await page.evaluate(() => new Promise((done) => { const r = indexedDB.open("spendly"); r.onsuccess = () => { const q = r.result.transaction("kept").objectStore("kept").getAllKeys(); q.onsuccess = () => done([...q.result, ...Object.values(localStorage)].join()); }; }));
+    assert.ok(!left.includes("asha.1"), left);
+    return [page, context];
+  },
+  "several entries are changed or deleted together, and both can be undone": async () => {
+    const { page, sql, context, id } = await open();
+    await backend.db.query("insert into expenses (user_id, amount, description, category, date) values ($1, 20, 'Chai', 'Other', $2), ($1, 150, 'Auto', 'Other', $2), ($1, 90, 'Samosa', 'Food', $2)", [id, today]);
+    const all = async () => Object.fromEntries((await sql("select description d, category c from expenses where user_id = $1")).map((x) => [x.d, x.c]));
+    const before = { Chai: "Other", Auto: "Other", Samosa: "Food" };
+    await go(page, "/expenses");
+    await page.getByRole("button", { name: "Select several" }).click();
+    const bar = page.locator(".several");
+    assert.equal(await bar.getByRole("button", { name: "Delete" }).isDisabled(), true);
+    await bar.getByRole("button", { name: "Select all" }).click();
+    await see(page, "Selected: 3 • ₹260");
+    await page.getByRole("searchbox").fill("chai"); // what is hidden is not touched
+    await see(page, "Selected: 1 • ₹20");
+    await page.getByRole("searchbox").fill("");
+    await see(page, "Selected: 3 • ₹260");
+    await page.getByRole("checkbox", { name: "Samosa" }).uncheck();
+    await see(page, "Selected: 2 • ₹170");
+    await bar.getByRole("button", { name: "Change" }).click();
+    const form = page.locator("dialog[open]");
+    await form.getByRole("button", { name: "Save changes" }).click();
+    await see(page, "Choose what should change.");
+    await form.getByLabel("Category").selectOption("Transport");
+    await form.getByRole("button", { name: "Save changes" }).click();
+    await see(page, "Changed: 2");
+    assert.deepEqual(await all(), { Chai: "Transport", Auto: "Transport", Samosa: "Food" });
+    await page.getByRole("button", { name: "Undo" }).click();
+    await page.getByRole("button", { name: "Undo" }).waitFor({ state: "detached" });
+    await page.waitForLoadState("networkidle");
+    assert.deepEqual(await all(), before);
+    await page.getByRole("button", { name: "Select several" }).click();
+    for (const name of ["Chai", "Auto"]) await page.getByRole("checkbox", { name }).check();
+    await bar.getByRole("button", { name: "Delete" }).click();
+    await see(page, "Entries to delete: 2, together ₹170.");
+    await form.getByRole("button", { name: "Delete" }).click();
+    await see(page, "Deleted: 2");
+    assert.deepEqual(await all(), { Samosa: "Food" });
+    await page.getByRole("button", { name: "Undo" }).click();
+    await see(page, "Chai");
+    await page.waitForLoadState("networkidle");
+    assert.deepEqual(await all(), before);
+    return [page, context];
+  },
+  "needs, wants and savings follow the choices of the person, which stay on the device": async () => {
+    const { page, context, id } = await open({ now: "2026-12-20T06:00:00Z" });
+    await backend.db.query("insert into income (user_id, amount, type, date) values ($1, 50000, 'Salary', '2026-12-01')", [id]);
+    await backend.db.query("insert into expenses (user_id, amount, category, date) values ($1, 20000, 'Rent', '2026-12-02'), ($1, 10000, 'Food', '2026-12-05'), ($1, 12000, 'Shopping', '2026-12-06'), ($1, 700, 'Food', '2026-11-06')", [id]);
+    await go(page, "/needs");
+    const parts = async () => (await page.locator(".bars > li").allInnerTexts()).map((x) => x.replace(/[\u2066-\u2069]/g, "").replace(/\s+/g, " ").trim());
+    const wait = async (n, text) => { await page.locator(".bars > li").nth(n).getByText(text).waitFor(); };
+    await wait(0, "Within the plan");
+    const first = await parts();
+    assert.match(first[0], /Needs 40% of your income, planned 50% Within the plan ₹20,000/);
+    assert.match(first[1], /Wants 44% of your income, planned 30% ₹7,000 more than planned ₹22,000/);
+    assert.match(first[2], /Savings 16% of your income, planned 20% ₹2,000 less than planned ₹8,000/);
+    await page.getByRole("group", { name: "Food" }).getByRole("button", { name: "Need" }).click();
+    await wait(0, "₹5,000 more than planned");
+    await page.getByRole("button", { name: "60/30/10" }).click();
+    await wait(0, "Within the plan");
+    await page.reload();
+    await wait(0, "60% of your income, planned 60%");
+    await page.getByRole("button", { name: "Earlier" }).click();
+    await see(page, "There is no income in this month");
+    await see(page, "₹700");
+    return [page, context];
+  },
+  "habits show what they cost in a year, and what stays when one is cut": async () => {
+    const { page, context, id } = await open({ now: "2026-12-20T06:00:00Z" });
+    await go(page, "/habits");
+    await see(page, "Not enough to go on yet");
+    const day = "2026-12-20";
+    const rows = [...Array(30)].map((_, i) => [40, "Tea", "Food", addDays(day, -3 * i)]).concat([...Array(9)].map((_, i) => [100, "Cab", "Transport", addDays(day, -10 * i)]), [[80, "Pharmacy", "Health", addDays(day, -89)]], [...Array(8)].map((_, i) => [500, "Pharmacy", "Health", addDays(day, -9 * i)]));
+    for (const row of rows) await backend.db.query("insert into expenses (user_id, amount, description, category, date) values ($1, $2, $3, $4, $5)", [id, ...row]);
+    await go(page, "/habits");
+    await see(page, "10 times a month, about ₹40 each"); // 30 times in 90 days
+    await see(page, "₹4,867"); // 1,200 in 90 days
+    await see(page, "₹3,650"); // 900 in 90 days
+    assert.equal(await page.getByText("Pharmacy").count(), 0); // nobody stops this to save money
+    await see(page, "₹8,517");
+    await page.getByRole("group", { name: "Tea" }).getByRole("button", { name: "Half" }).click();
+    await see(page, "You would keep in a year");
+    await page.locator(".hero, .today").getByText(/₹2,43[34]/).waitFor();
+    await page.getByRole("group", { name: "Cab" }).getByRole("button", { name: "Stop" }).click();
+    await page.reload();
+    await page.locator(".hero, .today").getByText(/₹6,08[34]/).waitFor();
+    return [page, context];
+  },
+  "a fixed and a recurring deposit show what is left after tax": async () => {
+    const { page, context } = await open();
+    await go(page, "/deposits");
+    const at = (text) => page.locator(".hero, .today").getByText(text, { exact: true }).waitFor();
+    const shown = (n) => `₹${Math.round(n).toLocaleString("en-IN")}`;
+    const fixed = 100000 * 1.01625 ** 4;
+    await at(shown(fixed));
+    await page.getByLabel("Your income tax rate").selectOption("30");
+    await at(shown(fixed - (fixed - 100000) * 0.3));
+    await page.getByRole("tab", { name: "Recurring deposit" }).click();
+    const monthly = (5000 * (1.01625 ** 4 - 1)) / (1 - 1.01625 ** (-1 / 3)); // the formula that the banks print
+    await at(shown(monthly - (monthly - 60000) * 0.3));
+    await page.getByLabel("Months", { exact: true }).first().fill("12.5");
+    await see(page, "Enter whole months from 1 to 240");
+    await see(page, "Correct the marked value to see the result.");
+    await page.getByRole("link", { name: "Be reminded before it ends" }).click();
+    await page.getByRole("heading", { name: "Renewals" }).first().waitFor();
     return [page, context];
   },
   "reports download as Excel and CSV": async () => {
