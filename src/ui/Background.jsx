@@ -20,9 +20,10 @@ const SCENES = {
 /** Draws one scene and returns what moves it on by one step. */
 function scene(canvas, { colour, moves, count, speed, size, near }) {
   const pen = canvas.getContext("2d");
+  const touch = matchMedia("(hover: none)").matches;
   let [w, h] = [innerWidth, innerHeight];
   const fit = () => {
-    const sharp = Math.min(devicePixelRatio || 1, 2);
+    const sharp = Math.min(devicePixelRatio || 1, touch ? 1.5 : 2);
     [w, h] = [innerWidth, innerHeight];
     [canvas.width, canvas.height] = [w * sharp, h * sharp];
     pen.setTransform(sharp, 0, 0, sharp, 0, 0);
@@ -42,6 +43,19 @@ function scene(canvas, { colour, moves, count, speed, size, near }) {
   fade.addColorStop(0, rgba(1)); fade.addColorStop(0.4, rgba(0.5)); fade.addColorStop(1, rgba(0));
   g.fillStyle = fade;
   g.fillRect(0, 0, 64, 64);
+  // One petal, drawn once too
+  const petal = Object.assign(document.createElement("canvas"), { width: 96, height: 96 });
+  if (moves === "sakura") {
+    const q = petal.getContext("2d");
+    q.setTransform(48, 0, 0, 48, 48, 48);
+    q.moveTo(0, -1);
+    q.bezierCurveTo(0.5, -0.5, 0.8, 0.3, 0, 1);
+    q.bezierCurveTo(-0.8, 0.3, -0.5, -0.5, 0, -1);
+    const inside = q.createRadialGradient(0, 0, 0, 0, 0, 1);
+    inside.addColorStop(0, rgba(1)); inside.addColorStop(1, rgba(0.2));
+    q.fillStyle = inside;
+    q.fill();
+  }
 
   const move = (p, k) => {
     p.pulse += 0.03 * k; p.turn += p.spin * k;
@@ -60,42 +74,42 @@ function scene(canvas, { colour, moves, count, speed, size, near }) {
     pen.save();
     pen.translate(p.x, p.y);
     pen.rotate((p.turn * Math.PI) / 180);
-    pen.globalAlpha = light;
     if (moves === "sakura") {
+      pen.globalAlpha = light;
       const s = p.size * 3;
-      pen.beginPath();
-      pen.moveTo(0, -s);
-      pen.bezierCurveTo(s * 0.5, -s * 0.5, s * 0.8, s * 0.3, 0, s);
-      pen.bezierCurveTo(-s * 0.8, s * 0.3, -s * 0.5, -s * 0.5, 0, -s);
-      const petal = pen.createRadialGradient(0, 0, 0, 0, 0, s);
-      petal.addColorStop(0, rgba(1)); petal.addColorStop(1, rgba(0.2));
-      pen.fillStyle = petal;
-      pen.fill();
+      pen.drawImage(petal, -s, -s, s * 2, s * 2);
     } else {
       const s = p.size * 2;
-      pen.strokeStyle = rgba(light);
+      pen.globalAlpha = light * light;
+      pen.strokeStyle = rgba(1);
       pen.lineWidth = 1.5;
+      pen.beginPath();
       for (let i = 0; i < 6; i++) {
-        pen.rotate(Math.PI / 3);
-        pen.beginPath();
-        pen.moveTo(0, 0); pen.lineTo(0, s); pen.moveTo(0, s * 0.4); pen.lineTo(s * 0.3, s * 0.7); pen.moveTo(0, s * 0.4); pen.lineTo(-s * 0.3, s * 0.7);
-        pen.stroke();
+        const [a, b] = [Math.cos((i * Math.PI) / 3) * s, Math.sin((i * Math.PI) / 3) * s];
+        pen.moveTo(0, 0); pen.lineTo(-b, a);
+        for (const side of [0.3, -0.3]) { pen.moveTo(-b * 0.4, a * 0.4); pen.lineTo(a * side - b * 0.7, b * side + a * 0.7); }
       }
+      pen.stroke();
     }
     pen.restore();
   };
   const draw = (k) => {
     pen.clearRect(0, 0, w, h);
     if (near) {
-      pen.lineWidth = 0.8;
+      // Lines of nearly the same strength are drawn together, in eight strokes instead of hundreds
+      const lines = Array.from({ length: 8 }, () => []);
       for (let i = 0; i < spots.length; i++) for (let j = i + 1; j < spots.length; j++) {
         const away = Math.hypot(spots[i].x - spots[j].x, spots[i].y - spots[j].y);
-        if (away >= near) continue;
-        pen.beginPath();
-        pen.strokeStyle = rgba((1 - away / near) * (moves === "neon" ? 0.6 : 0.25));
-        pen.moveTo(spots[i].x, spots[i].y); pen.lineTo(spots[j].x, spots[j].y);
-        pen.stroke();
+        if (away < near) lines[Math.floor((1 - away / near) * 7.99)].push(spots[i], spots[j]);
       }
+      pen.lineWidth = 0.8;
+      lines.forEach((ends, step) => {
+        if (!ends.length) return;
+        pen.beginPath();
+        pen.strokeStyle = rgba(((step + 0.5) / 8) * (moves === "neon" ? 0.6 : 0.25));
+        for (let i = 0; i < ends.length; i += 2) { pen.moveTo(ends[i].x, ends[i].y); pen.lineTo(ends[i + 1].x, ends[i + 1].y); }
+        pen.stroke();
+      });
     }
     for (const p of spots) {
       move(p, k);

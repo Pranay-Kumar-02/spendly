@@ -1,5 +1,6 @@
-// All movement goes through here: GSAP moves things, Lenis smooths the scroll, and both run on GSAP's
-// clock. They load after the first screen is up. People who ask for less motion get none.
+// All movement goes through here. GSAP is the clock and counts the amounts, Lenis smooths the mouse wheel; they
+// load after the first screen is up. What only appears once is played by the browser itself, which needs no
+// reading of styles and keeps moving while the page works. People who ask for less motion get none.
 export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 let gsap;
@@ -28,7 +29,9 @@ export function onFrame(run) {
 export const holdScroll = (hold) => { document.documentElement.style.overflow = hold ? "hidden" : ""; if (hold) lenis?.stop(); else lenis?.start(); };
 export const toTop = () => { if (lenis) lenis.scrollTo(0, { immediate: true, force: true }); else window.scrollTo(0, 0); };
 
-export const rise = (node) => { if (gsap && node) gsap.from(node, { y: 36, autoAlpha: 0, duration: 0.32, ease: "power3.out", clearProps: "all" }); };
+const OUT = "cubic-bezier(0.215, 0.61, 0.355, 1)";
+const play = (node, from, duration, delay = 0) => (calm() || !node?.animate ? undefined : node.animate([from, {}], { duration, delay, easing: OUT, fill: "backwards" }));
+export const rise = (node) => { play(node, { transform: "translateY(36px)", opacity: 0 }, 320); };
 /** Changes the whole page behind a circle that opens from the place that was touched. */
 export function reveal(change, x, y) {
   if (calm() || !document.startViewTransition) { change(); return; }
@@ -42,9 +45,9 @@ export function reveal(change, x, y) {
 }
 /** Bars grow from their base, once, when they first appear. */
 export function grow(nodes, axis = "scaleX") {
-  if (!gsap || !nodes?.length) return undefined;
-  const move = gsap.from(nodes, { [axis]: 0, duration: 0.6, ease: "power3.out", stagger: { amount: 0.25 }, clearProps: "transform" });
-  return () => move.progress(1).kill();
+  const list = [...(nodes || [])];
+  const moves = list.map((node, i) => play(node, { transform: `${axis}(0)` }, 600, (i / list.length) * 250));
+  return () => moves.forEach((move) => move?.cancel());
 }
 /** Counts from the last amount to the new one, so a change is seen. */
 export function count(from, to, show) {
@@ -54,4 +57,4 @@ export function count(from, to, show) {
   return () => { move.kill(); show(to); };
 }
 /** The row that was just added is marked for a moment. */
-export const flash = (node) => { if (gsap && node) gsap.from(node, { backgroundColor: getComputedStyle(node).getPropertyValue("--lilac"), y: -8, duration: 0.9, ease: "power2.out", clearProps: "all" }); };
+export const flash = (node) => { play(node, { backgroundColor: "var(--lilac)", transform: "translateY(-8px)" }, 900); };

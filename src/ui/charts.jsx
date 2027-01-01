@@ -1,18 +1,19 @@
 // Small charts drawn as SVG at the width they are shown, each with its figures as a table.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { showDay } from "../lib/dates.js";
 import { rupees, shortRupees } from "../lib/money.js";
 import { useT } from "../i18n/index.js";
 import { RING, emojiOf } from "./emoji.jsx";
 import { grow } from "./motion.js";
 
+let lastWidth = 640;
+/** The browser tells the width once it has laid the page out, before it paints, so nothing is laid out twice. */
 function useWidth() {
   const node = useRef(null);
-  const [width, setWidth] = useState(640);
+  const [width, setWidth] = useState(lastWidth);
   useLayoutEffect(() => {
-    const see = () => setWidth(Math.max(260, node.current?.clientWidth || 640));
-    see();
-    const watch = new ResizeObserver(see);
+    const watch = new ResizeObserver(([{ contentRect }]) => { lastWidth = Math.max(260, Math.round(contentRect.width) || 640); flushSync(() => setWidth(lastWidth)); });
     watch.observe(node.current);
     return () => watch.disconnect();
   }, []);
