@@ -1,5 +1,8 @@
 import { add, percent, total } from "./money.js";
 import { ending } from "./renewals.js";
+import { lateRefunds } from "./shares.js";
+import { runningOut } from "./shopping.js";
+import { sortWishes } from "./wishes.js";
 import { services } from "./vehicles.js";
 import { addDays, addMonths, daysBetween, daysInMonth, monthOf, startOfWeek } from "./dates.js";
 
@@ -121,7 +124,7 @@ export function health({ income, expenses, budget, emergency, cards = [], today 
 }
 
 /** What the bell shows. Nothing here is stored; it is worked out from the data each time. */
-export function alerts({ expenses, budget, limits = {}, bills, subscriptions, cards, renewals, vehicles, today, prefs = {}, ahead = null }) {
+export function alerts({ expenses, budget, limits = {}, bills, subscriptions, cards, renewals, vehicles, shares, shopping, wishes, today, prefs = {}, ahead = null }) {
   const list = [];
   const month = inMonth(expenses, monthOf(today));
   if (ahead && prefs.budget_alerts !== false) list.push({ ...ahead, id: "ahead", kind: "ahead", limit: ahead.kind, to: "/advisor" });
@@ -142,6 +145,9 @@ export function alerts({ expenses, budget, limits = {}, bills, subscriptions, ca
     for (const s of subscriptions) due(`sub-${s.id}`, s.trial_ends > today ? "trial" : "subscription", s.name, s.amount, s.next_date, "/subscriptions");
     for (const r of ending(renewals, today)) list.push({ id: `renewal-${r.id}`, kind: "ends", name: r.name, days: r.left, to: "/renewals" });
     for (const v of services(vehicles, expenses, today)) list.push({ id: `service-${v.id}`, kind: "service", name: v.name, left: v.left, to: "/vehicles" });
+    for (const r of lateRefunds(shares, today)) list.push({ id: `refund-${r.id}`, kind: "refund", name: r.person, amount: r.amount, days: r.days, to: "/split" });
+    for (const x of runningOut(shopping, expenses, today)) list.push({ id: `again-${x.item.id}`, kind: "again", name: x.item.name, left: x.left, to: "/shopping" });
+    for (const w of sortWishes(wishes, today).over) list.push({ id: `wish-${w.id}`, kind: "wish", name: w.name, to: "/wishes" });
   }
   return list;
 }
@@ -150,7 +156,7 @@ export function alerts({ expenses, budget, limits = {}, bills, subscriptions, ca
  * What the phone app reminds of while it is closed: three days before and on the day, at nine in the morning.
  * Subscriptions are booked by themselves, so they are announced only before.
  */
-export function reminders({ bills, subscriptions, cards, renewals = [] }, prefs, now) {
+export function reminders({ bills, subscriptions, cards, renewals = [], wishes = [] }, prefs, now) {
   if (prefs.bill_reminders === false) return [];
   const due = [
     ...bills.filter((b) => !b.is_paid).map((b) => ({ name: b.name, date: b.due_date, to: b.to || "/bills", days: [3, 0] })),
@@ -158,6 +164,7 @@ export function reminders({ bills, subscriptions, cards, renewals = [] }, prefs,
     // A free trial has to be cancelled in time, so the day before is announced too.
     ...subscriptions.map((s) => { const trial = Boolean(s.trial_ends) && s.trial_ends === s.next_date; return { name: s.name, date: s.next_date, to: "/subscriptions", days: trial ? [3, 1] : [3], ...(trial && { trial }) }; }),
     ...renewals.map((r) => ({ name: r.name, date: r.end_date, to: "/renewals", days: [30, 7, 1], ends: true })),
+    ...wishes.filter((w) => w.state === "waiting").map((w) => ({ name: w.name, date: w.wait_until, to: "/wishes", days: [0], wish: true })),
   ].filter((x) => x.date);
   const list = due.flatMap(({ days, date, ...x }) => days.map((before) => {
     const [year, month, day] = date.split("-").map(Number);

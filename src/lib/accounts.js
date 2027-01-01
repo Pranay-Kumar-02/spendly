@@ -24,6 +24,10 @@ export function overview(rows, today) {
   return { list, sum: total(list, "now") };
 }
 
+/** The notes and coins of India in use, and what a purse with so many of each holds. */
+export const MONEY = [500, 200, 100, 50, 20, 10, 5, 2, 1];
+export const purse = (counts) => add(...MONEY.map((value) => value * (counts[value] || 0)));
+
 /** Finds the account that a bank message speaks of, by the last digits. "XX234" fits an account that ends in 1234. */
 export function accountFor(accounts, tails = []) {
   for (const tail of tails) {
