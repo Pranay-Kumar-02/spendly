@@ -26,7 +26,9 @@ async function person() {
   const client = makeClient(url, "public", { persistSession: false, autoRefreshToken: false, storageKey: `t${++count}` });
   const store = createStore(client);
   stop = store.start();
-  await client.auth.signUp({ email: `p${count}@example.test`, password: "made-up-1" });
+  const email = `p${count}@example.test`;
+  await client.auth.signUp({ email, password: "made-up-1" });
+  await client.auth.verifyOtp({ email, token: backend.codeFor(email), type: "signup" });
   await until(() => store.get().status === "ready" && !store.get().refreshing);
   return { client, store, id: store.get().user.id, add: store.actions };
 }
