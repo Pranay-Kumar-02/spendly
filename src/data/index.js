@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { connect, storedUser } from "./client.js";
 import { keep, kept } from "./device.js";
 import { createStore } from "./store.js";
@@ -14,7 +14,8 @@ export const useRows = (table) => useData((s) => s.rows[table]);
 export function useKept(name, start) {
   const key = `${name}:${useData((s) => s.user?.id)}`;
   const [value, setValue] = useState(start);
+  const touched = useRef(false); // a tap counts more than what is still being read
   const [asked, setAsked] = useState(false);
-  useEffect(() => { let here = true; kept(key).then((x) => { if (!here) return; if (x !== undefined) setValue(x); setAsked(true); }); return () => { here = false; }; }, [key]);
-  return [value, (next) => { setValue(next); return keep(key, next); }, asked];
+  useEffect(() => { let here = true; touched.current = false; kept(key).then((x) => { if (!here) return; if (x !== undefined && !touched.current) setValue(x); setAsked(true); }); return () => { here = false; }; }, [key]);
+  return [value, (next) => { touched.current = true; setValue(next); return keep(key, next); }, asked];
 }
