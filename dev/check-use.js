@@ -1263,8 +1263,8 @@ const parts = {
     return [page, context];
   },
   "money for something sent back leaves the expense, waits, and comes in once": async () => {
-    const { page, sql, context, id } = await open();
-    await backend.db.query("insert into expenses (user_id, amount, description, category, date) values ($1, 1500, 'Shoe shop', 'Shopping', $2)", [id, addDays(today, -20)]);
+    const { page, sql, context, id } = await open({ now: "2026-12-28T06:00:00Z" }); // the list shows one month, so the day is fixed
+    await backend.db.query("insert into expenses (user_id, amount, description, category, date) values ($1, 1500, 'Shoe shop', 'Shopping', $2)", [id, "2026-12-08"]);
     await go(page, "/expenses");
     await page.locator(".icon-button[aria-label*='Shoe shop']").first().click();
     await page.getByRole("button", { name: "Money comes back" }).click();
@@ -1273,7 +1273,7 @@ const parts = {
     await dialog.locator("button[type=submit]").click();
     await see(page, "This is more than the expense.");
     await dialog.getByLabel("Amount").fill("500");
-    await dialog.getByLabel("Sent back on").fill(addDays(today, -12));
+    await dialog.getByLabel("Sent back on").fill("2026-12-16");
     await dialog.locator("button[type=submit]").click();
     await see(page, "Waiting for ₹500 from Shoe shop");
     assert.deepEqual(await sql("select amount::float from expenses where user_id = $1"), [{ amount: 1000 }]);
