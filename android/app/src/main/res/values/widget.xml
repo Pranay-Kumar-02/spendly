@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Safe to spend today</string>
+    <string name="widget_about">What you can spend today, and a button to write down an expense</string>
+    <string name="widget_start">Open Spendly</string>
+    <string name="widget_add">Add expense</string>
+    <string name="widget_sample" translatable="false">₹500</string>
+    <string name="widget_rupee" translatable="false">₹</string>
+</resources>

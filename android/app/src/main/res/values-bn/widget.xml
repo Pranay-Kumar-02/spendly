@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">আজ এত খরচ করতে পারেন</string>
+    <string name="widget_about">আজ কত খরচ করতে পারেন, আর খরচ লেখার বোতাম</string>
+    <string name="widget_start">Spendly খুলুন</string>
+    <string name="widget_add">খরচ যোগ করুন</string>
+</resources>

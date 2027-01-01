@@ -90,6 +90,53 @@ sees() {
 [ "$(sees no)" = light ] || { echo "The page does not see that the phone is light"; exit 1; }
 [ "$(sees yes)" = dark ] || { echo "The page does not see that the phone is dark"; exit 1; }
 echo "The page sees whether the phone is light or dark"
+# The widget: placed by the phone's own home screen, with an amount, and an expense that is typed there.
+app=io.github.pranaykumar02.spendly
+inside() {
+  "$adb" forward tcp:9222 "localabstract:webview_devtools_remote_$("$adb" shell pidof $app | tr -d '\r')" >/dev/null
+  RUN=$1 timeout 30 node -e '
+    fetch("http://127.0.0.1:9222/json").then((r) => r.json()).then(([page]) => {
+      const line = new WebSocket(page.webSocketDebuggerUrl);
+      line.onopen = () => line.send(JSON.stringify({ id: 1, method: "Runtime.evaluate", params: { expression: process.env.RUN, awaitPromise: true, returnByValue: true } }));
+      line.onmessage = ({ data }) => { console.log(JSON.stringify(JSON.parse(data).result)); process.exit(0); };
+      line.onerror = () => { console.log("no answer"); process.exit(1); };
+    });'
+}
+# Waits for a text on the screen and touches it when the second word is "touch".
+find_text() {
+  local spot=""
+  for _ in $(seq 1 15); do
+    "$adb" shell uiautomator dump /sdcard/page.xml >/dev/null 2>&1 || true
+    spot=$("$adb" shell cat /sdcard/page.xml 2>/dev/null | sed 's/<node/\n<node/g' | grep -E "(text|content-desc)=\"($1)\"" | grep -oE 'bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | head -1 | grep -oE '[0-9]+' | tr '\n' ' ' || true)
+    [ -n "$spot" ] && break
+    sleep 2
+  done
+  [ -n "$spot" ] || { "$adb" exec-out screencap -p >phone-$api-widget.png || true; "$adb" shell cat /sdcard/page.xml | grep -oE '(text|content-desc)="[^"]+"' | sort -u | head -40; "$adb" logcat -d | grep -E "FATAL EXCEPTION|AppWidget|RemoteViews" | tail -20; echo "Not on the screen: $1"; return 1; }
+  [ "${2:-}" = touch ] || return 0
+  read -r a b c d <<<"$spot"
+  "$adb" shell input tap $(((a + c) / 2)) $(((b + d) / 2))
+}
+day=$("$adb" shell date +%F | tr -d '\r')
+inside "Capacitor.nativePromise('Widget', 'show', { data: { user: 'made-up', hidden: false, rtl: false,
+  days: [{ day: '$day', budget: true, label: 'Safe to spend today', over: 'Over', value: 1722, left: 31000, daysLeft: 18, note: '{left} left' }],
+  kinds: [{ name: 'Food', label: 'Food', icon: '' }, { name: 'Transport', label: 'Transport', icon: '' }],
+  texts: { add: 'Add expense', amount: 'Amount', note: 'Note', save: 'Save', cancel: 'Cancel', wrong: 'Wrong', saved: 'Saved', full: 'Full' } } }).then(() => 'shown')"
+inside "Capacitor.nativePromise('Widget', 'pin', {}).then((x) => JSON.stringify(x))"
+find_text "Add to home screen|Add automatically|ADD AUTOMATICALLY|Add" touch
+sleep 2
+"$adb" shell input keyevent KEYCODE_HOME
+find_text "₹1,722"
+find_text "Add expense" touch
+find_text "Transport|.*Transport" touch
+find_text "Amount" touch
+"$adb" shell input text 45.5
+"$adb" exec-out screencap -p >phone-$api-quick-add.png || true
+find_text "Save|SAVE" touch
+find_text "₹1,676.50"
+"$adb" exec-out screencap -p >phone-$api-widget.png || true
+typed=$("$adb" shell run-as $app cat shared_prefs/widget.xml)
+grep -q "45.50" <<<"$typed" && grep -q "Transport" <<<"$typed" || { echo "$typed"; echo "The expense from the widget was not kept"; exit 1; }
+echo "The widget shows the amount and keeps an expense that is typed there"
 release
 # The edition that reads payment notifications: an SMS from a bank has to be caught, and a code left alone.
 app=io.github.pranaykumar02.spendly

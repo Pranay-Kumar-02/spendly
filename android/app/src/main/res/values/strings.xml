@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Spendly</string>
-    <string name="title_activity_main">Spendly</string>
-    <string name="package_name">io.github.pranaykumar02.spendly</string>
-    <string name="custom_url_scheme">io.github.pranaykumar02.spendly</string>
-    <string name="notice_service">Spendly: payments</string>
+    <string name="app_name" translatable="false">Spendly</string>
+    <string name="title_activity_main" translatable="false">Spendly</string>
+    <string name="package_name" translatable="false">io.github.pranaykumar02.spendly</string>
+    <string name="custom_url_scheme" translatable="false">io.github.pranaykumar02.spendly</string>
+    <string name="notice_service" translatable="false">Spendly: payments</string>
 </resources>
